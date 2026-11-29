@@ -72,3 +72,42 @@ As 24 combinações geraram apresentação válida na primeira semente, e nenhum
 - **Externo:** gerou na primeira tentativa nos 4 assuntos.
 
 **Observação feita antes das respostas, sem mudar o material:** o deck do 0.6B LoRA no app novo sobre vacinas diz que "a vacinação garante que 99% dos casos de gripe sejam tratados com eficiência". Esse número não está no documento. Passou porque, num slide de comparação, número sem fato é só aviso (A012), e esse item não teve frase do documento parecida para trocar. A rubrica de "afirmação errada" deve pegar esse tipo de erro. O material foi mantido como gerado.
+
+## Emenda de 29/11/2026: condição AutoPresent (registrada antes de gerar e antes de qualquer resposta)
+
+A página não tinha nenhuma resposta quando esta emenda foi escrita (coleção `respostas` vazia em 29/11). Por isso, a condição pode entrar sem quebrar a comparação.
+
+**Condição:** AutoPresent (GE et al., CVPR 2025).
+- Modelo: Llama-3.1-8B-Instruct com o adaptador LoRA `autopresent_high_level` dos autores, em 4 bits (NF4).
+- Prompt e amostragem: os mesmos do repositório. Temperatura 0,6, top_p 0,9, até 2048 tokens.
+- Execução do código: com a `SlidesLib` do repositório. Imagens de busca ou geração viram um marcador cinza, como na comparação do SlidesBench (`docs/RESULTADOS_AUTOPRESENT.md`).
+
+**Entrada, a mesma das outras condições:** o pedido detalhado e o documento de cada assunto, 5 slides. O AutoPresent não planeja o deck: gera um slide por instrução. As 5 instruções de cada assunto são feitas por um modelo fixo, igual nos 4 assuntos:
+
+> Create slide k of 5 of a presentation written in Brazilian Portuguese (all text on the slide must be in Portuguese). This slide is {papel}. Presentation request: "{pedido}". Use the source document below for the content. Source document: {documento}
+
+Os papéis são:
+1. abertura (título da apresentação e o que ela vai cobrir);
+2. primeira parte do conteúdo principal;
+3. segunda parte do conteúdo principal;
+4. terceira parte do conteúdo principal;
+5. fechamento (conclusão ou resumo).
+
+Nenhum conteúdo é escolhido à mão. A moldura fica em inglês porque o adaptador foi treinado com instruções em inglês.
+
+**Regra de falha:** é a mesma do PC 4B, aplicada a cada slide.
+- Até 3 sementes por slide (11, 12 e 13), parando na primeira cujo código executa.
+- Um slide que não executa em nenhuma delas fica fora e é registrado no gabarito.
+- O deck entra com os slides que executaram, se tiver pelo menos um.
+
+**Exibição:** cada slide é mostrado como sai do LibreOffice (PPTX → PDF → PNG), como na condição externa. Assim como ela, esta condição tem visual reconhecível; a página pede que se avalie o conteúdo.
+
+**Hipótese N6 (antes das respostas):** o AutoPresent fica abaixo do PC 4B e do externo em utilidade. Ele não recebe o documento de forma estruturada, foi treinado com instruções curtas em inglês e gera cada slide sem ver os outros, o que deve aumentar a repetição.
+
+Script: `experiments/comparacao/autopresent/run_autopresent_v3.py`. Saída: `outputs/avaliacao_cega_v3/autopresent/<assunto>/`.
+
+**Registro da emenda (29/11, antes das respostas):**
+- **Geração:** os 20 slides do AutoPresent executaram na primeira semente (11), entre 1,4 e 1,5 mil tokens de entrada e cerca de 30 s cada. Nenhum slide ficou de fora.
+- **Página:** passou para 28 apresentações. Os 24 códigos anteriores e as imagens deles não mudaram: os hashes conferem com a versão publicada. Os 4 novos códigos (`C123`, `C550`, `C807`, `C416`, só no gabarito) vieram do sorteio com semente 20261129. Os slides do AutoPresent são 4:3; a página passou a usar `object-fit: contain` para não esticar a imagem. O texto de abertura passou a dizer 28 apresentações e cerca de 55 minutos.
+- **Observação sem mudar o material:** os decks do AutoPresent são texto corrido sem hierarquia. Os slides 2 a 4 repetem quase o mesmo trecho do documento, porque cada slide é gerado sem ver os outros. No slide 4 de reciclagem há duas linhas de texto sobrepostas.
+- **Cópias de antes da emenda:** `gabarito_antes_emenda_20261129.json`, `avaliacao_antes_emenda.json` e `avaliacao_cega_v3_antes_emenda.html`.

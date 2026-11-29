@@ -1,4 +1,4 @@
-"""Prepara a avaliação cega v3 (assuntos novos): 24 apresentações = 4 assuntos × 6 condições.
+"""Prepara a avaliação cega v3 (assuntos novos): 28 apresentações = 4 assuntos × 7 condições.
 
 Diferença para a v2 (scripts/avaliacao_cega_v2_preparar.py, intacta): os 4 assuntos não são os do banco de pedidos
 padrão (água, sono, Git, solar), e sim vacinas, reciclagem, polinização e Sistema Solar, com documentos montados de
@@ -8,7 +8,9 @@ trechos da Wikipédia (scripts/avaliacao_cega_v3_documentos.py). Os modelos do c
 Mesmo pedido, mesmo documento e 5 slides em todas:
 - celular 0.6B LoRA e 1.7B, nas duas versões: bancada do app, semente 11 (scripts/bancada_v3.sh);
 - PC 4B: fluxo completo do PC (scripts/avaliacao_pc_4b.py --documentos/--pedidos/--saida da v3);
-- externo: GPT-4.1-mini escreve o PowerPoint direto (scripts/avaliacao_externo_gpt.py --documento).
+- externo: GPT-4.1-mini escreve o PowerPoint direto (scripts/avaliacao_externo_gpt.py --documento);
+- AutoPresent (emenda de 29/11): experiments/comparacao/autopresent/run_autopresent_v3.py. Entrou depois do sorteio
+  original; os 24 códigos anteriores não mudam e os 4 novos vêm de um segundo sorteio (semente SEED_EXTRA).
 
 Saídas em outputs/avaliacao_cega_v3/ (fora do git): publicar/ (página) e gabarito.json (PRIVADO).
 Uso: .venv/Scripts/python scripts/avaliacao_cega_v3_preparar.py
@@ -31,7 +33,9 @@ CONDICOES = {"celular 0.6B LoRA (app 0.7.7)": "celular_077_lora06", "celular 0.6
              "celular 1.7B (app 0.7.7)": "celular_077_q17", "celular 1.7B (app novo)": "celular_novo_q17",
              "PC 4B": "pc4b", "externo GPT-4.1-mini": "externo"}
 TEMAS = {"vacinas": "Vacinas", "reciclagem": "Reciclagem", "polinizacao": "Polinização", "sistemasolar": "Sistema Solar"}
+EXTRA = {"AutoPresent (Llama 8B LoRA)": "autopresent"}  # emenda de 29/11, antes de qualquer resposta
 SEED = 20261127  # sorteio dos códigos, registrado para reprodução
+SEED_EXTRA = 20261129  # sorteio dos códigos da emenda, sem repetir os anteriores
 V3 = ROOT / "outputs/avaliacao_cega_v3"
 
 
@@ -44,11 +48,17 @@ def main():
     reqs = {r["id"]: r for r in json.loads((V3 / "pedidos.json").read_text("utf-8"))["requests"]}
     rng = random.Random(SEED)
     codes = rng.sample(range(100, 1000), len(TEMAS) * len(CONDICOES))  # C### na v3, para não confundir com a v1/v2
-    itens, gabarito, k = [], {}, 0
+    livres = sorted(set(range(100, 1000)) - set(codes))
+    extra = random.Random(SEED_EXTRA).sample(livres, len(TEMAS) * len(EXTRA))
+    itens, gabarito, k, ke = [], {}, 0, 0
     for tema, nome in TEMAS.items():
-        for cond, pasta in CONDICOES.items():
-            code = f"C{codes[k]}"
-            k += 1
+        for cond, pasta in {**CONDICOES, **EXTRA}.items():
+            if cond in EXTRA:
+                code = f"C{extra[ke]}"
+                ke += 1
+            else:
+                code = f"C{codes[k]}"
+                k += 1
             if pasta == "pc4b":
                 rel = V3 / "pc4b" / tema / "relatorio.json"
                 if not rel.is_file() or not json.loads(rel.read_text("utf-8")).get("valid"):
@@ -56,14 +66,19 @@ def main():
                     gabarito[f"ausente-{tema}-pc4b"] = {"condicao": cond, "pasta": pasta, "execucao": f"pc4b/{tema}",
                                                        "motivo": "nenhuma das sementes 11, 12 e 13 gerou apresentação válida"}
                     continue
-            if pasta == "externo":
-                src = V3 / "externo" / tema
+            if pasta in ("externo", "autopresent"):
+                src = V3 / pasta / tema
                 (pub / code).mkdir(parents=True)
                 paths = []
                 for png in sorted(src.glob("slide_*.png")):
                     shutil.copy(png, pub / code / png.name)
                     paths.append(pub / code / png.name)
-                run = f"externo/{tema}"
+                if not paths:  # regra da emenda: deck sem nenhum slide que executou fica fora
+                    shutil.rmtree(pub / code)
+                    gabarito[f"ausente-{tema}-{pasta}"] = {"condicao": cond, "pasta": pasta, "execucao": f"{pasta}/{tema}",
+                                                          "motivo": "nenhum slide executou nas sementes 11, 12 e 13"}
+                    continue
+                run = f"{pasta}/{tema}"
             else:
                 if pasta == "pc4b":
                     from slidedsl.alto import parse_alto
@@ -90,7 +105,7 @@ def main():
                          for t, n in TEMAS.items()},
                "apresentacoes": itens}
     (pub / "avaliacao.json").write_text(json.dumps(publico, ensure_ascii=False), "utf-8")
-    (out / "gabarito.json").write_text(json.dumps({"seed": SEED, "codigos": gabarito}, ensure_ascii=False, indent=1), "utf-8")
+    (out / "gabarito.json").write_text(json.dumps({"seed": SEED, "seed_extra": SEED_EXTRA, "codigos": gabarito}, ensure_ascii=False, indent=1), "utf-8")
     print(f"{len(itens)} apresentações; {sum(len(i['slides']) for i in itens)} imagens em {pub}")
 
 

@@ -1,5 +1,16 @@
 # Roadmap — SlideDSL
 
+## Comparação com o AutoPresent (SlidesBench) — 29/11/2026
+- [x] AutoPresent (CVPR 2025) rodando localmente: Llama-3.1-8B + LoRA dos autores, 4 bits na RTX 3060; 195 slides × 2 modos. Fontes em [refs/COMPARACAO_AUTOPRESENT_FONTES.md](refs/COMPARACAO_AUTOPRESENT_FONTES.md).
+- [x] SlideDSL nos mesmos 195 × 2 casos, nas variantes padrao e unico (adaptação de slide único em tempo de execução).
+- [x] Métricas sobre o slide renderizado, iguais para os dois sistemas. Slide limpo: AutoPresent 77,4% e 74,4%; SlideDSL unico 97,9% e 93,8% (McNemar p ≤ 1,4e-7). O SlideDSL padrao vira capa em 194/195 casos. [Resultados](docs/RESULTADOS_AUTOPRESENT.md).
+- [x] Artigo (LNCS, `academy/papers/artigo-overleaf/samplepaper.tex`): seção "Comparação com o AutoPresent no SlidesBench", com tabela, figura de 3 casos, discussão, limitações e conclusão. O resumo não mudou (já tem 249 palavras).
+- [x] Avaliação cega v3: condição AutoPresent incluída antes de qualquer resposta (emenda no protocolo). São 5 instruções de papel fixo por assunto; os 20 slides executaram na 1ª semente; a página passou a 28 apresentações.
+- [x] Avaliação sem referência do SlidesBench (juiz GPT-4o, script oficial reproduzido, 780 slides, cerca de US$ 7,44). Total de 0 a 20: AutoPresent 10,7 e 10,3; SlideDSL unico 13,5 e 13,2 (Wilcoxon p < 1e-16). A maior diferença é em layout. Artigo com a Tabela 5 (`tab:juiz`).
+- [ ] Avaliação com referência do SlidesBench: depende de baixar os 10 PPTX de referência do SlideShare.
+- [ ] Medir fidelidade ao pedido (juiz ou humano) e variedade de layout (o SlideDSL usa `topicos` em cerca de 79% dos casos).
+- [ ] Opção de idioma de saída no SlideDSL (o benchmark é em inglês).
+
 ## TCC: testes e APK — 22/11/2026
 - [x] [Plano do TCC](docs/PLANO_TCC.md): tese, perguntas P1–P6, ordem F0–F9 com linha mínima, decisão da APK e capítulos.
 - [x] [Especificação dos testes e da APK](docs/PLANO_TESTES_E_APK.md) salva no projeto; fontes conferidas em [refs/TCC_TESTES_APK_FONTES.md](refs/TCC_TESTES_APK_FONTES.md) (arXiv:2601.12014 corrigido para *Are LLMs Ready for TOON?*).
