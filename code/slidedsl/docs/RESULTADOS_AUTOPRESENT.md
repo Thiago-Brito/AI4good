@@ -107,6 +107,48 @@ A imagem é a mesma para os dois sistemas: LibreOffice, 960 px de largura. Resul
 - **Juiz:** um modelo só, que julga cada slide isolado e não confere se o slide atende à instrução. Também viu texto em português nos slides do SlideDSL e em inglês nos do AutoPresent.
 - **Custo e execução:** 2,65 milhões de tokens de entrada e 69 mil de saída, cerca de US$ 7,44, em 29/11/2026. A primeira passada parou em 3 conjuntos por limite de taxa (429) e foi retomada caso a caso, com novas tentativas no cliente. Nenhum caso foi julgado duas vezes.
 
+## Juiz de fidelidade ao pedido (GPT-4o) — protocolo escrito antes de rodar, 29/11/2026
+
+O juiz oficial avalia o slide sozinho e não diz se o slide faz o que a instrução pediu. Este juiz complementar recebe a instrução do SlidesBench do modo correspondente e a mesma imagem do juiz oficial (`juiz.jpg`). Ele dá duas notas inteiras de 0 a 5:
+- **conteúdo:** o slide tem o título e as informações pedidas, com o mesmo sentido;
+- **elementos visuais:** o slide tem as imagens, gráficos, disposição e cores pedidos.
+
+Regras fixadas antes de rodar:
+- **Configuração:** `gpt-4o`, temperatura 0, saída JSON, 1 chamada por slide gerado. O juiz não sabe qual sistema gerou o slide.
+- **Idioma:** o slide pode estar em português e a instrução em inglês. Uma tradução fiel conta como atendida e o idioma não é penalizado.
+- **Imagens:** foram desligadas nos dois sistemas. Um retângulo cinza na posição de uma imagem pedida conta como a imagem presente. Isso favorece o AutoPresent, que insere o marcador; o SlideDSL não insere imagem.
+- **Análise:** média entre os gerados e média com falha de geração = 0. Wilcoxon pareado por caso em cada nota, nos dois modos.
+- **Hipótese:** o SlideDSL não fica abaixo do AutoPresent em conteúdo e fica abaixo em elementos visuais, porque não insere imagens e não segue posições.
+- **Sem segunda rodada:** o prompt não será ajustado depois de ver os resultados. Uma resposta inválida é repetida uma vez; se falhar de novo, o caso fica sem nota e entra na contagem.
+
+Script: [juiz_fidelidade.py](../experiments/comparacao/autopresent/juiz_fidelidade.py).
+
+### Resultado (rodado depois do protocolo acima, sem ajuste do prompt)
+
+Nenhuma resposta inválida. Custo de cerca de US$ 2,32. Dados em `fidelidade_*.jsonl` e `resumo_fidelidade.json`.
+
+| Média entre os gerados (0–5) | AP high_level | SDL unico high_level | AP no_image | SDL unico no_image |
+|---|---|---|---|---|
+| conteúdo | **3,89** | 2,90 | **3,71** | 1,53 |
+| elementos visuais | 2,19 | 2,23 | **1,85** | 1,13 |
+| conteúdo, falha = 0 | 3,29 | 2,85 | 3,36 | 1,45 |
+| visuais, falha = 0 | 1,86 | 2,20 | 1,68 | 1,07 |
+
+**Teste pareado** (Wilcoxon):
+
+| Modo e nota | Falha = 0 | Só onde os dois geraram |
+|---|---|---|
+| high_level, conteúdo | AP maior em 103 casos, SDL em 57 (p = 0,006) | 3,91 × 2,88 (p = 3e-10) |
+| high_level, visual | SDL maior em 103, AP em 64 (p = 0,013) | 2,19 × 2,18 (p = 0,70) |
+| no_image, conteúdo | AP maior em 149, SDL em 26 (p = 4e-22) | 3,68 × 1,54 (p = 1e-22) |
+| no_image, visual | AP maior em 106, SDL em 46 (p = 2e-7) | 1,83 × 1,12 (p = 5e-9) |
+
+**Hipótese:** refutada na parte de conteúdo. O SlideDSL fica abaixo do AutoPresent em conteúdo nos dois modos. Em elementos visuais, empata no high_level e fica abaixo no no_image.
+
+**Causa, pelas justificativas do juiz:** o SlideDSL troca o título pedido, resume ou reescreve os tópicos e completa o slide com conteúdo próprio. Isso pesa mais no no_image, que dita os textos literais. O juiz também mistura aspectos visuais na nota de conteúdo, como cores e imagens ausentes, o que pesa contra o SlideDSL.
+
+**Consequência:** o compilador garante a integridade, mas não a fidelidade. Uma melhoria possível é um modo "literal" que preserve título e textos dados na instrução, como o app já faz com o documento.
+
 ## O que a inspeção visual mostra
 
 Folhas de contato com os mesmos 12 casos sorteados (semente 20261128) estão em `outputs/.../contato_*.png`.

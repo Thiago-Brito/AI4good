@@ -8,7 +8,10 @@
 - [x] Avaliação cega v3: condição AutoPresent incluída antes de qualquer resposta (emenda no protocolo). São 5 instruções de papel fixo por assunto; os 20 slides executaram na 1ª semente; a página passou a 28 apresentações.
 - [x] Avaliação sem referência do SlidesBench (juiz GPT-4o, script oficial reproduzido, 780 slides, cerca de US$ 7,44). Total de 0 a 20: AutoPresent 10,7 e 10,3; SlideDSL unico 13,5 e 13,2 (Wilcoxon p < 1e-16). A maior diferença é em layout. Artigo com a Tabela 5 (`tab:juiz`).
 - [ ] Avaliação com referência do SlidesBench: depende de baixar os 10 PPTX de referência do SlideShare.
-- [ ] Medir fidelidade ao pedido (juiz ou humano) e variedade de layout (o SlideDSL usa `topicos` em cerca de 79% dos casos).
+- [x] Fidelidade ao pedido (juiz GPT-4o com a instrução, protocolo antes de rodar, cerca de US$ 2,32). Conteúdo de 0 a 5: AutoPresent 3,9 e 3,7; SlideDSL 2,9 e 1,5. A hipótese foi refutada e o resultado está no artigo e no resumo.
+- [x] Artigo escrito sem depender da avaliação cega: menções removidas, e a falta de avaliação humana declarada nas limitações.
+- [ ] Modo literal: preservar o título e os textos dados na instrução, que é a causa principal da baixa fidelidade.
+- [ ] Variedade de layout: o SlideDSL usa `topicos` em cerca de 79% dos casos.
 - [ ] Opção de idioma de saída no SlideDSL (o benchmark é em inglês).
 
 ## TCC: testes e APK — 22/11/2026
