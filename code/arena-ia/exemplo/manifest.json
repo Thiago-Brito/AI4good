@@ -1,0 +1,148 @@
+{
+  "inicio": "2026-11-29T20:17:21",
+  "tema": "Impactos da inteligência artificial na sociedade até 2040: caminhamos para uma utopia ou para uma distopia?",
+  "backend": "codex",
+  "focos": [
+    "trabalho e emprego",
+    "informação, democracia e eleições",
+    "saúde e ciência",
+    "desigualdade e concentração de poder",
+    "segurança, vigilância e controle da própria IA"
+  ],
+  "config": "agents.toml",
+  "agentes": [
+    {
+      "id": "pesquisador",
+      "nome": "Pesquisador",
+      "papel": "colaborativo: busca fatos atuais na web para os dois lados",
+      "modelo": "gpt-5.4-mini",
+      "raciocinio": "low",
+      "resumo_raciocinio": "detailed",
+      "temperatura": "n/a (não aceita com raciocínio ligado)",
+      "ferramentas": [
+        "web_search"
+      ],
+      "max_saida_tokens": 4000,
+      "contexto_rodadas": 0,
+      "contexto_max_chars": 1500
+    },
+    {
+      "id": "utopista",
+      "nome": "Utopista",
+      "papel": "concorrente: defende que a IA leva a um futuro melhor",
+      "modelo": "gpt-5.4-mini",
+      "raciocinio": "none",
+      "raciocinio_codex": "low",
+      "temperatura": 0.9,
+      "ferramentas": [],
+      "max_saida_tokens": 900,
+      "contexto_rodadas": 2,
+      "contexto_max_chars": 6000
+    },
+    {
+      "id": "distopista",
+      "nome": "Distopista",
+      "papel": "concorrente: defende que a IA leva a um futuro pior",
+      "modelo": "gpt-5.4-mini",
+      "raciocinio": "none",
+      "raciocinio_codex": "low",
+      "temperatura": 0.9,
+      "ferramentas": [],
+      "max_saida_tokens": 900,
+      "contexto_rodadas": 2,
+      "contexto_max_chars": 6000
+    },
+    {
+      "id": "juiz",
+      "nome": "Juiz",
+      "papel": "colaborativo/crítico: avalia argumentos com cadeia de raciocínio",
+      "modelo": "gpt-5.4-mini",
+      "raciocinio": "high",
+      "resumo_raciocinio": "detailed",
+      "temperatura": "n/a (não aceita com raciocínio ligado)",
+      "ferramentas": [],
+      "max_saida_tokens": 8000,
+      "max_saida_tokens_sintese": 20000,
+      "contexto_rodadas": 5,
+      "contexto_max_chars": 14000
+    },
+    {
+      "id": "cidadao",
+      "nome": "Cidadão",
+      "papel": "colaborativo, local: traduz o debate para o cotidiano e diz o que convenceu",
+      "backend": "ollama",
+      "modelo": "qwen3:4b-instruct",
+      "raciocinio": "none",
+      "temperatura": 0.7,
+      "contexto_tokens": 8192,
+      "ferramentas": [],
+      "max_saida_tokens": 500,
+      "contexto_rodadas": 1,
+      "contexto_max_chars": 4000
+    }
+  ],
+  "estado": "concluido",
+  "fim": "2026-11-29T20:27:28",
+  "rodadas_concluidas": 5,
+  "placar": [
+    {
+      "rodada": 1,
+      "foco": "trabalho e emprego",
+      "utopista": 8,
+      "distopista": 8,
+      "mais_plausivel": "empate",
+      "fontes_citadas": 7,
+      "buscas": 2
+    },
+    {
+      "rodada": 2,
+      "foco": "informação, democracia e eleições",
+      "utopista": 8,
+      "distopista": 8,
+      "mais_plausivel": "empate",
+      "fontes_citadas": 6,
+      "buscas": 3
+    },
+    {
+      "rodada": 3,
+      "foco": "saúde e ciência",
+      "utopista": 9,
+      "distopista": 9,
+      "mais_plausivel": "empate",
+      "fontes_citadas": 7,
+      "buscas": 3
+    },
+    {
+      "rodada": 4,
+      "foco": "desigualdade e concentração de poder",
+      "utopista": 9,
+      "distopista": 9,
+      "mais_plausivel": "empate",
+      "fontes_citadas": 7,
+      "buscas": 3
+    },
+    {
+      "rodada": 5,
+      "foco": "segurança, vigilância e controle da própria IA",
+      "utopista": 8,
+      "distopista": 9,
+      "mais_plausivel": "empate",
+      "fontes_citadas": 6,
+      "buscas": 2
+    }
+  ],
+  "uso_total": {
+    "chamadas": 21,
+    "buscas": 13,
+    "entrada": 722693,
+    "entrada_cache": 483584,
+    "saida": 20049,
+    "raciocinio": 3542
+  },
+  "uso_local_ollama": {
+    "chamadas": 5,
+    "entrada": 11404,
+    "saida": 1196
+  },
+  "custo_tokens_usd_estimado": null
+}

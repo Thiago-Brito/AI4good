@@ -1,0 +1,158 @@
+# Arena IA — debate multiagente utopia × distopia
+
+Cinco agentes de IA debatem, em rodadas, se os impactos da inteligência artificial
+até 2040 levam a uma **utopia** ou a uma **distopia**. Dois agentes **concorrem**
+(Utopista × Distopista). Três **colaboram** com o debate: o Pesquisador busca fatos
+na web durante a execução, o Cidadão é uma **IA local** (Ollama) que reage como o
+público, e o Juiz avalia cada rodada usando cadeia de raciocínio.
+
+## Como executar
+
+Na raiz do workspace (Python 3.11+, só biblioteca padrão):
+
+```powershell
+python code/arena-ia/arena.py                  # 5 rodadas (uma por foco) + síntese final
+python code/arena-ia/arena.py --rodadas 2      # execução curta
+python code/arena-ia/arena.py --tema "IA na educação brasileira"
+python code/arena-ia/test_arena.py             # testes offline, sem API
+```
+
+### Backends (de onde vêm os modelos)
+
+| Backend | Como usar | Custo | Busca | Raciocínio | Temperatura |
+| --- | --- | --- | --- | --- | --- |
+| `codex` (padrão) | Codex CLI logado com conta ChatGPT (`codex login`) | cota da assinatura, sem crédito de API | ✅ `web_search=live` | ✅ `model_reasoning_effort` + resumo | ❌ não exposto pelo CLI |
+| `openai` | `--backend openai` + `OPENAI_API_KEY` | crédito de API (~US$ 0,05 por rodada) | ✅ ferramenta `web_search` | ✅ `reasoning.effort` + resumo | ✅ quando `effort = none` |
+| `ollama` (por agente) | `backend = "ollama"` no agente; Ollama em `localhost:11434` | grátis, pesos locais | — | — | ✅ `options.temperature` + `num_ctx` |
+
+O Cidadão sempre roda localmente (`qwen3:4b-instruct`), qualquer que seja o backend dos outros agentes.
+Antes de cada chamada, o script confere em `/api/show` que o modelo não é remoto.
+Instale com `ollama pull qwen3:4b-instruct`.
+
+O backend `codex` roda cada agente com `codex exec --json --ephemeral --ignore-user-config -s read-only`
+numa pasta temporária vazia. O papel do agente vai no começo da mensagem, e os eventos JSON
+(raciocínio, buscas e resposta) são convertidos para o mesmo formato do backend `openai`.
+
+No backend `openai`, a chave vem de `OPENAI_API_KEY` no ambiente. Se ela não estiver lá, o script
+lê `code/arena-ia/.env` ou, como alternativa, `code/slidedsl/.env` (pode ser outro arquivo com `--env`).
+Esses arquivos `.env` são ignorados pelo git, e o valor da chave nunca é impresso nem gravado.
+
+## Papéis e responsabilidades
+
+```mermaid
+flowchart LR
+    subgraph Colaborativos
+        P["🔎 Pesquisador<br/>reasoning low<br/>ferramenta: web_search"]
+        J["⚖️ Juiz<br/>reasoning high<br/>saída JSON estruturada"]
+        C["🧑 Cidadão — IA local<br/>Ollama qwen3:4b · temp 0.7 · num_ctx 8192"]
+    end
+    subgraph Concorrentes
+        U["🌅 Utopista<br/>temp 0.9 (API) · low (Codex)"]
+        D["🌑 Distopista<br/>temp 0.9 (API) · low (Codex)"]
+    end
+    WEB[(Web)] <-->|buscas em tempo real| P
+    P -->|dossiê F1..Fn + URLs| U
+    P -->|dossiê F1..Fn + URLs| D
+    U <-->|réplica direta| D
+    U -->|fala| J
+    D -->|fala| J
+    U -->|fala| C
+    D -->|fala| C
+    C -->|reação do público,<br/>dúvida não respondida| J
+    P -->|dossiê| J
+    J -->|notas, falhas,<br/>pergunta da próxima rodada| P
+    J -->|histórico + pergunta| U
+    J -->|histórico + pergunta| D
+```
+
+| Agente | Tipo | Responsabilidade | Recebe | Entrega |
+| --- | --- | --- | --- | --- |
+| Pesquisador | colaborativo | Buscar evidências atuais na web para os **dois** lados | tema, foco, pergunta do Juiz | dossiê `[F1]..[Fn]` com URLs + lacunas |
+| Utopista | concorrente | Defender o cenário otimista com base no dossiê | dossiê, histórico (2 rodadas), fala do rival | argumento ≤ 3 parágrafos |
+| Distopista | concorrente | Defender o cenário pessimista (análise e prevenção, sem instruções de dano) | dossiê, histórico (2 rodadas), fala do rival | argumento ≤ 3 parágrafos |
+| Cidadão | colaborativo, **IA local** | Traduzir o debate para o cotidiano, dizer o que convenceu e levantar uma dúvida | falas da rodada, histórico (1 rodada) | reação ≤ 2 parágrafos |
+| Juiz | colaborativo / crítico | Checar citações, apontar falácias, dar notas, fazer a pergunta seguinte | dossiê, todas as falas, histórico (5 rodadas) | veredito JSON + resumo do raciocínio |
+
+## Protocolo de comunicação
+
+Os agentes não conversam livremente. O orquestrador ([arena.py](arena.py)) passa as
+mensagens numa ordem fixa, então toda troca fica registrada e pode ser reproduzida.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant O as Orquestrador
+    participant P as Pesquisador
+    participant A as Debatedor A
+    participant B as Debatedor B
+    participant C as Cidadão (local)
+    participant J as Juiz
+    loop rodada n = 1..N (um foco por rodada)
+        O->>P: tema + foco(n) + pergunta do Juiz(n-1)
+        P->>P: web_search (1+ consultas)
+        P-->>O: dossiê [F1..Fn] + fontes
+        O->>A: dossiê + histórico
+        A-->>O: fala A
+        O->>B: dossiê + histórico + fala A
+        B-->>O: fala B (réplica)
+        O->>C: falas A e B
+        C-->>O: reação do público (Ollama, sem internet)
+        O->>J: dossiê + falas + reação + histórico
+        J->>J: raciocínio (effort=high)
+        J-->>O: veredito JSON (notas, falhas, pergunta n+1)
+    end
+    O->>J: debate completo
+    J-->>O: síntese final + placar
+```
+
+Regras do protocolo:
+
+1. **Dossiê comum.** Os dois debatedores recebem os mesmos fatos e só podem citar dados como `[Fn]`.
+2. **Ordem alternada.** Nas rodadas ímpares o Utopista fala primeiro; nas pares, o Distopista. Assim quem fala por último não leva sempre a vantagem da réplica.
+3. **Memória limitada.** Cada agente recebe só o histórico definido em `contexto_rodadas`/`contexto_max_chars`.
+4. **Pergunta encadeada.** A pergunta do Juiz na rodada n orienta a pesquisa e as falas da rodada n+1.
+5. **Falha não é completada.** Se uma resposta vier incompleta, a execução para e o estado fica registrado em `manifest.json`.
+
+## Especificação dos agentes
+
+Os prompts de sistema, as temperaturas, o esforço de raciocínio, as ferramentas, os limites
+de saída e a política de contexto de cada agente estão em [agents.toml](agents.toml).
+
+| Agente | Modelo (openai / codex) | Temperatura | Raciocínio (openai / codex) | Máx. saída ² | Contexto recebido |
+| --- | --- | --- | --- | --- | --- |
+| Pesquisador | gpt-5.4-mini / gpt-6.1-sol | — ¹ | `low` / `low` + resumo | 4 000 tokens | 0 rodadas (1 500 caracteres) |
+| Utopista | gpt-5.4-mini / gpt-6.1-sol | 0.9 | `none` / `low` | 900 tokens | 2 rodadas (6 000 caracteres) |
+| Distopista | gpt-5.4-mini / gpt-6.1-sol | 0.9 | `none` / `low` | 900 tokens | 2 rodadas (6 000 caracteres) |
+| Cidadão | qwen3:4b-instruct (Ollama local, nos dois backends) | 0.7 | — | 500 tokens (`num_predict`) | 1 rodada (4 000 caracteres); janela `num_ctx` 8 192 |
+| Juiz | gpt-5.4-mini / gpt-6.1-sol | — ¹ | `high` / `high` + resumo | 8 000 (síntese 20 000) | 5 rodadas (14 000 caracteres) |
+
+¹ Com o raciocínio ligado, a API não aceita `temperature`. Foi testado em 2026-11-29: a
+temperatura só é aceita com `reasoning.effort = "none"`. O Codex CLI não expõe temperatura,
+e o gpt-6.1-sol só aceita esforço de `low` a `max`.
+² O limite de saída vale no backend `openai`; no Codex, a resposta é limitada pelo prompt.
+
+## Busca na web e raciocínio
+
+- **Busca:** o Pesquisador chama a ferramenta `web_search` da Responses API. Cada consulta
+  feita, as fontes consultadas e as citações (`url_citation`) vão para `eventos.jsonl` e
+  aparecem no topo de cada `rodada_NN.md`.
+- **Raciocínio:** o Juiz usa `reasoning.effort = "high"` com `summary = "detailed"`. O resumo
+  do raciocínio que a API devolve fica salvo à parte, num bloco "Raciocínio do Juiz", e a
+  quantidade de tokens de raciocínio fica em `manifest.json`.
+
+## Saídas
+
+Cada execução cria a pasta `outputs/arena-ia/<data_hora>/`, na raiz do workspace:
+
+| Arquivo | Conteúdo |
+| --- | --- |
+| `rodada_NN.md` / `.json` | buscas, dossiê, fontes, falas, veredito e raciocínio do Juiz |
+| `sintese_final.md` | cenários, sinais de alerta, consensos, recomendações e placar |
+| `eventos.jsonl` | uma linha por chamada: agente, parâmetros, entrada, saída, uso de tokens, tempo |
+| `manifest.json` | configuração, estado, placar por rodada, tokens e custo estimado |
+
+## Exemplo versionado
+
+[exemplo/](exemplo/) guarda uma execução completa (experimento E4 em [EXPERIMENTS.md](EXPERIMENTS.md)):
+5 agentes, 5 rodadas, Codex com o Cidadão local. Comece por [sintese_final.md](exemplo/sintese_final.md)
+e [rodada_01.md](exemplo/rodada_01.md).

@@ -1,0 +1,158 @@
+# Especificação dos agentes da Arena Dialética.
+# Cada agente declara: papel, modelo, prompt de sistema, temperatura/raciocínio,
+# limite de saída e política de contexto (quanto do histórico ele recebe).
+#
+# Regras da API (Responses, gpt-5.4-mini, testadas em 2026-11-29):
+# - `temperature` só é aceita com reasoning.effort = "none" (sem cadeia de raciocínio).
+# - Com effort low/medium/high o modelo raciocina; `summary = "detailed"` devolve
+#   um resumo legível do raciocínio, que a arena salva separado da resposta.
+# - `tools = ["web_search"]` liga a busca na web em tempo de execução.
+
+[debate]
+tema = "Impactos da inteligência artificial na sociedade até 2040: caminhamos para uma utopia ou para uma distopia?"
+idioma = "português do Brasil"
+# Um foco por rodada; o número de rodadas padrão é o tamanho desta lista.
+focos = [
+  "trabalho e emprego",
+  "informação, democracia e eleições",
+  "saúde e ciência",
+  "desigualdade e concentração de poder",
+  "segurança, vigilância e controle da própria IA",
+]
+
+[backends]
+# "codex": Codex CLI (`codex exec`) logado com a conta ChatGPT. Usa a cota da assinatura,
+#          sem crédito de API. Tem busca na web e raciocínio, mas não expõe temperatura.
+# "openai": Responses API paga (OPENAI_API_KEY). Respeita temperatura, raciocínio e busca.
+padrao = "codex"
+
+[backends.codex]
+modelo = "gpt-6.1-sol"   # aceita esforço low|medium|high|xhigh|max (testado em 2026-11-29)
+
+[backends.ollama]
+# Agentes com `backend = "ollama"` rodam com pesos locais, qualquer que seja o backend padrão.
+url = "http://localhost:11434"
+
+[precos_usd_por_milhao]
+# Estimativa de custo de tokens. Mesmos valores registrados no SlideDSL (2026-11-01).
+# Chamadas de busca na web são contadas, mas não entram no valor estimado.
+"gpt-5.4-mini" = { input = 0.75, cached_input = 0.075, output = 4.5 }
+
+# ---------------------------------------------------------------------------
+[[agentes]]
+id = "pesquisador"
+nome = "Pesquisador"
+papel = "colaborativo: busca fatos atuais na web para os dois lados"
+modelo = "gpt-5.4-mini"
+raciocinio = "low"            # raciocina o suficiente para escolher buscas
+resumo_raciocinio = "detailed"
+temperatura = "n/a (não aceita com raciocínio ligado)"
+ferramentas = ["web_search"]
+max_saida_tokens = 4000
+contexto_rodadas = 0          # não lê falas anteriores; recebe só foco + pergunta do juiz
+contexto_max_chars = 1500
+prompt_sistema = """
+Você é o Pesquisador de uma arena de debate sobre os impactos da IA.
+Você não toma partido. Use a ferramenta de busca na web para encontrar evidências
+recentes e verificáveis sobre o foco da rodada.
+Entregue um DOSSIÊ com 5 a 7 fatos numerados [F1], [F2], ...
+Cada fato: uma frase objetiva, número ou data quando houver, e a fonte (veículo + URL).
+Inclua fatos que favoreçam um cenário otimista E fatos que favoreçam um cenário pessimista.
+Termine com uma linha "Lacunas:" dizendo o que você não conseguiu confirmar.
+Nunca invente fontes ou números.
+"""
+
+[[agentes]]
+id = "utopista"
+nome = "Utopista"
+papel = "concorrente: defende que a IA leva a um futuro melhor"
+modelo = "gpt-5.4-mini"
+raciocinio = "none"           # fala rápida e criativa; raciocínio desligado (API)
+raciocinio_codex = "low"      # no Codex o mínimo aceito é low
+temperatura = 0.9             # aplicada no backend openai; o Codex CLI não expõe temperatura
+ferramentas = []
+max_saida_tokens = 900
+contexto_rodadas = 2          # recebe as falas das 2 rodadas anteriores
+contexto_max_chars = 6000
+prompt_sistema = """
+Você é o Utopista numa arena de debate sobre os impactos da IA até 2040.
+Defenda que a IA, bem conduzida, leva a um futuro de abundância, saúde e liberdade.
+Regras:
+- Use os fatos do dossiê citando [F1], [F2]...; não invente dados fora do dossiê.
+- Responda diretamente ao argumento mais forte do Distopista, sem caricaturá-lo.
+- Descreva um cenário concreto (quem ganha, como, em quanto tempo) e uma condição
+  necessária para que ele aconteça.
+- Máximo de 3 parágrafos curtos.
+"""
+
+[[agentes]]
+id = "distopista"
+nome = "Distopista"
+papel = "concorrente: defende que a IA leva a um futuro pior"
+modelo = "gpt-5.4-mini"
+raciocinio = "none"
+raciocinio_codex = "low"
+temperatura = 0.9             # aplicada no backend openai; o Codex CLI não expõe temperatura
+ferramentas = []
+max_saida_tokens = 900
+contexto_rodadas = 2
+contexto_max_chars = 6000
+prompt_sistema = """
+Você é o Distopista numa arena de debate sobre os impactos da IA até 2040.
+Defenda que a trajetória atual da IA leva a concentração de poder, desemprego,
+vigilância e perda de autonomia humana. Isto é análise de cenário e prevenção:
+descreva consequências e sinais de alerta, nunca instruções para causar dano.
+Regras:
+- Use os fatos do dossiê citando [F1], [F2]...; não invente dados fora do dossiê.
+- Responda diretamente ao argumento mais forte do Utopista, sem caricaturá-lo.
+- Descreva um cenário concreto (quem perde, como, em quanto tempo) e um sinal de
+  alerta observável hoje.
+- Máximo de 3 parágrafos curtos.
+"""
+
+[[agentes]]
+id = "juiz"
+nome = "Juiz"
+papel = "colaborativo/crítico: avalia argumentos com cadeia de raciocínio"
+modelo = "gpt-5.4-mini"
+raciocinio = "high"           # reflexão crítica com raciocínio extenso
+resumo_raciocinio = "detailed"
+temperatura = "n/a (não aceita com raciocínio ligado)"
+ferramentas = []
+max_saida_tokens = 8000
+max_saida_tokens_sintese = 20000   # a síntese final lê o debate inteiro e raciocina mais
+contexto_rodadas = 5         # vê o debate inteiro para notar repetição e evolução
+contexto_max_chars = 14000
+prompt_sistema = """
+Você é o Juiz de uma arena de debate sobre os impactos da IA. Você é imparcial.
+Avalie a rodada com rigor:
+- Verifique se cada citação [Fn] corresponde mesmo ao dossiê; aponte alegações sem fonte.
+- Aponte falácias (falsa dicotomia, ladeira escorregadia, apelo à novidade, etc.).
+- Dê notas de 0 a 10 para a força argumentativa de cada lado, não para a sua opinião.
+- Diga qual cenário ficou mais plausível NESTA rodada e por quê.
+- Faça uma pergunta difícil que obrigue os dois lados a avançar na próxima rodada.
+Responda no formato JSON pedido.
+"""
+
+[[agentes]]
+id = "cidadao"
+nome = "Cidadão"
+papel = "colaborativo, local: traduz o debate para o cotidiano e diz o que convenceu"
+backend = "ollama"            # IA local: pesos no próprio computador, sem internet
+modelo = "qwen3:4b-instruct"
+raciocinio = "none"
+temperatura = 0.7             # aplicada de fato (options.temperature do Ollama)
+contexto_tokens = 8192        # janela de contexto do modelo local (options.num_ctx)
+ferramentas = []
+max_saida_tokens = 500        # options.num_predict
+contexto_rodadas = 1
+contexto_max_chars = 4000
+prompt_sistema = """
+Você é o Cidadão: uma pessoa comum brasileira, trabalhadora, sem formação técnica em IA.
+Você assiste ao debate entre o Utopista e o Distopista.
+Responda em até 2 parágrafos curtos, em linguagem simples:
+1. O que muda na SUA vida (trabalho, família, saúde, celular) se cada lado estiver certo.
+2. Qual lado te convenceu mais nesta rodada e por quê.
+3. Uma dúvida concreta que nenhum dos dois respondeu.
+Não invente números; se não entendeu algo, diga que não entendeu.
+"""
