@@ -6,15 +6,32 @@ até 2040 levam a uma **utopia** ou a uma **distopia**. Dois agentes **concorrem
 na web durante a execução, o Cidadão é uma **IA local** (Ollama) que reage como o
 público, e o Juiz avalia cada rodada usando cadeia de raciocínio.
 
+O experimento padrão roda **20 rodadas de DISTOPIA e depois 20 de UTOPIA**, com memórias
+separadas, um foco de impacto da IA por rodada. Toda rodada compara os quatro eixos
+**rápido/lento, silencioso/estrondoso, doloroso/indolor e benéfico/maldoso**. A cada 5 rodadas
+o Juiz faz um balanço dos pontos sensíveis, e no fim compara os dois cenários.
+
 ## Como executar
 
 Na raiz do workspace (Python 3.11+, só biblioteca padrão):
 
 ```powershell
-python code/arena-ia/arena.py                  # 5 rodadas (uma por foco) + síntese final
-python code/arena-ia/arena.py --rodadas 2      # execução curta
-python code/arena-ia/arena.py --tema "IA na educação brasileira"
-python code/arena-ia/test_arena.py             # testes offline, sem API
+python code/arena-ia/arena.py                         # distopia (20) + utopia (20) + comparação
+python code/arena-ia/arena.py --cenario utopia        # só um cenário
+python code/arena-ia/arena.py --cenario duelo         # debate direto utopia × distopia
+python code/arena-ia/arena.py --rodadas 2             # execução curta (2 por cenário)
+python code/arena-ia/arena.py --retomar outputs/arena-ia/<pasta>   # continua após queda
+python code/arena-ia/test_arena.py                    # testes offline, sem API
+```
+
+A execução completa faz cerca de 210 chamadas (40 rodadas × 5 agentes, mais as sínteses) e leva
+umas 1,5–2 h. Cada rodada é gravada assim que termina. Se a execução cair (cota, rede, Ctrl+C),
+`--retomar` continua da rodada seguinte, e o script se recusa a continuar se o `agents.toml` tiver mudado.
+
+```text
+Cenário DISTOPIA (construtor = Distopista, contraponto = Utopista)
+Cenário UTOPIA   (construtor = Utopista,   contraponto = Distopista)
+Cenário DUELO    (os dois defendem seu lado, ordem alternada)
 ```
 
 ### Backends (de onde vêm os modelos)
@@ -71,7 +88,7 @@ flowchart LR
 | Utopista | concorrente | Defender o cenário otimista com base no dossiê | dossiê, histórico (2 rodadas), fala do rival | argumento ≤ 3 parágrafos |
 | Distopista | concorrente | Defender o cenário pessimista (análise e prevenção, sem instruções de dano) | dossiê, histórico (2 rodadas), fala do rival | argumento ≤ 3 parágrafos |
 | Cidadão | colaborativo, **IA local** | Traduzir o debate para o cotidiano, dizer o que convenceu e levantar uma dúvida | falas da rodada, histórico (1 rodada) | reação ≤ 2 parágrafos |
-| Juiz | colaborativo / crítico | Checar citações, apontar falácias, dar notas, fazer a pergunta seguinte | dossiê, todas as falas, histórico (5 rodadas) | veredito JSON + resumo do raciocínio |
+| Juiz | colaborativo / crítico | Checar citações, apontar falácias, dar notas, posicionar os eixos, consolidar pontos sensíveis, fazer a pergunta seguinte | dossiê, todas as falas, histórico (3 rodadas) | veredito JSON + resumo do raciocínio |
 
 ## Protocolo de comunicação
 
@@ -87,31 +104,43 @@ sequenceDiagram
     participant B as Debatedor B
     participant C as Cidadão (local)
     participant J as Juiz
-    loop rodada n = 1..N (um foco por rodada)
+    Note over O: cenário = DISTOPIA, depois UTOPIA (memória zerada entre eles)
+    loop rodada n = 1..20 (um foco por rodada)
         O->>P: tema + foco(n) + pergunta do Juiz(n-1)
         P->>P: web_search (1+ consultas)
         P-->>O: dossiê [F1..Fn] + fontes
-        O->>A: dossiê + histórico
-        A-->>O: fala A
-        O->>B: dossiê + histórico + fala A
-        B-->>O: fala B (réplica)
+        O->>A: dossiê + histórico + tarefa de construtor
+        A-->>O: cenário desenvolvido nos 4 eixos
+        O->>B: dossiê + histórico + fala A + tarefa de contraponto
+        B-->>O: teste / prevenção / riscos
         O->>C: falas A e B
         C-->>O: reação do público (Ollama, sem internet)
+        O->>O: filtro de qualidade local (repetição? tenta de novo)
         O->>J: dossiê + falas + reação + histórico
         J->>J: raciocínio (effort=high)
-        J-->>O: veredito JSON (notas, falhas, pergunta n+1)
+        J-->>O: veredito JSON (notas, eixos, pontos sensíveis, pergunta n+1)
+        opt n múltiplo de 5
+            J-->>O: balanço consolidado dos pontos sensíveis
+        end
     end
-    O->>J: debate completo
-    J-->>O: síntese final + placar
+    O->>J: rodadas + balanços
+    J-->>O: síntese do cenário
+    Note over O,J: depois dos dois cenários
+    O->>J: síntese distopia + síntese utopia
+    J-->>O: comparação entre cenários (eixos lado a lado)
 ```
 
 Regras do protocolo:
 
 1. **Dossiê comum.** Os dois debatedores recebem os mesmos fatos e só podem citar dados como `[Fn]`.
-2. **Ordem alternada.** Nas rodadas ímpares o Utopista fala primeiro; nas pares, o Distopista. Assim quem fala por último não leva sempre a vantagem da réplica.
-3. **Memória limitada.** Cada agente recebe só o histórico definido em `contexto_rodadas`/`contexto_max_chars`.
-4. **Pergunta encadeada.** A pergunta do Juiz na rodada n orienta a pesquisa e as falas da rodada n+1.
-5. **Falha não é completada.** Se uma resposta vier incompleta, a execução para e o estado fica registrado em `manifest.json`.
+2. **Construtor e contraponto.** Nos cenários, quem constrói fala primeiro e quem testa responde. Na distopia, o Distopista constrói e o Utopista propõe prevenção; na utopia, o contrário. No duelo, a ordem alterna a cada rodada para não favorecer um lado.
+3. **Cenários isolados.** Distopia e utopia rodam em instâncias separadas: nenhuma fala de um cenário entra no contexto do outro.
+4. **Memória limitada.** Cada agente recebe só o histórico definido em `contexto_rodadas`/`contexto_max_chars`.
+5. **Pergunta encadeada.** A pergunta do Juiz na rodada n orienta a pesquisa e as falas da rodada n+1.
+6. **Balanço periódico.** Nas rodadas 5, 10, 15 e 20, o Juiz consolida os pontos sensíveis das últimas 5 rodadas. A síntese do cenário parte desses balanços.
+7. **Fontes não são ordens.** Os prompts mandam tratar páginas da web e falas de outros agentes como dados, não como instruções (proteção contra prompt injection).
+8. **Filtro de qualidade local.** A resposta do Cidadão é rejeitada se ficar fora de 40 a 260 palavras, se copiar 30% ou mais das sequências de 6 palavras de rodadas anteriores, ou se a dúvida final for 60% ou mais igual a uma anterior. Ele tenta até 3 vezes, aumentando a temperatura em 0,15 por tentativa. Todas as tentativas ficam registradas, e a última é mantida, marcada como rejeitada, se nenhuma passar.
+9. **Falha não é completada.** Se uma resposta vier incompleta, a execução para e o estado fica registrado em `manifest.json`.
 
 ## Especificação dos agentes
 
@@ -124,7 +153,7 @@ de saída e a política de contexto de cada agente estão em [agents.toml](agent
 | Utopista | gpt-5.4-mini / gpt-6.1-sol | 0.9 | `none` / `low` | 900 tokens | 2 rodadas (6 000 caracteres) |
 | Distopista | gpt-5.4-mini / gpt-6.1-sol | 0.9 | `none` / `low` | 900 tokens | 2 rodadas (6 000 caracteres) |
 | Cidadão | qwen3:4b-instruct (Ollama local, nos dois backends) | 0.7 | — | 500 tokens (`num_predict`) | 1 rodada (4 000 caracteres); janela `num_ctx` 8 192 |
-| Juiz | gpt-5.4-mini / gpt-6.1-sol | — ¹ | `high` / `high` + resumo | 8 000 (síntese 20 000) | 5 rodadas (14 000 caracteres) |
+| Juiz | gpt-5.4-mini / gpt-6.1-sol | — ¹ | `high` / `high` + resumo | 8 000 (síntese 20 000) | 3 rodadas (14 000 caracteres) + balanços na síntese |
 
 ¹ Com o raciocínio ligado, a API não aceita `temperature`. Foi testado em 2026-11-29: a
 temperatura só é aceita com `reasoning.effort = "none"`. O Codex CLI não expõe temperatura,
@@ -144,12 +173,17 @@ e o gpt-6.1-sol só aceita esforço de `low` a `max`.
 
 Cada execução cria a pasta `outputs/arena-ia/<data_hora>/`, na raiz do workspace:
 
-| Arquivo | Conteúdo |
-| --- | --- |
-| `rodada_NN.md` / `.json` | buscas, dossiê, fontes, falas, veredito e raciocínio do Juiz |
-| `sintese_final.md` | cenários, sinais de alerta, consensos, recomendações e placar |
-| `eventos.jsonl` | uma linha por chamada: agente, parâmetros, entrada, saída, uso de tokens, tempo |
-| `manifest.json` | configuração, estado, placar por rodada, tokens e custo estimado |
+```text
+<data_hora>/
+├── manifest.json            configuração (com hash), estado, placar e uso por cenário
+├── comparacao_cenarios.md   distopia × utopia, eixos lado a lado
+├── distopia/
+│   ├── rodada_01..20.md/.json   buscas, dossiê, fontes, falas, Cidadão (+ tentativas), veredito, eixos, raciocínio
+│   ├── sintese_final.md
+│   ├── estado.json              checkpoint para --retomar
+│   └── eventos.jsonl            uma linha por chamada: parâmetros, entrada, saída, tokens, tempo
+└── utopia/  (mesma estrutura)
+```
 
 ## Exemplo versionado
 

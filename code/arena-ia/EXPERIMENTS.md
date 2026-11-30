@@ -79,3 +79,17 @@ Estado: **concluído** em 10 minutos. Foram 21 chamadas remotas (Codex, gpt-6.1-
   repetição: o Juiz trocou de pergunta a cada rodada.
   Próximo teste: `contexto_rodadas = 0` para o Cidadão, ou pedir explicitamente uma dúvida nova.
 - O placar ficou igual ao do E3: o Juiz do Codex segue dando empate em todas as rodadas.
+
+## E5 — formato da disciplina: cenários separados, eixos e balanços (teste curto), 2026-11-29
+
+Comando: `python code/arena-ia/arena.py --rodadas 2`. Pasta: `outputs/arena-ia/20261129_205419/`.
+Mudanças desde o E4: 20 focos; `--cenario ambos` (distopia e depois utopia, instâncias separadas);
+construtor e contraponto por cenário; eixos no veredito do Juiz; balanço de pontos sensíveis a cada
+5 rodadas; prompts com proteção contra prompt injection; filtro de qualidade com até 3 tentativas
+no Cidadão; checkpoint com `--retomar`; Juiz com 3 rodadas de histórico, em vez de 5.
+
+- **Estado:** concluído. Foram 2 rodadas por cenário, 2 sínteses e a comparação: 19 chamadas remotas, 4 locais e 11 buscas.
+- **Placar:** distopia R1 8×8, R2 9×9; utopia R1 8×9, R2 9×9.
+- **Cidadão:** as 4 respostas foram aceitas na primeira tentativa.
+- **Comparação:** tabela com os eixos lado a lado. A conclusão favorece "uma transição desigual"
+  (o núcleo moderado da distopia), sem afirmar exclusão generalizada.

@@ -11,6 +11,9 @@ Checklist do artefato [5] "arena git repo" (`arn·c`):
 - [x] Backend `codex` (assinatura ChatGPT), sem depender de crédito de API.
 - [x] Execução completa (5 rodadas + síntese) pelo Codex (E3). Pela API, segue bloqueada por falta de créditos (E2).
 - [x] Agente local (Cidadão, Ollama qwen3:4b-instruct) com temperatura e num_ctx aplicados (E4).
-- [ ] Cidadão repete a dúvida entre rodadas: testar sem histórico ou pedir uma dúvida nova.
+- [x] Formato da disciplina: 20 rodadas de distopia + 20 de utopia, eixos e balanço a cada 5 (E5).
+- [x] Proteção contra prompt injection nos prompts; checkpoint com `--retomar`.
+- [x] Filtro de qualidade do Cidadão (tamanho, cópia de 6-gramas, dúvida repetida) com até 3 tentativas.
+- [ ] Execução completa de 40 rodadas (E6) e substituição do `exemplo/`.
 - [ ] Testar Juiz com `raciocinio_codex = "xhigh"` para notas mais discriminantes.
 - [x] Execução E4 versionada em `exemplo/`.
