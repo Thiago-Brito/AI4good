@@ -1,7 +1,8 @@
 # SlideDSL · fluxograma e arquitetura
 
 O caminho de uma apresentação, do pedido do estudante até o PowerPoint que volta para ele.
-Caminho desenhado: a demo do seminário 2 (notebook, pedido curto + anotações, sem web).
+É o "fluxo completo" do artigo (`academy/papers/artigo-overleaf/samplepaper.tex`, seção SlideDSL;
+`docs/artigo/ARTIGO_CIENTIFICO_SLIDEDSL.md`, § 4.2), no notebook, pelo painel "Criar com pesquisa".
 Artefato [3] da disciplina IA for Good; a folha está em `academy/ai4good/va2/flx.md`.
 
 Legenda: pessoa `([ ])`, IA `{{ }}`, regra `[ ]`, dado guardado `[( )]`.
@@ -9,55 +10,67 @@ As caixas mostram onde cada peça roda. Linha tracejada: só acontece se o estud
 
 ```mermaid
 flowchart TD
-    subgraph NB["notebook do estudante: caminho padrão, tudo roda aqui"]
-        A(["1 · pessoa<br/>estudante escreve o pedido<br/>e anexa as anotações"])
-        B["2 · regra<br/>separa as seções ## e<br/>corta em trechos"]
-        C{{"3 · IA · Qwen3 4B<br/>extrai fatos de cada trecho"}}
-        D["4 · regra<br/>confere trecho literal e número;<br/>senão descarta"]
-        E["5 · regra<br/>tópicos = seções ##, na ordem"]
-        F{{"6 · IA · Qwen3 4B<br/>escolhe o tipo de cada slide<br/>(mensagem e fatos vêm da seção)"}}
-        G{{"7 · IA · Qwen3 4B<br/>escreve o slide na SlideDSL Alto"}}
-        H["8 · regra<br/>LALR + validação A0xx"]
-        I["9 · regra<br/>melhor de N versões"]
-        J{{"10 · IA · Qwen3 4B<br/>a frase é sustentada pelos fatos?"}}
-        K["11 · regra<br/>layout → .sld → LALR → IR → PPTX"]
-        L(["12 · pessoa<br/>estudante revisa no editor<br/>as frases a revisar"])
-        M(["13 · pessoa<br/>estudante recebe o PPTX editável"])
-        DOC[("outputs/references<br/>anotações em trechos")]
-        JOB[("outputs/generation_jobs<br/>pedido, chamadas.jsonl, PPTX")]
+    subgraph NB["notebook do estudante: caminho padrão, Qwen3 4B no Ollama"]
+        A(["1 · pessoa<br/>estudante escreve o pedido<br/>e, se quiser, anexa documentos"])
+        Q{{"2 · IA<br/>consultas de busca<br/>e termos centrais"}}
+        S["3 · regra<br/>SearXNG, download das páginas,<br/>trechos por termos e números"]
+        F{{"4 · IA<br/>extrai fichas de fatos<br/>de cada trecho"}}
+        V["5 · regra<br/>verify_fact: trecho literal,<br/>número, termo central"]
+        T{{"6 · IA<br/>tópicos exigidos pelo pedido<br/>(seções ## entram por regra)"}}
+        R{{"7 · IA<br/>roteiro: tipo, mensagem,<br/>fatos e tópicos por slide"}}
+        W{{"8 · IA<br/>escreve cada slide<br/>na SlideDSL Alto"}}
+        VA["9 · regra<br/>validação A0xx, layout,<br/>cobertura"]
+        BN["10 · regra<br/>melhor de N"]
+        SU{{"11 · IA<br/>a frase é sustentada<br/>pelos fatos?"}}
+        C["12 · regra<br/>layout → .sld → LALR → IR<br/>→ D001–D010 → PPTX"]
+        E(["13 · pessoa<br/>estudante revisa no editor<br/>as frases a revisar"])
+        X(["14 · pessoa<br/>estudante recebe o PPTX editável"])
+        DOC[("outputs/references<br/>documentos em trechos")]
+        JOB[("pasta do trabalho em outputs/<br/>pedido, dossie.json,<br/>chamadas.jsonl, PPTX")]
+    end
+
+    subgraph WEB["buscadores de fora: caminho padrão"]
+        BUS["Google, Bing, DuckDuckGo,<br/>Wikipedia e outros"]
     end
 
     subgraph OAI["servidor da OpenAI, EUA: opcional"]
-        API{{"gpt-5.4-mini<br/>no lugar do Qwen3 4B"}}
+        API{{"gpt-4.1-mini<br/>no lugar do Qwen3 4B<br/>nos passos 2, 4, 6, 7, 8 e 11"}}
     end
 
     subgraph GOO["Google Drive do estudante: opcional"]
-        GS(["link de uma apresentação<br/>nova e editável"])
+        GS(["apresentação do Google<br/>nova e editável"])
     end
 
-    A -- "pedido + .md" --> B
-    B --> DOC
-    B --> C --> D
-    B --> E
-    D -- "dossiê F1..Fn" --> F
-    E --> F
-    F -- "roteiro" --> G
-    G --> H
-    H -- "erro, até 2 correções" --> G
-    H --> I --> J
-    J -- "não sustentada" --> G
-    J --> K --> L --> M
-    K --> JOB
-    C -. "pedido e trechos, se escolher a API" .-> API
-    M -. "PPTX, se clicar no botão" .-> GS
+    A -- "pedido" --> Q
+    A -- "documentos" --> DOC
+    Q -- "consultas" --> S
+    S -- "consultas" --> BUS
+    BUS -- "links e páginas" --> S
+    DOC --> S
+    S --> F --> V
+    V -- "dossiê F1..Fn" --> R
+    A -- "pedido" --> T --> R
+    R --> W --> VA
+    VA -- "erro, com o campo exato" --> W
+    VA --> BN --> SU
+    SU -- "não sustentada" --> W
+    SU --> C --> E --> X
+
+    Q & F & T & R & W & SU -.->|"prompt e resposta de cada chamada"| JOB
+    C --> JOB
+    Q & F & T & R & W & SU -.->|"se escolher a API"| API
+    X -.->|"PPTX, se clicar no botão (Drive API)"| GS
 ```
 
 ## Os dados
 
 | dado pessoal | onde fica | quem vê | por quanto tempo |
 | --- | --- | --- | --- |
-| pedido, anotações, registros de chamadas, deck | notebook do estudante (`outputs/`) | o estudante | até ele excluir |
-| pedido e trechos, se escolher a API | servidor da OpenAI | a OpenAI | até 30 dias |
-| deck, se clicar no Google Slides | Drive do estudante | o estudante e o Google | até ele apagar |
+| pedido, documentos, registros de chamadas, deck | notebook do estudante (`outputs/`) | o estudante | até ele excluir |
+| consultas de busca geradas do pedido | buscadores de fora, pelo SearXNG | os buscadores | pela política de cada um |
+| pedido, trechos e fatos, se escolher a API | servidor da OpenAI | a OpenAI | até 30 dias |
+| deck, se clicar no Google | Drive do estudante | o estudante e o Google | até ele apagar |
 
-No caminho padrão nada sai do notebook. A tabela completa está na folha `flx.md`, § 3.
+O texto dos documentos anexados não sai do notebook no caminho padrão. Se a pasta estiver num
+serviço de sincronização (OneDrive), `outputs/` também vai para essa nuvem. A tabela completa está
+na folha `flx.md`, § 3.
