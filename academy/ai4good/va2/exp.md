@@ -172,9 +172,13 @@ juiz oficial, total (0–20): AP 10,73 / 10,32 × SDL 13,46 / 13,21.
 | no_image | juiz oficial: total (0–20) | 10.32 [9.95; 10.69] | 13.21 [12.97; 13.46] | 2.82 [2.36; 3.26] (n = 168) |
 | no_image | juiz oficial: sem imagem (0–15) | 8.82 [8.47; 9.17] | 12.16 [11.99; 12.34] | 3.30 [2.90; 3.68] (n = 168) |
 
-**o que o piloto prova, e o que ele não prova:** _(escrever, sem IA)_
+**o que o piloto prova, e o que ele não prova:** o SlideDSL ganhou do AutoPresent em questão de
+espacialidade, sem slides quebrados e sem letras por cima de outras letras. acho que utilizando
+modelos mais fracos alguma vez acaba perdendo em conteúdo, e tendo regras demais pode acabar
+prejudicando também.
 
-**o que mudou no desenho por causa dele:** _(escrever, sem IA)_
+**o que mudou no desenho por causa dele:** rodando o do competidor com o mesmo modelo, se o meu
+ainda tivesse o conteúdo mais fraco, não é por causa do modelo, e sim de regras.
 
 ## 2 · E2 · o modelo escreve o programa python-pptx × SlideDSL
 
