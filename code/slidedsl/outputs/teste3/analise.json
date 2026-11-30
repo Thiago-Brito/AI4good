@@ -1,0 +1,206 @@
+{
+  "execucoes": 72,
+  "por_modo": {
+    "json": {
+      "execucoes": 24,
+      "concluidas": 24,
+      "validas": 19,
+      "taxa_validade": 0.792,
+      "slides_1a_tentativa_media": 1.71,
+      "reparos_media": 11.42,
+      "tokens_saida": {
+        "media": 9816.2,
+        "ic95": [
+          8657.5,
+          11001.4
+        ]
+      },
+      "tokens_entrada": {
+        "media": 58253.6,
+        "ic95": [
+          50674.6,
+          65680.0
+        ]
+      },
+      "decode_ms": {
+        "media": 121118.1,
+        "ic95": [
+          106763.9,
+          135956.5
+        ]
+      },
+      "wall_ms": {
+        "media": 141025.0,
+        "ic95": [
+          124860.6,
+          157715.9
+        ]
+      }
+    },
+    "gramatica": {
+      "execucoes": 24,
+      "concluidas": 24,
+      "validas": 19,
+      "taxa_validade": 0.792,
+      "slides_1a_tentativa_media": 1.54,
+      "reparos_media": 11.12,
+      "tokens_saida": {
+        "media": 6692.2,
+        "ic95": [
+          5706.5,
+          7769.4
+        ]
+      },
+      "tokens_entrada": {
+        "media": 68628.2,
+        "ic95": [
+          60259.0,
+          76955.0
+        ]
+      },
+      "decode_ms": {
+        "media": 83316.6,
+        "ic95": [
+          71170.3,
+          96473.8
+        ]
+      },
+      "wall_ms": {
+        "media": 103923.0,
+        "ic95": [
+          90244.7,
+          118602.5
+        ]
+      }
+    },
+    "direto": {
+      "execucoes": 24,
+      "concluidas": 24,
+      "validas": 10,
+      "taxa_validade": 0.417,
+      "slides_1a_tentativa_media": 1.21,
+      "reparos_media": 8.75,
+      "tokens_saida": {
+        "media": 5060.7,
+        "ic95": [
+          3938.2,
+          6207.1
+        ]
+      },
+      "tokens_entrada": {
+        "media": 51323.8,
+        "ic95": [
+          40975.3,
+          62036.4
+        ]
+      },
+      "decode_ms": {
+        "media": 62679.9,
+        "ic95": [
+          48760.0,
+          77049.5
+        ]
+      },
+      "wall_ms": {
+        "media": 77210.5,
+        "ic95": [
+          60770.5,
+          94092.6
+        ]
+      }
+    }
+  },
+  "mcnemar": {
+    "json_vs_gramatica": {
+      "n": 24,
+      "so_json": 4,
+      "so_gramatica": 4,
+      "p_exato": 1.0
+    },
+    "json_vs_direto": {
+      "n": 24,
+      "so_json": 12,
+      "so_direto": 3,
+      "p_exato": 0.0352
+    },
+    "gramatica_vs_direto": {
+      "n": 24,
+      "so_gramatica": 10,
+      "so_direto": 1,
+      "p_exato": 0.0117
+    }
+  },
+  "friedman": {
+    "tokens_saida": {
+      "n": 24,
+      "Q": 31.75,
+      "p": 1.2751905914873347e-07
+    },
+    "decode_ms": {
+      "n": 24,
+      "Q": 27.25,
+      "p": 1.2098671473041613e-06
+    },
+    "wall_ms": {
+      "n": 24,
+      "Q": 31.75,
+      "p": 1.2751905914873347e-07
+    }
+  },
+  "wilcoxon": {
+    "tokens_saida:json_vs_gramatica": {
+      "n": 24,
+      "W": 287.0,
+      "z": 3.914,
+      "p": 9.067222017758325e-05
+    },
+    "decode_ms:json_vs_gramatica": {
+      "n": 24,
+      "W": 285.0,
+      "z": 3.857,
+      "p": 0.00011472012104656036
+    },
+    "wall_ms:json_vs_gramatica": {
+      "n": 24,
+      "W": 282.0,
+      "z": 3.771,
+      "p": 0.00016231562257156056
+    },
+    "tokens_saida:json_vs_direto": {
+      "n": 24,
+      "W": 300.0,
+      "z": 4.286,
+      "p": 1.8215297148968044e-05
+    },
+    "decode_ms:json_vs_direto": {
+      "n": 24,
+      "W": 300.0,
+      "z": 4.286,
+      "p": 1.8215297148968044e-05
+    },
+    "wall_ms:json_vs_direto": {
+      "n": 24,
+      "W": 300.0,
+      "z": 4.286,
+      "p": 1.8215297148968044e-05
+    },
+    "tokens_saida:gramatica_vs_direto": {
+      "n": 24,
+      "W": 242.0,
+      "z": 2.629,
+      "p": 0.008571053916269505
+    },
+    "decode_ms:gramatica_vs_direto": {
+      "n": 24,
+      "W": 242.0,
+      "z": 2.629,
+      "p": 0.008574434611105332
+    },
+    "wall_ms:gramatica_vs_direto": {
+      "n": 24,
+      "W": 247.0,
+      "z": 2.771,
+      "p": 0.005581091567955699
+    }
+  }
+}

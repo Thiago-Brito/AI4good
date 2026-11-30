@@ -1,0 +1,930 @@
+{
+  "schema": "slidedsl.custo.v1",
+  "total": {
+    "calls": 12,
+    "failed_calls": 0,
+    "input_tokens": 12154,
+    "input_tokens_unknown_calls": 0,
+    "output_tokens": 3784,
+    "output_tokens_unknown_calls": 0,
+    "reasoning_tokens": null,
+    "reasoning_tokens_unknown_calls": 12,
+    "wall_ms": 3781455,
+    "wall_ms_unknown_calls": 0,
+    "prefill_ms": 1200353.025,
+    "prefill_ms_unknown_calls": 0,
+    "decode_ms": 2571694.593,
+    "decode_ms_unknown_calls": 0,
+    "load_ms": null,
+    "load_ms_unknown_calls": 12,
+    "server_total_ms": null,
+    "server_total_ms_unknown_calls": 12
+  },
+  "by_stage": {
+    "document_extract": {
+      "calls": 6,
+      "failed_calls": 0,
+      "input_tokens": 3654,
+      "input_tokens_unknown_calls": 0,
+      "output_tokens": 2021,
+      "output_tokens_unknown_calls": 0,
+      "reasoning_tokens": null,
+      "reasoning_tokens_unknown_calls": 6,
+      "wall_ms": 1754125,
+      "wall_ms_unknown_calls": 0,
+      "prefill_ms": 345465.39,
+      "prefill_ms_unknown_calls": 0,
+      "decode_ms": 1404027.166,
+      "decode_ms_unknown_calls": 0,
+      "load_ms": null,
+      "load_ms_unknown_calls": 6,
+      "server_total_ms": null,
+      "server_total_ms_unknown_calls": 6
+    },
+    "roteiro": {
+      "calls": 1,
+      "failed_calls": 0,
+      "input_tokens": 1136,
+      "input_tokens_unknown_calls": 0,
+      "output_tokens": 387,
+      "output_tokens_unknown_calls": 0,
+      "reasoning_tokens": null,
+      "reasoning_tokens_unknown_calls": 1,
+      "wall_ms": 506904,
+      "wall_ms_unknown_calls": 0,
+      "prefill_ms": 263832.234,
+      "prefill_ms_unknown_calls": 0,
+      "decode_ms": 242321.129,
+      "decode_ms_unknown_calls": 0,
+      "load_ms": null,
+      "load_ms_unknown_calls": 1,
+      "server_total_ms": null,
+      "server_total_ms_unknown_calls": 1
+    },
+    "slide": {
+      "calls": 5,
+      "failed_calls": 0,
+      "input_tokens": 7364,
+      "input_tokens_unknown_calls": 0,
+      "output_tokens": 1376,
+      "output_tokens_unknown_calls": 0,
+      "reasoning_tokens": null,
+      "reasoning_tokens_unknown_calls": 5,
+      "wall_ms": 1520426,
+      "wall_ms_unknown_calls": 0,
+      "prefill_ms": 591055.401,
+      "prefill_ms_unknown_calls": 0,
+      "decode_ms": 925346.298,
+      "decode_ms_unknown_calls": 0,
+      "load_ms": null,
+      "load_ms_unknown_calls": 5,
+      "server_total_ms": null,
+      "server_total_ms_unknown_calls": 5
+    }
+  },
+  "calls": [
+    {
+      "call": 1,
+      "stage": "document_extract",
+      "slide": null,
+      "attempt": 0,
+      "repair": false,
+      "status": "success",
+      "wall_ms": 570940,
+      "input_tokens": 637,
+      "output_tokens": 593,
+      "prefill_ms": 139047.078,
+      "decode_ms": 431116.963,
+      "timings": {
+        "cache_n": 1231,
+        "prompt_n": 637,
+        "prompt_ms": 139047.078,
+        "prompt_per_token_ms": 218.2842668759812,
+        "prompt_per_second": 4.581182209380912,
+        "predicted_n": 593,
+        "predicted_ms": 431116.963,
+        "predicted_per_token_ms": 727.0100556492412,
+        "predicted_per_second": 1.375496792966599
+      }
+    },
+    {
+      "call": 2,
+      "stage": "document_extract",
+      "slide": null,
+      "attempt": 0,
+      "repair": false,
+      "status": "success",
+      "wall_ms": 325404,
+      "input_tokens": 561,
+      "output_tokens": 372,
+      "prefill_ms": 30931.827,
+      "decode_ms": 293405.18299999996,
+      "timings": {
+        "cache_n": 934,
+        "prompt_n": 101,
+        "prompt_ms": 30931.827,
+        "prompt_per_token_ms": 306.25571287128713,
+        "prompt_per_second": 3.2652452116714605,
+        "predicted_n": 372,
+        "predicted_ms": 293405.18299999996,
+        "predicted_per_token_ms": 788.7236102150537,
+        "predicted_per_second": 1.2678712632012368
+      }
+    },
+    {
+      "call": 3,
+      "stage": "document_extract",
+      "slide": null,
+      "attempt": 0,
+      "repair": false,
+      "status": "success",
+      "wall_ms": 188783,
+      "input_tokens": 610,
+      "output_tokens": 202,
+      "prefill_ms": 45804.496,
+      "decode_ms": 142164.664,
+      "timings": {
+        "cache_n": 813,
+        "prompt_n": 150,
+        "prompt_ms": 45804.496,
+        "prompt_per_token_ms": 305.3633066666667,
+        "prompt_per_second": 3.27478769769675,
+        "predicted_n": 202,
+        "predicted_ms": 142164.664,
+        "predicted_per_token_ms": 703.7854653465346,
+        "predicted_per_second": 1.4208875420688225
+      }
+    },
+    {
+      "call": 4,
+      "stage": "document_extract",
+      "slide": null,
+      "attempt": 0,
+      "repair": false,
+      "status": "success",
+      "wall_ms": 318212,
+      "input_tokens": 605,
+      "output_tokens": 392,
+      "prefill_ms": 40496.186,
+      "decode_ms": 276971.453,
+      "timings": {
+        "cache_n": 998,
+        "prompt_n": 145,
+        "prompt_ms": 40496.186,
+        "prompt_per_token_ms": 279.28404137931034,
+        "prompt_per_second": 3.580584107352727,
+        "predicted_n": 392,
+        "predicted_ms": 276971.453,
+        "predicted_per_token_ms": 706.5598290816326,
+        "predicted_per_second": 1.415308313380585
+      }
+    },
+    {
+      "call": 5,
+      "stage": "document_extract",
+      "slide": null,
+      "attempt": 0,
+      "repair": false,
+      "status": "success",
+      "wall_ms": 263273,
+      "input_tokens": 657,
+      "output_tokens": 342,
+      "prefill_ms": 60206.588,
+      "decode_ms": 202395.58599999998,
+      "timings": {
+        "cache_n": 1000,
+        "prompt_n": 197,
+        "prompt_ms": 60206.588,
+        "prompt_per_token_ms": 305.61719796954316,
+        "prompt_per_second": 3.272067169792116,
+        "predicted_n": 342,
+        "predicted_ms": 202395.58599999998,
+        "predicted_per_token_ms": 591.7999590643275,
+        "predicted_per_second": 1.689760170955507
+      }
+    },
+    {
+      "call": 6,
+      "stage": "document_extract",
+      "slide": null,
+      "attempt": 0,
+      "repair": false,
+      "status": "success",
+      "wall_ms": 87513,
+      "input_tokens": 584,
+      "output_tokens": 120,
+      "prefill_ms": 28979.215,
+      "decode_ms": 57973.316999999995,
+      "timings": {
+        "cache_n": 705,
+        "prompt_n": 124,
+        "prompt_ms": 28979.215,
+        "prompt_per_token_ms": 233.70334677419356,
+        "prompt_per_second": 4.278928880578718,
+        "predicted_n": 120,
+        "predicted_ms": 57973.316999999995,
+        "predicted_per_token_ms": 483.11097499999994,
+        "predicted_per_second": 2.069917786487877
+      }
+    },
+    {
+      "call": 7,
+      "stage": "roteiro",
+      "slide": null,
+      "attempt": 0,
+      "repair": false,
+      "status": "success",
+      "wall_ms": 506904,
+      "input_tokens": 1136,
+      "output_tokens": 387,
+      "prefill_ms": 263832.234,
+      "decode_ms": 242321.129,
+      "timings": {
+        "cache_n": 1524,
+        "prompt_n": 1132,
+        "prompt_ms": 263832.234,
+        "prompt_per_token_ms": 233.0673445229682,
+        "prompt_per_second": 4.290605370077714,
+        "predicted_n": 387,
+        "predicted_ms": 242321.129,
+        "predicted_per_token_ms": 626.152788113695,
+        "predicted_per_second": 1.5970542956656497
+      }
+    },
+    {
+      "call": 8,
+      "stage": "slide",
+      "slide": 1,
+      "attempt": 0,
+      "repair": false,
+      "status": "success",
+      "wall_ms": 449370,
+      "input_tokens": 1474,
+      "output_tokens": 130,
+      "prefill_ms": 360840.407,
+      "decode_ms": 87717.28399999999,
+      "timings": {
+        "cache_n": 1605,
+        "prompt_n": 1470,
+        "prompt_ms": 360840.407,
+        "prompt_per_token_ms": 245.46966462585036,
+        "prompt_per_second": 4.0738231403225305,
+        "predicted_n": 130,
+        "predicted_ms": 87717.28399999999,
+        "predicted_per_token_ms": 674.7483384615383,
+        "predicted_per_second": 1.482034031058235
+      }
+    },
+    {
+      "call": 9,
+      "stage": "slide",
+      "slide": 2,
+      "attempt": 0,
+      "repair": false,
+      "status": "success",
+      "wall_ms": 296494,
+      "input_tokens": 1446,
+      "output_tokens": 353,
+      "prefill_ms": 53015.417,
+      "decode_ms": 242670.73399999997,
+      "timings": {
+        "cache_n": 1800,
+        "prompt_n": 197,
+        "prompt_ms": 53015.417,
+        "prompt_per_token_ms": 269.1137918781726,
+        "prompt_per_second": 3.7159002257777205,
+        "predicted_n": 353,
+        "predicted_ms": 242670.73399999997,
+        "predicted_per_token_ms": 687.4525042492917,
+        "predicted_per_second": 1.4546459483655743
+      }
+    },
+    {
+      "call": 10,
+      "stage": "slide",
+      "slide": 3,
+      "attempt": 0,
+      "repair": false,
+      "status": "success",
+      "wall_ms": 284169,
+      "input_tokens": 1461,
+      "output_tokens": 340,
+      "prefill_ms": 55157.56,
+      "decode_ms": 228175.087,
+      "timings": {
+        "cache_n": 1802,
+        "prompt_n": 212,
+        "prompt_ms": 55157.56,
+        "prompt_per_token_ms": 260.17716981132077,
+        "prompt_per_second": 3.8435347756499745,
+        "predicted_n": 340,
+        "predicted_ms": 228175.087,
+        "predicted_per_token_ms": 671.1031970588235,
+        "predicted_per_second": 1.4900837969221417
+      }
+    },
+    {
+      "call": 11,
+      "stage": "slide",
+      "slide": 4,
+      "attempt": 0,
+      "repair": false,
+      "status": "success",
+      "wall_ms": 281510,
+      "input_tokens": 1479,
+      "output_tokens": 331,
+      "prefill_ms": 58707.702000000005,
+      "decode_ms": 221998.183,
+      "timings": {
+        "cache_n": 1811,
+        "prompt_n": 230,
+        "prompt_ms": 58707.702000000005,
+        "prompt_per_token_ms": 255.2508782608696,
+        "prompt_per_second": 3.9177142379035717,
+        "predicted_n": 331,
+        "predicted_ms": 221998.183,
+        "predicted_per_token_ms": 670.6893746223565,
+        "predicted_per_second": 1.491003194382001
+      }
+    },
+    {
+      "call": 12,
+      "stage": "slide",
+      "slide": 5,
+      "attempt": 0,
+      "repair": false,
+      "status": "success",
+      "wall_ms": 208883,
+      "input_tokens": 1504,
+      "output_tokens": 222,
+      "prefill_ms": 63334.315,
+      "decode_ms": 144785.01,
+      "timings": {
+        "cache_n": 1727,
+        "prompt_n": 255,
+        "prompt_ms": 63334.315,
+        "prompt_per_token_ms": 248.36986274509806,
+        "prompt_per_second": 4.026253382546255,
+        "predicted_n": 222,
+        "predicted_ms": 144785.01,
+        "predicted_per_token_ms": 652.1847297297297,
+        "predicted_per_second": 1.533307902523887
+      }
+    }
+  ],
+  "device_start": {
+    "recorded_at": "2026-11-24T03:11:01.338Z",
+    "model": "moto g(8) power lite",
+    "manufacturer": "motorola",
+    "ram_bytes": 3956662272,
+    "android": 29,
+    "os_version": "10",
+    "is_device": true,
+    "battery_level": 0.949999988079071,
+    "battery_state": 1,
+    "low_power": false,
+    "temperature_c": null,
+    "temperature_unavailable_reason": "Expo Battery não expõe temperatura."
+  },
+  "device_end": {
+    "recorded_at": "2026-11-24T04:14:13.362Z",
+    "model": "moto g(8) power lite",
+    "manufacturer": "motorola",
+    "ram_bytes": 3956662272,
+    "android": 29,
+    "os_version": "10",
+    "is_device": true,
+    "battery_level": 0.7699999809265137,
+    "battery_state": 1,
+    "low_power": false,
+    "temperature_c": null,
+    "temperature_unavailable_reason": "Expo Battery não expõe temperatura."
+  },
+  "model": {
+    "id": "qwen3-1.7b",
+    "label": "Qwen3 1.7B · recomendado",
+    "minRamGB": 6,
+    "bytes": 1107409472,
+    "url": "https://huggingface.co/unsloth/Qwen3-1.7B-GGUF/resolve/main/Qwen3-1.7B-Q4_K_M.gguf",
+    "sha256": "b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897",
+    "quantization": "Q4_K_M",
+    "n_ctx": 4096,
+    "gpu": false
+  },
+  "status": "success",
+  "wall_ms": 3792073,
+  "slides": 5,
+  "diagnostics": [
+    {
+      "slide": 1,
+      "element": null,
+      "line": null,
+      "column": null,
+      "evidence": {
+        "variant": "capa",
+        "visual": "capa",
+        "score": 0.38117118591344257,
+        "scores": {
+          "ocupacao": 0.21826079844790827,
+          "equilibrio": 0.8009034926650183,
+          "alinhamento": 1,
+          "regularidade": 1,
+          "ritmo": 1
+        },
+        "occupancy": 0.23504736673089274,
+        "valid": true,
+        "diversity_bonus": 0.03,
+        "content_bonus": 0,
+        "label_pt": 26,
+        "body_pt": 22,
+        "selection_policy": "geometry",
+        "recent_variants": [],
+        "candidates": [
+          {
+            "variant": "capa",
+            "visual": "capa",
+            "score": 0.38117118591344257,
+            "scores": {
+              "ocupacao": 0.21826079844790827,
+              "equilibrio": 0.8009034926650183,
+              "alinhamento": 1,
+              "regularidade": 1,
+              "ritmo": 1
+            },
+            "occupancy": 0.23504736673089274,
+            "valid": true,
+            "blockers": []
+          }
+        ]
+      },
+      "suggestion": "Revise o comando indicado.",
+      "code": "A030",
+      "severity": "INFORMAÇÃO",
+      "message": "Variante escolhida por heurística geométrica determinística."
+    },
+    {
+      "slide": 2,
+      "element": null,
+      "line": null,
+      "column": null,
+      "evidence": {
+        "variant": "rows",
+        "visual": "rows",
+        "score": 0.953847352521698,
+        "scores": {
+          "ocupacao": 1,
+          "equilibrio": 0.8987851402924238,
+          "alinhamento": 0.75,
+          "regularidade": 0.9761904761904763,
+          "ritmo": 1
+        },
+        "occupancy": 0.7501571479885057,
+        "valid": true,
+        "diversity_bonus": 0.03,
+        "content_bonus": 0,
+        "label_pt": 22,
+        "body_pt": 20,
+        "selection_policy": "geometry",
+        "recent_variants": [
+          "capa"
+        ],
+        "candidates": [
+          {
+            "variant": "cards",
+            "visual": "cards",
+            "score": 0.5831730902384034,
+            "scores": {
+              "ocupacao": 0.38273358585858563,
+              "equilibrio": 0.9952444237293055,
+              "alinhamento": 0.6333333333333333,
+              "regularidade": 0.9908972175994873,
+              "ritmo": 1
+            },
+            "occupancy": 0.9157986111111112,
+            "valid": false,
+            "blockers": [
+              {
+                "slide": 2,
+                "element": "s2_rotulo_4",
+                "line": 1,
+                "column": 1,
+                "evidence": {
+                  "x": 96,
+                  "y": 204,
+                  "width": 147,
+                  "height": 54,
+                  "estimated_lines": 2,
+                  "estimated_height": 36,
+                  "available_height": 38,
+                  "longest_word": 147.14781250000001,
+                  "available_width": 131,
+                  "font_family": "Calibri",
+                  "characters_per_line": 8,
+                  "approximation": "AABB; quebra por família/Pillow com margem; Arial mantém piso por caracteres"
+                },
+                "suggestion": "Amplie a caixa, reduza o conteúdo ou a fonte; confira no PowerPoint.",
+                "code": "D010",
+                "severity": "AVISO",
+                "message": "Possível overflow de texto (estimativa aproximada)."
+              },
+              {
+                "slide": 2,
+                "element": "s2_detalhe_5",
+                "line": 1,
+                "column": 1,
+                "evidence": {
+                  "x": 96,
+                  "y": 270,
+                  "width": 147,
+                  "height": 338,
+                  "estimated_lines": 8,
+                  "estimated_height": 256,
+                  "available_height": 322,
+                  "longest_word": 136.76,
+                  "available_width": 131,
+                  "font_family": "Calibri",
+                  "characters_per_line": 9,
+                  "approximation": "AABB; quebra por família/Pillow com margem; Arial mantém piso por caracteres"
+                },
+                "suggestion": "Amplie a caixa, reduza o conteúdo ou a fonte; confira no PowerPoint.",
+                "code": "D010",
+                "severity": "AVISO",
+                "message": "Possível overflow de texto (estimativa aproximada)."
+              },
+              {
+                "slide": 2,
+                "element": "s2_rotulo_7",
+                "line": 1,
+                "column": 1,
+                "evidence": {
+                  "x": 331,
+                  "y": 204,
+                  "width": 147,
+                  "height": 54,
+                  "estimated_lines": 2,
+                  "estimated_height": 36,
+                  "available_height": 38,
+                  "longest_word": 168.48000000000002,
+                  "available_width": 131,
+                  "font_family": "Calibri",
+                  "characters_per_line": 8,
+                  "approximation": "AABB; quebra por família/Pillow com margem; Arial mantém piso por caracteres"
+                },
+                "suggestion": "Amplie a caixa, reduza o conteúdo ou a fonte; confira no PowerPoint.",
+                "code": "D010",
+                "severity": "AVISO",
+                "message": "Possível overflow de texto (estimativa aproximada)."
+              },
+              {
+                "slide": 2,
+                "element": "s2_rotulo_10",
+                "line": 1,
+                "column": 1,
+                "evidence": {
+                  "x": 566,
+                  "y": 204,
+                  "width": 147,
+                  "height": 54,
+                  "estimated_lines": 2,
+                  "estimated_height": 36,
+                  "available_height": 38,
+                  "longest_word": 156.52,
+                  "available_width": 131,
+                  "font_family": "Calibri",
+                  "characters_per_line": 8,
+                  "approximation": "AABB; quebra por família/Pillow com margem; Arial mantém piso por caracteres"
+                },
+                "suggestion": "Amplie a caixa, reduza o conteúdo ou a fonte; confira no PowerPoint.",
+                "code": "D010",
+                "severity": "AVISO",
+                "message": "Possível overflow de texto (estimativa aproximada)."
+              },
+              {
+                "slide": 2,
+                "element": "s2_detalhe_14",
+                "line": 1,
+                "column": 1,
+                "evidence": {
+                  "x": 802,
+                  "y": 270,
+                  "width": 147,
+                  "height": 338,
+                  "estimated_lines": 9,
+                  "estimated_height": 256,
+                  "available_height": 322,
+                  "longest_word": 144.3,
+                  "available_width": 131,
+                  "font_family": "Calibri",
+                  "characters_per_line": 9,
+                  "approximation": "AABB; quebra por família/Pillow com margem; Arial mantém piso por caracteres"
+                },
+                "suggestion": "Amplie a caixa, reduza o conteúdo ou a fonte; confira no PowerPoint.",
+                "code": "D010",
+                "severity": "AVISO",
+                "message": "Possível overflow de texto (estimativa aproximada)."
+              },
+              {
+                "slide": 2,
+                "element": "s2_detalhe_17",
+                "line": 1,
+                "column": 1,
+                "evidence": {
+                  "x": 1037,
+                  "y": 270,
+                  "width": 147,
+                  "height": 338,
+                  "estimated_lines": 11,
+                  "estimated_height": 320,
+                  "available_height": 322,
+                  "longest_word": 138.58,
+                  "available_width": 131,
+                  "font_family": "Calibri",
+                  "characters_per_line": 9,
+                  "approximation": "AABB; quebra por família/Pillow com margem; Arial mantém piso por caracteres"
+                },
+                "suggestion": "Amplie a caixa, reduza o conteúdo ou a fonte; confira no PowerPoint.",
+                "code": "D010",
+                "severity": "AVISO",
+                "message": "Possível overflow de texto (estimativa aproximada)."
+              }
+            ]
+          },
+          {
+            "variant": "rows",
+            "visual": "rows",
+            "score": 0.953847352521698,
+            "scores": {
+              "ocupacao": 1,
+              "equilibrio": 0.8987851402924238,
+              "alinhamento": 0.75,
+              "regularidade": 0.9761904761904763,
+              "ritmo": 1
+            },
+            "occupancy": 0.7501571479885057,
+            "valid": true,
+            "blockers": []
+          }
+        ]
+      },
+      "suggestion": "Revise o comando indicado.",
+      "code": "A030",
+      "severity": "INFORMAÇÃO",
+      "message": "Variante escolhida por heurística geométrica determinística."
+    },
+    {
+      "slide": 3,
+      "element": null,
+      "line": null,
+      "column": null,
+      "evidence": {
+        "variant": "cards",
+        "visual": "cards",
+        "score": 0.3362041168987848,
+        "scores": {
+          "ocupacao": 0.18939393939393923,
+          "equilibrio": 0.9845486916871955,
+          "alinhamento": 0.6111111111111112,
+          "regularidade": 1,
+          "ritmo": 1
+        },
+        "occupancy": 0.9583333333333334,
+        "valid": true,
+        "diversity_bonus": 0.03,
+        "content_bonus": 0,
+        "label_pt": 26,
+        "body_pt": 22,
+        "selection_policy": "geometry",
+        "recent_variants": [
+          "capa",
+          "rows"
+        ],
+        "candidates": [
+          {
+            "variant": "cards",
+            "visual": "cards",
+            "score": 0.3362041168987848,
+            "scores": {
+              "ocupacao": 0.18939393939393923,
+              "equilibrio": 0.9845486916871955,
+              "alinhamento": 0.6111111111111112,
+              "regularidade": 1,
+              "ritmo": 1
+            },
+            "occupancy": 0.9583333333333334,
+            "valid": true,
+            "blockers": []
+          },
+          {
+            "variant": "rows",
+            "visual": "rows",
+            "score": 0.26947773088150767,
+            "scores": {
+              "ocupacao": 1,
+              "equilibrio": 0.9227705816876364,
+              "alinhamento": 0.75,
+              "regularidade": 0.8342690218471593,
+              "ritmo": 0.1
+            },
+            "occupancy": 0.7708838451867817,
+            "valid": true,
+            "blockers": []
+          }
+        ]
+      },
+      "suggestion": "Revise o comando indicado.",
+      "code": "A030",
+      "severity": "INFORMAÇÃO",
+      "message": "Variante escolhida por heurística geométrica determinística."
+    },
+    {
+      "slide": 4,
+      "element": null,
+      "line": null,
+      "column": null,
+      "evidence": {
+        "variant": "etapas",
+        "visual": "rows",
+        "score": 0.9694203692351088,
+        "scores": {
+          "ocupacao": 1,
+          "equilibrio": 0.9101027925660331,
+          "alinhamento": 0.7916666666666666,
+          "regularidade": 0.9923113397788453,
+          "ritmo": 1
+        },
+        "occupancy": 0.6014427681992337,
+        "valid": true,
+        "diversity_bonus": 0.03,
+        "content_bonus": 0,
+        "label_pt": 22,
+        "body_pt": 20,
+        "selection_policy": "geometry",
+        "recent_variants": [
+          "capa",
+          "rows",
+          "cards"
+        ],
+        "candidates": [
+          {
+            "variant": "etapas",
+            "visual": "rows",
+            "score": 0.9694203692351088,
+            "scores": {
+              "ocupacao": 1,
+              "equilibrio": 0.9101027925660331,
+              "alinhamento": 0.7916666666666666,
+              "regularidade": 0.9923113397788453,
+              "ritmo": 1
+            },
+            "occupancy": 0.6014427681992337,
+            "valid": true,
+            "blockers": []
+          }
+        ]
+      },
+      "suggestion": "Revise o comando indicado.",
+      "code": "A030",
+      "severity": "INFORMAÇÃO",
+      "message": "Variante escolhida por heurística geométrica determinística."
+    },
+    {
+      "slide": 5,
+      "element": null,
+      "line": null,
+      "column": null,
+      "evidence": {
+        "variant": "actions_columns",
+        "visual": "actions_columns",
+        "score": 0.8300429729755054,
+        "scores": {
+          "ocupacao": 0.5263437173458724,
+          "equilibrio": 0.964506895239232,
+          "alinhamento": 0.625,
+          "regularidade": 1,
+          "ritmo": 1
+        },
+        "occupancy": 0.8842043821839081,
+        "valid": true,
+        "diversity_bonus": 0.03,
+        "content_bonus": 0.12,
+        "label_pt": 26,
+        "body_pt": 22,
+        "selection_policy": "content",
+        "recent_variants": [
+          "rows",
+          "cards",
+          "etapas"
+        ],
+        "candidates": [
+          {
+            "variant": "actions_columns",
+            "visual": "actions_columns",
+            "score": 0.8300429729755054,
+            "scores": {
+              "ocupacao": 0.5263437173458724,
+              "equilibrio": 0.964506895239232,
+              "alinhamento": 0.625,
+              "regularidade": 1,
+              "ritmo": 1
+            },
+            "occupancy": 0.8842043821839081,
+            "valid": true,
+            "blockers": []
+          },
+          {
+            "variant": "actions_rows",
+            "visual": "rows",
+            "score": 0.65,
+            "scores": {
+              "ocupacao": 0.9119020893199233,
+              "equilibrio": 0.9489468880440377,
+              "alinhamento": 0.75,
+              "regularidade": 0.9522144522144522,
+              "ritmo": 0.55
+            },
+            "occupancy": 0.5059510446599617,
+            "valid": true,
+            "blockers": []
+          }
+        ]
+      },
+      "suggestion": "Revise o comando indicado.",
+      "code": "A030",
+      "severity": "INFORMAÇÃO",
+      "message": "Variante escolhida por heurística geométrica determinística."
+    },
+    {
+      "slide": 3,
+      "element": "s3_fonte_12",
+      "line": 45,
+      "column": 5,
+      "evidence": {
+        "x": 64,
+        "y": 664,
+        "width": 1000,
+        "height": 40,
+        "status": "INDETERMINADO"
+      },
+      "suggestion": "Use fundo sólido conhecido para medir contraste.",
+      "code": "D002",
+      "severity": "INFORMAÇÃO",
+      "message": "Contraste INDETERMINADO: fundo contém imagem, elipse ou cores parciais."
+    },
+    {
+      "slide": 3,
+      "element": "s3_pagina_13",
+      "line": 46,
+      "column": 5,
+      "evidence": {
+        "x": 1096,
+        "y": 664,
+        "width": 120,
+        "height": 40,
+        "status": "INDETERMINADO"
+      },
+      "suggestion": "Use fundo sólido conhecido para medir contraste.",
+      "code": "D002",
+      "severity": "INFORMAÇÃO",
+      "message": "Contraste INDETERMINADO: fundo contém imagem, elipse ou cores parciais."
+    }
+  ],
+  "source_mode": "document",
+  "document": {
+    "name": "agua.txt",
+    "type": "txt",
+    "mime": "text/plain",
+    "bytes": 3283,
+    "characters": 3114,
+    "pages": null,
+    "encoding": "UTF-8",
+    "chunks_total": 9,
+    "chunks_used": 6,
+    "facts_used": 6,
+    "passages": [
+      8,
+      9,
+      6,
+      3,
+      5,
+      7
+    ],
+    "max_extract_calls": 6,
+    "sections": [
+      {
+        "title": "Documento",
+        "facts": [
+          "F1",
+          "F2",
+          "F3",
+          "F4",
+          "F5",
+          "F6"
+        ]
+      }
+    ]
+  },
+  "profile": "celular",
+  "recorded_at": "2026-11-24T04:14:13.362Z",
+  "max_repairs_per_slide": 1,
+  "max_calls": 17
+}

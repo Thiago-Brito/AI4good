@@ -1,0 +1,144 @@
+{
+ "autopresent/high_level": {
+  "casos": 195,
+  "gerou_pct": 84.6,
+  "texto_fora_pct_dos_gerados": 2.4,
+  "colisao_pct_dos_gerados": 3.6,
+  "fonte_pequena_pct_dos_gerados": 0.0,
+  "vazio_pct_dos_gerados": 1.2,
+  "repeticao_pct_dos_gerados": 1.8,
+  "limpo_pct_do_total": 77.4,
+  "palavras_mediana": 29,
+  "com_imagem_pct_dos_gerados": 38.2,
+  "tempo_mediano_s": 33.2,
+  "tempo_total_min": 191.6,
+  "erros_execucao": {
+   "SyntaxError": 29,
+   "?": 1
+  },
+  "tokens_saida_mediana": 271,
+  "chamadas_por_slide": 1
+ },
+ "autopresent/no_image": {
+  "casos": 195,
+  "gerou_pct": 90.8,
+  "texto_fora_pct_dos_gerados": 7.9,
+  "colisao_pct_dos_gerados": 11.9,
+  "fonte_pequena_pct_dos_gerados": 1.7,
+  "vazio_pct_dos_gerados": 1.1,
+  "repeticao_pct_dos_gerados": 0.0,
+  "limpo_pct_do_total": 74.4,
+  "palavras_mediana": 26,
+  "com_imagem_pct_dos_gerados": 46.9,
+  "tempo_mediano_s": 32.4,
+  "tempo_total_min": 136.8,
+  "erros_execucao": {
+   "SyntaxError": 17,
+   "TypeError": 1
+  },
+  "tokens_saida_mediana": 282,
+  "chamadas_por_slide": 1
+ },
+ "slidedsl_unico/high_level": {
+  "casos": 195,
+  "gerou_pct": 98.5,
+  "texto_fora_pct_dos_gerados": 0.0,
+  "colisao_pct_dos_gerados": 0.5,
+  "fonte_pequena_pct_dos_gerados": 1.6,
+  "vazio_pct_dos_gerados": 0.0,
+  "repeticao_pct_dos_gerados": 0.0,
+  "limpo_pct_do_total": 97.9,
+  "palavras_mediana": 50.5,
+  "com_imagem_pct_dos_gerados": 0.0,
+  "tempo_mediano_s": 16.0,
+  "tempo_total_min": 54.0,
+  "validos_pct": 98.5,
+  "chamadas_mediana": 4,
+  "tokens_saida_mediana": 1032,
+  "tipos_de_slide": {
+   "topicos": 154,
+   "comparacao": 10,
+   "ciclo": 8,
+   "secao": 7,
+   "etapas": 7,
+   "conclusao": 6,
+   "capa": 3
+  },
+  "falhas": {
+   "Geração terminou com erros; veja validacao.json.": 3
+  }
+ },
+ "slidedsl_unico/no_image": {
+  "casos": 195,
+  "gerou_pct": 94.4,
+  "texto_fora_pct_dos_gerados": 0.0,
+  "colisao_pct_dos_gerados": 0.5,
+  "fonte_pequena_pct_dos_gerados": 2.2,
+  "vazio_pct_dos_gerados": 0.0,
+  "repeticao_pct_dos_gerados": 0.0,
+  "limpo_pct_do_total": 93.8,
+  "palavras_mediana": 52.0,
+  "com_imagem_pct_dos_gerados": 0.0,
+  "tempo_mediano_s": 23.4,
+  "tempo_total_min": 84.5,
+  "validos_pct": 94.4,
+  "chamadas_mediana": 5,
+  "tokens_saida_mediana": 1098,
+  "tipos_de_slide": {
+   "topicos": 152,
+   "secao": 14,
+   "ciclo": 12,
+   "comparacao": 6,
+   "conclusao": 6,
+   "etapas": 5
+  },
+  "falhas": {
+   "Geração terminou com erros; veja validacao.json.": 11
+  }
+ },
+ "slidedsl_padrao/high_level": {
+  "casos": 195,
+  "gerou_pct": 99.5,
+  "texto_fora_pct_dos_gerados": 0.0,
+  "colisao_pct_dos_gerados": 0.0,
+  "fonte_pequena_pct_dos_gerados": 0.0,
+  "vazio_pct_dos_gerados": 0.0,
+  "repeticao_pct_dos_gerados": 0.0,
+  "limpo_pct_do_total": 99.5,
+  "palavras_mediana": 18.0,
+  "com_imagem_pct_dos_gerados": 0.0,
+  "tempo_mediano_s": 12.0,
+  "tempo_total_min": 40.9,
+  "validos_pct": 99.5,
+  "chamadas_mediana": 4,
+  "tokens_saida_mediana": 710,
+  "tipos_de_slide": {
+   "capa": 194,
+   "?": 1
+  },
+  "falhas": {
+   "ERRO P002 linha None:None: Resposta fora do formato: Expecting value: line 1 col": 1
+  }
+ },
+ "slidedsl_padrao/no_image": {
+  "casos": 195,
+  "gerou_pct": 100.0,
+  "texto_fora_pct_dos_gerados": 0.0,
+  "colisao_pct_dos_gerados": 2.6,
+  "fonte_pequena_pct_dos_gerados": 0.0,
+  "vazio_pct_dos_gerados": 0.0,
+  "repeticao_pct_dos_gerados": 0.0,
+  "limpo_pct_do_total": 97.4,
+  "palavras_mediana": 17,
+  "com_imagem_pct_dos_gerados": 0.0,
+  "tempo_mediano_s": 14.2,
+  "tempo_total_min": 49.2,
+  "validos_pct": 100.0,
+  "chamadas_mediana": 5,
+  "tokens_saida_mediana": 861,
+  "tipos_de_slide": {
+   "capa": 195
+  },
+  "falhas": {}
+ }
+}

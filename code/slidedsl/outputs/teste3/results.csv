@@ -1,0 +1,73 @@
+run_id,order,request_id,condition,seed,status,error,valido,slides,chamadas,chamadas_slide,reparos,slides_1a_tentativa,tokens_entrada,tokens_saida,prefill_ms,decode_ms,wall_ms,erros_bloqueio,modelo,commit
+sono_tema__json__s11,0,sono_tema,json,11,ok,,True,6,28,17,5,3,47654,7049,5842.013,86436.715,103653.037,,Qwen3-4B-Instruct-2507-Q4_K_M,c0b8ccf
+solar_tema__gramatica__s11,1,solar_tema,gramatica,11,ok,,True,6,44,29,16,0,91030,9450,6081.814,114171.935,137021.559,,Qwen3-4B-Instruct-2507-Q4_K_M,c0b8ccf
+sono_tema__gramatica__s11,2,sono_tema,gramatica,11,ok,,False,6,30,20,9,3,66667,5513,4866.756,67802.285,85149.353,A005,Qwen3-4B-Instruct-2507-Q4_K_M,c0b8ccf
+git_tema__gramatica__s11,3,git_tema,gramatica,11,ok,,True,6,33,23,13,1,70339,7781,5162.404,95073.523,113500.89,,Qwen3-4B-Instruct-2507-Q4_K_M,c0b8ccf
+agua_tema__json__s11,4,agua_tema,json,11,ok,,True,6,29,19,9,2,49827,10037,4330.336,123800.835,139382.396,,Qwen3-4B-Instruct-2507-Q4_K_M,c0b8ccf
+sono_detalhado__gramatica__s11,5,sono_detalhado,gramatica,11,ok,,True,6,39,27,15,2,88890,9239,6924.928,113305.199,135800.323,,Qwen3-4B-Instruct-2507-Q4_K_M,c0b8ccf
+solar_obrigatorio__json__s11,6,solar_obrigatorio,json,11,ok,,True,6,33,23,13,2,52171,7807,3400.4,95137.683,109581.639,,Qwen3-4B-Instruct-2507-Q4_K_M,c0b8ccf
+sono_obrigatorio__direto__s11,7,sono_obrigatorio,direto,11,ok,,True,6,39,23,9,2,82258,8292,6279.959,103802.598,126207.034,,Qwen3-4B-Instruct-2507-Q4_K_M,c0b8ccf
+agua_obrigatorio__direto__s11,8,agua_obrigatorio,direto,11,ok,,True,6,11,8,1,5,22083,2303,4049.064,28650.934,40383.638,,Qwen3-4B-Instruct-2507-Q4_K_M,c0b8ccf
+solar_detalhado__gramatica__s11,9,solar_detalhado,gramatica,11,ok,,True,6,31,20,10,1,61657,5893,7724.154,77413.278,112758.616,,Qwen3-4B-Instruct-2507-Q4_K_M,c0b8ccf
+agua_detalhado__json__s11,10,agua_detalhado,json,11,ok,,True,6,23,14,4,3,35698,7345,3709.634,92269.78,108620.178,,Qwen3-4B-Instruct-2507-Q4_K_M,c0b8ccf
+agua_detalhado__direto__s11,11,agua_detalhado,direto,11,ok,,False,6,9,7,4,1,21255,1482,1820.784,18371.136,23636.326,DSLException: Sintaxe inválida na SlideDSL Alto.,Qwen3-4B-Instruct-2507-Q4_K_M,c0b8ccf
+git_obrigatorio__direto__s11,12,git_obrigatorio,direto,11,ok,,True,6,25,19,11,1,56385,6086,4817.853,75972.024,93918.582,,Qwen3-4B-Instruct-2507-Q4_K_M,c0b8ccf
+git_detalhado__direto__s11,13,git_detalhado,direto,11,ok,,True,6,36,19,6,3,69985,9688,6445.396,121456.504,144723.1,,Qwen3-4B-Instruct-2507-Q4_K_M,c0b8ccf
+agua_tema__gramatica__s11,14,agua_tema,gramatica,11,ok,,True,6,27,16,5,3,52764,5111,4889.93,65517.477,83208.927,,Qwen3-4B-Instruct-2507-Q4_K_M,c0b8ccf
+solar_obrigatorio__direto__s11,15,solar_obrigatorio,direto,11,ok,,False,6,22,15,9,0,41351,3902,2853.45,49148.075,61212.929,DSLException: Sintaxe inválida na SlideDSL Alto.,Qwen3-4B-Instruct-2507-Q4_K_M,c0b8ccf
+git_obrigatorio__gramatica__s11,16,git_obrigatorio,gramatica,11,ok,,True,6,49,32,19,1,97421,10679,5847.115,130224.102,154933.574,,Qwen3-4B-Instruct-2507-Q4_K_M,c0b8ccf
+sono_tema__direto__s11,17,sono_tema,direto,11,ok,,False,6,26,20,12,0,63574,4787,4295.163,59456.914,75157.775,DSLException: Sintaxe inválida na SlideDSL Alto.,Qwen3-4B-Instruct-2507-Q4_K_M,c0b8ccf
+git_tema__json__s11,18,git_tema,json,11,ok,,True,6,36,23,11,3,58437,13849,6269.022,178752.674,206051.321,,Qwen3-4B-Instruct-2507-Q4_K_M,c0b8ccf
+git_tema__direto__s11,19,git_tema,direto,11,ok,,True,6,32,22,12,1,67062,7779,4390.711,95442.782,112917.04,,Qwen3-4B-Instruct-2507-Q4_K_M,c0b8ccf
+sono_detalhado__json__s11,20,sono_detalhado,json,11,ok,,True,6,35,22,11,2,61347,9914,5532.469,124259.424,144737.676,,Qwen3-4B-Instruct-2507-Q4_K_M,c0b8ccf
+solar_obrigatorio__gramatica__s11,21,solar_obrigatorio,gramatica,11,ok,,False,6,23,19,12,0,51367,3760,3852.62,47275.926,82141.497,A005,Qwen3-4B-Instruct-2507-Q4_K_M,c0b8ccf
+sono_obrigatorio__json__s11,22,sono_obrigatorio,json,11,ok,,True,6,37,25,12,0,70569,9735,5348.89,120888.308,142292.055,,Qwen3-4B-Instruct-2507-Q4_K_M,c0b8ccf
+agua_detalhado__gramatica__s11,23,agua_detalhado,gramatica,11,ok,,True,6,19,13,5,2,41510,3615,4580.768,46295.778,59654.264,,Qwen3-4B-Instruct-2507-Q4_K_M,c0b8ccf
+sono_obrigatorio__gramatica__s11,24,sono_obrigatorio,gramatica,11,ok,,True,6,23,15,6,3,50984,4460,4350.637,56925.614,71996.575,,Qwen3-4B-Instruct-2507-Q4_K_M,c0b8ccf
+git_detalhado__gramatica__s11,25,git_detalhado,gramatica,11,ok,,True,6,49,30,14,0,101680,13594,7736.46,170246.666,200109.87,,Qwen3-4B-Instruct-2507-Q4_K_M,c0b8ccf
+solar_detalhado__direto__s11,26,solar_detalhado,direto,11,ok,,False,6,25,17,10,0,50847,5810,4093.969,70734.026,84713.053,DSLException: Sintaxe inválida na SlideDSL Alto.,Qwen3-4B-Instruct-2507-Q4_K_M,c0b8ccf
+solar_tema__json__s11,27,solar_tema,json,11,ok,,True,6,55,37,21,0,92178,13142,5510.417,160769.347,187165.202,,Qwen3-4B-Instruct-2507-Q4_K_M,c0b8ccf
+agua_obrigatorio__gramatica__s11,28,agua_obrigatorio,gramatica,11,ok,,True,6,22,16,8,3,45052,4240,4311.139,52728.432,65133.392,,Qwen3-4B-Instruct-2507-Q4_K_M,c0b8ccf
+git_detalhado__json__s11,29,git_detalhado,json,11,ok,,True,6,40,26,13,0,70569,13421,5135.292,165072.437,186752.01,,Qwen3-4B-Instruct-2507-Q4_K_M,c0b8ccf
+agua_tema__direto__s11,30,agua_tema,direto,11,ok,,False,6,11,9,6,0,27150,1810,2125.862,22326.383,29167.911,DSLException: Sintaxe inválida na SlideDSL Alto.,Qwen3-4B-Instruct-2507-Q4_K_M,c0b8ccf
+solar_detalhado__json__s11,31,solar_detalhado,json,11,ok,,True,6,33,24,15,0,66971,9505,5232.991,117280.26,135288.224,,Qwen3-4B-Instruct-2507-Q4_K_M,c0b8ccf
+solar_tema__direto__s11,32,solar_tema,direto,11,ok,,False,6,46,32,19,0,96390,9096,5846.297,110774.932,134816.096,A005,Qwen3-4B-Instruct-2507-Q4_K_M,c0b8ccf
+agua_obrigatorio__json__s11,33,agua_obrigatorio,json,11,ok,,True,6,14,8,0,6,19105,3879,1929.597,47762.969,55023.653,,Qwen3-4B-Instruct-2507-Q4_K_M,c0b8ccf
+git_obrigatorio__json__s11,34,git_obrigatorio,json,11,ok,,False,6,42,28,16,1,71558,13146,5449.023,161732.017,183928.811,A005,Qwen3-4B-Instruct-2507-Q4_K_M,c0b8ccf
+sono_detalhado__direto__s11,35,sono_detalhado,direto,11,ok,,False,6,5,3,2,0,11088,1166,1597.317,14875.037,18694.016,DSLException: Sintaxe inválida na SlideDSL Alto.,Qwen3-4B-Instruct-2507-Q4_K_M,c0b8ccf
+sono_detalhado__direto__s22,3,sono_detalhado,direto,22,ok,,False,6,20,13,6,2,42144,5016,5759.307,60535.038,74442.428,DSLException: Sintaxe inválida na SlideDSL Alto.,Qwen3-4B-Instruct-2507-Q4_K_M,f447d33
+solar_obrigatorio__gramatica__s22,4,solar_obrigatorio,gramatica,22,ok,,True,6,27,22,13,0,60775,4550,3993.582,55733.222,69392.107,,Qwen3-4B-Instruct-2507-Q4_K_M,f447d33
+agua_tema__direto__s22,6,agua_tema,direto,22,ok,,False,6,17,13,8,0,39302,2860,2719.964,34541.794,43792.741,DSLException: Sintaxe inválida na SlideDSL Alto.,Qwen3-4B-Instruct-2507-Q4_K_M,f447d33
+solar_tema__json__s22,11,solar_tema,json,22,ok,,True,6,51,34,20,1,86029,12201,5434.111,147787.044,171987.294,,Qwen3-4B-Instruct-2507-Q4_K_M,f447d33
+sono_obrigatorio__json__s22,12,sono_obrigatorio,json,22,ok,,False,6,24,15,5,3,42078,7706,3911.356,94328.009,107998.404,A005,Qwen3-4B-Instruct-2507-Q4_K_M,f447d33
+agua_detalhado__json__s22,17,agua_detalhado,json,22,ok,,True,6,20,15,7,2,38943,7688,2868.439,93923.266,103977.789,,Qwen3-4B-Instruct-2507-Q4_K_M,f447d33
+agua_detalhado__direto__s22,21,agua_detalhado,direto,22,ok,,False,6,10,7,4,1,21723,1647,1809.678,20481.106,26050.13,DSLException: Sintaxe inválida na SlideDSL Alto.,Qwen3-4B-Instruct-2507-Q4_K_M,f447d33
+solar_detalhado__gramatica__s22,22,solar_detalhado,gramatica,22,ok,,False,6,30,21,11,1,67332,5945,5078.59,72540.267,89319.856,A005,Qwen3-4B-Instruct-2507-Q4_K_M,f447d33
+agua_tema__json__s22,23,agua_tema,json,22,ok,,True,6,44,33,21,0,82088,11988,4903.304,145811.138,166803.95,,Qwen3-4B-Instruct-2507-Q4_K_M,f447d33
+solar_tema__direto__s22,25,solar_tema,direto,22,ok,,True,6,48,33,20,0,102614,9831,6117.496,120355.89,144574.752,,Qwen3-4B-Instruct-2507-Q4_K_M,f447d33
+git_detalhado__direto__s22,26,git_detalhado,direto,22,ok,,True,6,34,21,10,3,70123,6977,5312.011,87034.641,106255.07,,Qwen3-4B-Instruct-2507-Q4_K_M,f447d33
+solar_detalhado__direto__s22,27,solar_detalhado,direto,22,ok,,False,6,30,20,11,1,60037,5584,4099.851,68582.289,84239.324,DSLException: Sintaxe inválida na SlideDSL Alto.,Qwen3-4B-Instruct-2507-Q4_K_M,f447d33
+solar_tema__gramatica__s22,31,solar_tema,gramatica,22,ok,,False,6,41,31,20,0,93904,7544,5534.094,93123.765,115118.348,A005,Qwen3-4B-Instruct-2507-Q4_K_M,f447d33
+agua_obrigatorio__direto__s22,32,agua_obrigatorio,direto,22,ok,,True,6,11,9,3,4,24673,2407,3471.414,29979.29,44089.903,,Qwen3-4B-Instruct-2507-Q4_K_M,f447d33
+agua_obrigatorio__gramatica__s22,33,agua_obrigatorio,gramatica,22,ok,,True,6,13,10,4,2,27599,2460,2735.968,29552.639,37003.457,,Qwen3-4B-Instruct-2507-Q4_K_M,f447d33
+solar_obrigatorio__json__s22,34,solar_obrigatorio,json,22,ok,,False,6,18,15,8,3,30576,4201,2309.017,52500.619,71762.41,A005,Qwen3-4B-Instruct-2507-Q4_K_M,f447d33
+agua_tema__gramatica__s22,36,agua_tema,gramatica,22,ok,,True,6,32,20,8,2,65072,6328,4511.892,78450.666,98099.011,,Qwen3-4B-Instruct-2507-Q4_K_M,f447d33
+solar_obrigatorio__direto__s22,37,solar_obrigatorio,direto,22,ok,,False,6,14,11,7,0,29516,2721,1776.895,33306.776,39931.949,DSLException: Sintaxe inválida na SlideDSL Alto.,Qwen3-4B-Instruct-2507-Q4_K_M,f447d33
+git_obrigatorio__direto__s22,38,git_obrigatorio,direto,22,ok,,False,6,33,23,13,1,67410,6320,4716.527,78718.774,96437.368,A005,Qwen3-4B-Instruct-2507-Q4_K_M,f447d33
+sono_tema__direto__s22,39,sono_tema,direto,22,ok,,False,6,4,3,2,0,10477,854,1424.363,10542.549,14337.383,DSLException: Sintaxe inválida na SlideDSL Alto.,Qwen3-4B-Instruct-2507-Q4_K_M,f447d33
+git_detalhado__gramatica__s22,41,git_detalhado,gramatica,22,ok,,True,6,28,14,2,4,48003,6851,4565.171,84368.041,101429.179,,Qwen3-4B-Instruct-2507-Q4_K_M,f447d33
+sono_tema__gramatica__s22,43,sono_tema,gramatica,22,ok,,True,6,42,29,16,2,93700,7714,5219.304,96555.975,118382.853,,Qwen3-4B-Instruct-2507-Q4_K_M,f447d33
+sono_detalhado__gramatica__s22,45,sono_detalhado,gramatica,22,ok,,True,6,43,28,15,2,94966,9881,7994.942,122989.671,149951.0,,Qwen3-4B-Instruct-2507-Q4_K_M,f447d33
+sono_obrigatorio__direto__s22,47,sono_obrigatorio,direto,22,ok,,True,6,30,21,11,2,70882,6231,5799.622,77991.205,96610.986,,Qwen3-4B-Instruct-2507-Q4_K_M,f447d33
+sono_detalhado__json__s22,51,sono_detalhado,json,22,ok,,True,6,34,22,11,2,60582,9312,4550.311,114104.292,131781.697,,Qwen3-4B-Instruct-2507-Q4_K_M,f447d33
+git_obrigatorio__gramatica__s22,54,git_obrigatorio,gramatica,22,ok,,False,6,40,30,19,1,88591,8257,5810.961,101413.701,122406.486,A005,Qwen3-4B-Instruct-2507-Q4_K_M,f447d33
+git_detalhado__json__s22,55,git_detalhado,json,22,ok,,True,6,41,25,11,0,69767,12829,6625.047,158936.874,186398.879,,Qwen3-4B-Instruct-2507-Q4_K_M,f447d33
+git_tema__json__s22,56,git_tema,json,22,ok,,True,6,45,29,15,2,73819,11823,5128.653,144374.143,173924.388,,Qwen3-4B-Instruct-2507-Q4_K_M,f447d33
+git_tema__direto__s22,57,git_tema,direto,22,ok,,True,6,42,27,14,2,83443,8807,5953.471,111236.098,136742.579,,Qwen3-4B-Instruct-2507-Q4_K_M,f447d33
+agua_detalhado__gramatica__s22,61,agua_detalhado,gramatica,22,ok,,True,6,25,14,4,3,46540,4197,5356.411,55537.206,74177.82,,Qwen3-4B-Instruct-2507-Q4_K_M,f447d33
+git_obrigatorio__json__s22,62,git_obrigatorio,json,22,ok,,False,6,42,29,17,1,70147,12254,5800.01,150710.237,179947.893,A005,Qwen3-4B-Instruct-2507-Q4_K_M,f447d33
+sono_tema__json__s22,63,sono_tema,json,22,ok,,True,6,35,24,13,1,62857,12461,5033.161,152576.317,174290.35,,Qwen3-4B-Instruct-2507-Q4_K_M,f447d33
+git_tema__gramatica__s22,64,git_tema,gramatica,22,ok,,True,6,29,19,10,1,58008,6058,4793.351,75533.667,91988.019,,Qwen3-4B-Instruct-2507-Q4_K_M,f447d33
+sono_obrigatorio__gramatica__s22,66,sono_obrigatorio,gramatica,22,ok,,True,6,34,24,13,0,83227,7494,7185.618,96818.171,125474.42,,Qwen3-4B-Instruct-2507-Q4_K_M,f447d33
+solar_detalhado__json__s22,67,solar_detalhado,json,22,ok,,True,6,34,22,12,0,61097,8683,5845.798,108464.242,128931.85,,Qwen3-4B-Instruct-2507-Q4_K_M,f447d33
+agua_obrigatorio__json__s22,69,agua_obrigatorio,json,22,ok,,False,6,14,11,4,4,24020,5614,2496.683,69155.183,84319.254,A005,Qwen3-4B-Instruct-2507-Q4_K_M,f447d33

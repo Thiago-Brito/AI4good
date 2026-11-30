@@ -1,0 +1,25 @@
+run_id,request_id,mode,seed,status,valido,slides_compilador,chamadas,reparos,falhas_chamada,tokens_entrada,tokens_saida,prompt_processado,slide_tokens_entrada,slide_tokens_saida,slide_prompt_processado,extracao_prompt_processado,extracao_tokens_saida,celular_extracao_min,fatos,fatos_rejeitados,pc_ms,celular_min,celular_slides_min,erro
+sono_tema__gramatica_limites+frases__s22,sono_tema,gramatica_limites+frases,22,success,true,0,11,0,0,13489,2293,6820,8956,1176,3936,1396,740,6.2,15,1,11288,24,13.1,
+sono_detalhado__gramatica_limites+frases__s11,sono_detalhado,gramatica_limites+frases,11,success,true,0,12,0,0,14755,2369,7456,9101,1102,4025,1715,922,7.7,21,0,10849,25.6,12.9,
+git_tema__gramatica_limites+frases__s11,git_tema,gramatica_limites+frases,11,success,true,0,13,2,0,16098,2176,6458,11864,1195,3848,1190,665,5.5,18,0,9712,22.8,13.1,
+sono_detalhado__gramatica_limites+frases__s22,sono_detalhado,gramatica_limites+frases,22,success,true,0,12,0,0,14527,2382,7212,8961,1191,3869,1715,827,7.3,19,0,10725,25.2,13.1,
+agua_tema__gramatica_limites+frases__s11,agua_tema,gramatica_limites+frases,11,success,true,1,13,1,0,15052,1986,6454,10580,1051,4011,1100,570,4.9,15,0,8784,21.8,12.7,"Slide 4 montado pelo compilador após a IA falhar no reparo (A007, A030)."
+solar_tema__gramatica_limites+frases__s22,solar_tema,gramatica_limites+frases,22,success,true,0,14,3,0,18737,2632,7149,14874,1765,4914,1021,517,4.4,10,3,11882,26.3,17.8,
+solar_tema__gramatica_limites+frases__s11,solar_tema,gramatica_limites+frases,11,success,true,1,13,2,0,16051,1928,6113,12222,1143,3912,1021,483,4.3,9,3,9134,20.9,12.9,"Slide 4 montado pelo compilador após a IA falhar no reparo (A007, A012, A030)."
+sono_obrigatorio__gramatica_limites+frases__s22,sono_obrigatorio,gramatica_limites+frases,22,success,true,0,14,2,0,18668,2481,7587,13232,1534,4530,1634,576,5.9,14,0,11305,26.4,16,
+git_obrigatorio__gramatica_limites+frases__s11,git_obrigatorio,gramatica_limites+frases,11,success,true,0,14,2,0,16645,1943,6180,11975,1266,3774,1194,373,4.1,11,0,8838,21.1,13.3,
+git_detalhado__gramatica_limites+frases__s22,git_detalhado,gramatica_limites+frases,22,success,true,0,14,2,0,17369,2254,6769,12655,1386,4225,1233,516,4.8,15,0,10883,23.7,14.7,
+solar_obrigatorio__gramatica_limites+frases__s11,solar_obrigatorio,gramatica_limites+frases,11,success,true,0,13,2,0,17526,2254,6785,13362,1377,4469,1076,499,4.5,8,4,10578,23.8,15.1,
+sono_tema__gramatica_limites+frases__s11,sono_tema,gramatica_limites+frases,11,success,true,0,12,1,0,15021,2127,6856,10546,1121,4030,1396,670,5.9,14,1,9685,23.3,13,
+git_tema__gramatica_limites+frases__s22,git_tema,gramatica_limites+frases,22,success,true,0,11,0,0,12412,1635,5972,8257,757,3441,1190,573,5,16,0,6965,19.2,10.2,
+git_obrigatorio__gramatica_limites+frases__s22,git_obrigatorio,gramatica_limites+frases,22,success,true,0,13,1,0,14926,1804,5981,10255,1124,3574,1194,374,4.1,11,0,7896,20,12.2,
+solar_detalhado__gramatica_limites+frases__s11,solar_detalhado,gramatica_limites+frases,11,success,true,0,13,2,0,16311,2362,6282,12315,1534,4042,1053,512,4.5,8,5,10299,23.3,15.1,
+agua_obrigatorio__gramatica_limites+frases__s22,agua_obrigatorio,gramatica_limites+frases,22,success,true,0,14,2,0,17696,2527,7037,12978,1756,4598,1150,475,4.5,11,1,11138,25.6,17.2,
+agua_detalhado__gramatica_limites+frases__s11,agua_detalhado,gramatica_limites+frases,11,success,true,0,12,0,0,13193,1640,5921,8568,835,3500,1135,475,4.5,13,0,7505,19.1,10.7,
+agua_detalhado__gramatica_limites+frases__s22,agua_detalhado,gramatica_limites+frases,22,success,true,1,13,1,0,15393,1980,6432,10786,1139,4029,1135,520,4.7,11,2,9012,21.7,13.1,"Slide 4 montado pelo compilador após a IA falhar no reparo (A012, A010, A030, D010, D010, D010, D010)."
+solar_obrigatorio__gramatica_limites+frases__s22,solar_obrigatorio,gramatica_limites+frases,22,success,true,0,12,1,0,15247,1945,6396,11066,1152,4063,1076,455,4.2,9,2,9046,21.5,13.3,
+sono_obrigatorio__gramatica_limites+frases__s11,sono_obrigatorio,gramatica_limites+frases,11,success,true,0,12,0,0,14617,2007,7042,9166,1064,3970,1634,591,6,14,0,9028,23,12.7,
+solar_detalhado__gramatica_limites+frases__s22,solar_detalhado,gramatica_limites+frases,22,success,true,1,13,2,0,16623,2453,6486,12615,1613,4234,1053,526,4.5,8,5,10799,24.2,15.8,"Slide 5 montado pelo compilador após a IA falhar no reparo (A010, A010, A030, D001, D002, P004)."
+agua_tema__gramatica_limites+frases__s22,agua_tema,gramatica_limites+frases,22,success,true,0,12,0,0,13109,1787,6080,8634,854,3634,1100,573,4.9,15,0,8110,20.1,11,
+agua_obrigatorio__gramatica_limites+frases__s11,agua_obrigatorio,gramatica_limites+frases,11,success,true,0,14,2,0,17803,2331,7081,13059,1531,4616,1150,475,4.5,12,0,10539,24.7,16.1,
+git_detalhado__gramatica_limites+frases__s11,git_detalhado,gramatica_limites+frases,11,success,true,0,12,0,0,13476,2056,6338,8688,1137,3720,1233,602,5.3,17,0,9071,21.9,12.5,

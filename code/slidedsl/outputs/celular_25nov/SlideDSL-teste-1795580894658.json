@@ -1,0 +1,841 @@
+{
+  "schema": "slidedsl.custo.v1",
+  "total": {
+    "calls": 13,
+    "failed_calls": 0,
+    "input_tokens": 14944,
+    "input_tokens_unknown_calls": 0,
+    "output_tokens": 1789,
+    "output_tokens_unknown_calls": 0,
+    "reasoning_tokens": null,
+    "reasoning_tokens_unknown_calls": 13,
+    "wall_ms": 1242687,
+    "wall_ms_unknown_calls": 0,
+    "prefill_ms": 542019.037,
+    "prefill_ms_unknown_calls": 0,
+    "decode_ms": 694978.111,
+    "decode_ms_unknown_calls": 0,
+    "load_ms": null,
+    "load_ms_unknown_calls": 13,
+    "server_total_ms": null,
+    "server_total_ms_unknown_calls": 13
+  },
+  "by_stage": {
+    "document_extract": {
+      "calls": 6,
+      "failed_calls": 0,
+      "input_tokens": 3191,
+      "input_tokens_unknown_calls": 0,
+      "output_tokens": 580,
+      "output_tokens_unknown_calls": 0,
+      "reasoning_tokens": null,
+      "reasoning_tokens_unknown_calls": 6,
+      "wall_ms": 227978,
+      "wall_ms_unknown_calls": 0,
+      "prefill_ms": 81592.668,
+      "prefill_ms_unknown_calls": 0,
+      "decode_ms": 144612.989,
+      "decode_ms_unknown_calls": 0,
+      "load_ms": null,
+      "load_ms_unknown_calls": 6,
+      "server_total_ms": null,
+      "server_total_ms_unknown_calls": 6
+    },
+    "roteiro": {
+      "calls": 1,
+      "failed_calls": 0,
+      "input_tokens": 1378,
+      "input_tokens_unknown_calls": 0,
+      "output_tokens": 310,
+      "output_tokens_unknown_calls": 0,
+      "reasoning_tokens": null,
+      "reasoning_tokens_unknown_calls": 1,
+      "wall_ms": 236329,
+      "wall_ms_unknown_calls": 0,
+      "prefill_ms": 108780.684,
+      "prefill_ms_unknown_calls": 0,
+      "decode_ms": 127058.121,
+      "decode_ms_unknown_calls": 0,
+      "load_ms": null,
+      "load_ms_unknown_calls": 1,
+      "server_total_ms": null,
+      "server_total_ms_unknown_calls": 1
+    },
+    "slide": {
+      "calls": 5,
+      "failed_calls": 0,
+      "input_tokens": 8487,
+      "input_tokens_unknown_calls": 0,
+      "output_tokens": 768,
+      "output_tokens_unknown_calls": 0,
+      "reasoning_tokens": null,
+      "reasoning_tokens_unknown_calls": 5,
+      "wall_ms": 688869,
+      "wall_ms_unknown_calls": 0,
+      "prefill_ms": 327778.888,
+      "prefill_ms_unknown_calls": 0,
+      "decode_ms": 358265.572,
+      "decode_ms_unknown_calls": 0,
+      "load_ms": null,
+      "load_ms_unknown_calls": 5,
+      "server_total_ms": null,
+      "server_total_ms_unknown_calls": 5
+    },
+    "reparo": {
+      "calls": 1,
+      "failed_calls": 0,
+      "input_tokens": 1888,
+      "input_tokens_unknown_calls": 0,
+      "output_tokens": 131,
+      "output_tokens_unknown_calls": 0,
+      "reasoning_tokens": null,
+      "reasoning_tokens_unknown_calls": 1,
+      "wall_ms": 89511,
+      "wall_ms_unknown_calls": 0,
+      "prefill_ms": 23866.797,
+      "prefill_ms_unknown_calls": 0,
+      "decode_ms": 65041.429,
+      "decode_ms_unknown_calls": 0,
+      "load_ms": null,
+      "load_ms_unknown_calls": 1,
+      "server_total_ms": null,
+      "server_total_ms_unknown_calls": 1
+    }
+  },
+  "calls": [
+    {
+      "call": 1,
+      "stage": "document_extract",
+      "slide": null,
+      "attempt": 0,
+      "repair": false,
+      "status": "success",
+      "wall_ms": 51902,
+      "input_tokens": 505,
+      "output_tokens": 67,
+      "prefill_ms": 34802.632,
+      "decode_ms": 16759.426,
+      "timings": {
+        "cache_n": 573,
+        "prompt_n": 505,
+        "prompt_ms": 34802.632,
+        "prompt_per_token_ms": 68.91610297029702,
+        "prompt_per_second": 14.510396799874217,
+        "predicted_n": 67,
+        "predicted_ms": 16759.426,
+        "predicted_per_token_ms": 250.14068656716418,
+        "predicted_per_second": 3.9977502809463767
+      }
+    },
+    {
+      "call": 2,
+      "stage": "document_extract",
+      "slide": null,
+      "attempt": 0,
+      "repair": false,
+      "status": "success",
+      "wall_ms": 35161,
+      "input_tokens": 532,
+      "output_tokens": 103,
+      "prefill_ms": 8798.233,
+      "decode_ms": 26075.694,
+      "timings": {
+        "cache_n": 636,
+        "prompt_n": 116,
+        "prompt_ms": 8798.233,
+        "prompt_per_token_ms": 75.84683620689655,
+        "prompt_per_second": 13.184465562573758,
+        "predicted_n": 103,
+        "predicted_ms": 26075.694,
+        "predicted_per_token_ms": 253.1620776699029,
+        "predicted_per_second": 3.9500386835341756
+      }
+    },
+    {
+      "call": 3,
+      "stage": "document_extract",
+      "slide": null,
+      "attempt": 0,
+      "repair": false,
+      "status": "success",
+      "wall_ms": 56158,
+      "input_tokens": 586,
+      "output_tokens": 171,
+      "prefill_ms": 12780.049,
+      "decode_ms": 43089.095,
+      "timings": {
+        "cache_n": 758,
+        "prompt_n": 170,
+        "prompt_ms": 12780.049,
+        "prompt_per_token_ms": 75.17675882352941,
+        "prompt_per_second": 13.30198342745008,
+        "predicted_n": 171,
+        "predicted_ms": 43089.095,
+        "predicted_per_token_ms": 251.98301169590644,
+        "predicted_per_second": 3.9685215017860087
+      }
+    },
+    {
+      "call": 4,
+      "stage": "document_extract",
+      "slide": null,
+      "attempt": 0,
+      "repair": false,
+      "status": "success",
+      "wall_ms": 55267,
+      "input_tokens": 586,
+      "output_tokens": 166,
+      "prefill_ms": 12984.271,
+      "decode_ms": 41993.134999999995,
+      "timings": {
+        "cache_n": 753,
+        "prompt_n": 170,
+        "prompt_ms": 12984.271,
+        "prompt_per_token_ms": 76.37806470588235,
+        "prompt_per_second": 13.092764314608036,
+        "predicted_n": 166,
+        "predicted_ms": 41993.134999999995,
+        "predicted_per_token_ms": 252.97069277108432,
+        "predicted_per_second": 3.9530270840698134
+      }
+    },
+    {
+      "call": 5,
+      "stage": "document_extract",
+      "slide": null,
+      "attempt": 0,
+      "repair": false,
+      "status": "success",
+      "wall_ms": 16832,
+      "input_tokens": 495,
+      "output_tokens": 43,
+      "prefill_ms": 6358.284000000001,
+      "decode_ms": 10188.262999999999,
+      "timings": {
+        "cache_n": 539,
+        "prompt_n": 79,
+        "prompt_ms": 6358.284000000001,
+        "prompt_per_token_ms": 80.48460759493672,
+        "prompt_per_second": 12.424735982224133,
+        "predicted_n": 43,
+        "predicted_ms": 10188.262999999999,
+        "predicted_per_token_ms": 236.93634883720927,
+        "predicted_per_second": 4.220542795175193
+      }
+    },
+    {
+      "call": 6,
+      "stage": "document_extract",
+      "slide": null,
+      "attempt": 0,
+      "repair": false,
+      "status": "success",
+      "wall_ms": 12658,
+      "input_tokens": 487,
+      "output_tokens": 30,
+      "prefill_ms": 5869.1990000000005,
+      "decode_ms": 6507.376,
+      "timings": {
+        "cache_n": 518,
+        "prompt_n": 71,
+        "prompt_ms": 5869.1990000000005,
+        "prompt_per_token_ms": 82.66477464788733,
+        "prompt_per_second": 12.09705106267482,
+        "predicted_n": 30,
+        "predicted_ms": 6507.376,
+        "predicted_per_token_ms": 216.91253333333333,
+        "predicted_per_second": 4.610153155434695
+      }
+    },
+    {
+      "call": 7,
+      "stage": "roteiro",
+      "slide": null,
+      "attempt": 0,
+      "repair": false,
+      "status": "success",
+      "wall_ms": 236329,
+      "input_tokens": 1378,
+      "output_tokens": 310,
+      "prefill_ms": 108780.68400000001,
+      "decode_ms": 127058.121,
+      "timings": {
+        "cache_n": 1689,
+        "prompt_n": 1374,
+        "prompt_ms": 108780.68400000001,
+        "prompt_per_token_ms": 79.17080349344978,
+        "prompt_per_second": 12.630918923069098,
+        "predicted_n": 310,
+        "predicted_ms": 127058.121,
+        "predicted_per_token_ms": 409.8649064516129,
+        "predicted_per_second": 2.4398283050321514
+      }
+    },
+    {
+      "call": 8,
+      "stage": "slide",
+      "slide": 1,
+      "attempt": 0,
+      "repair": false,
+      "status": "success",
+      "wall_ms": 186412,
+      "input_tokens": 1656,
+      "output_tokens": 118,
+      "prefill_ms": 134425.249,
+      "decode_ms": 51497.39599999999,
+      "timings": {
+        "cache_n": 1775,
+        "prompt_n": 1652,
+        "prompt_ms": 134425.249,
+        "prompt_per_token_ms": 81.37121610169493,
+        "prompt_per_second": 12.289357931559419,
+        "predicted_n": 118,
+        "predicted_ms": 51497.39599999999,
+        "predicted_per_token_ms": 436.41861016949144,
+        "predicted_per_second": 2.2913779951126076
+      }
+    },
+    {
+      "call": 9,
+      "stage": "slide",
+      "slide": 2,
+      "attempt": 0,
+      "repair": false,
+      "status": "success",
+      "wall_ms": 127964,
+      "input_tokens": 1639,
+      "output_tokens": 195,
+      "prefill_ms": 38742.762,
+      "decode_ms": 88654.23,
+      "timings": {
+        "cache_n": 1835,
+        "prompt_n": 403,
+        "prompt_ms": 38742.762,
+        "prompt_per_token_ms": 96.13588585607941,
+        "prompt_per_second": 10.401942948724203,
+        "predicted_n": 195,
+        "predicted_ms": 88654.23,
+        "predicted_per_token_ms": 454.6370769230769,
+        "predicted_per_second": 2.1995566370606343
+      }
+    },
+    {
+      "call": 10,
+      "stage": "slide",
+      "slide": 3,
+      "attempt": 0,
+      "repair": false,
+      "status": "success",
+      "wall_ms": 148338,
+      "input_tokens": 1740,
+      "output_tokens": 200,
+      "prefill_ms": 51380.612,
+      "decode_ms": 96323.287,
+      "timings": {
+        "cache_n": 1941,
+        "prompt_n": 504,
+        "prompt_ms": 51380.612,
+        "prompt_per_token_ms": 101.94565873015873,
+        "prompt_per_second": 9.809147465974132,
+        "predicted_n": 200,
+        "predicted_ms": 96323.287,
+        "predicted_per_token_ms": 481.61643499999997,
+        "predicted_per_second": 2.0763411032682058
+      }
+    },
+    {
+      "call": 11,
+      "stage": "slide",
+      "slide": 4,
+      "attempt": 0,
+      "repair": false,
+      "status": "success",
+      "wall_ms": 98869,
+      "input_tokens": 1702,
+      "output_tokens": 107,
+      "prefill_ms": 49341.401,
+      "decode_ms": 48972.394,
+      "timings": {
+        "cache_n": 1810,
+        "prompt_n": 466,
+        "prompt_ms": 49341.401,
+        "prompt_per_token_ms": 105.8828347639485,
+        "prompt_per_second": 9.444401467238436,
+        "predicted_n": 107,
+        "predicted_ms": 48972.394,
+        "predicted_per_token_ms": 457.68592523364487,
+        "predicted_per_second": 2.184904417782802
+      }
+    },
+    {
+      "call": 12,
+      "stage": "slide",
+      "slide": 4,
+      "attempt": 1,
+      "repair": true,
+      "status": "success",
+      "wall_ms": 89511,
+      "input_tokens": 1888,
+      "output_tokens": 131,
+      "prefill_ms": 23866.797000000002,
+      "decode_ms": 65041.429,
+      "timings": {
+        "cache_n": 2020,
+        "prompt_n": 198,
+        "prompt_ms": 23866.797000000002,
+        "prompt_per_token_ms": 120.5393787878788,
+        "prompt_per_second": 8.296044081658716,
+        "predicted_n": 131,
+        "predicted_ms": 65041.429,
+        "predicted_per_token_ms": 496.4994580152671,
+        "predicted_per_second": 2.0141008894500154
+      }
+    },
+    {
+      "call": 13,
+      "stage": "slide",
+      "slide": 5,
+      "attempt": 0,
+      "repair": false,
+      "status": "success",
+      "wall_ms": 127286,
+      "input_tokens": 1750,
+      "output_tokens": 148,
+      "prefill_ms": 53888.864,
+      "decode_ms": 72818.265,
+      "timings": {
+        "cache_n": 1899,
+        "prompt_n": 514,
+        "prompt_ms": 53888.864,
+        "prompt_per_token_ms": 104.84214785992218,
+        "prompt_per_second": 9.538148735144981,
+        "predicted_n": 148,
+        "predicted_ms": 72818.265,
+        "predicted_per_token_ms": 492.01530405405407,
+        "predicted_per_second": 2.032457103997191
+      }
+    }
+  ],
+  "device_start": {
+    "recorded_at": "2026-11-25T04:06:41.611Z",
+    "model": "moto g(8) power lite",
+    "manufacturer": "motorola",
+    "ram_bytes": 3956662272,
+    "android": 29,
+    "os_version": "10",
+    "is_device": true,
+    "battery_level": 0.28999999165534973,
+    "battery_state": 2,
+    "low_power": false,
+    "temperature_c": null,
+    "temperature_unavailable_reason": "Expo Battery não expõe temperatura."
+  },
+  "device_end": {
+    "recorded_at": "2026-11-25T04:27:33.093Z",
+    "model": "moto g(8) power lite",
+    "manufacturer": "motorola",
+    "ram_bytes": 3956662272,
+    "android": 29,
+    "os_version": "10",
+    "is_device": true,
+    "battery_level": 0.20999999344348907,
+    "battery_state": 2,
+    "low_power": false,
+    "temperature_c": null,
+    "temperature_unavailable_reason": "Expo Battery não expõe temperatura."
+  },
+  "model": {
+    "id": "qwen3-0.6b-slidedsl",
+    "label": "Qwen3 0.6B SlideDSL (LoRA) · importar .gguf",
+    "minRamGB": 3,
+    "bytes": 396704608,
+    "url": "",
+    "sha256": "a58cebfb0e26b7dc70e53f7388bae0df9112d98c6c91cb915f2c8b3ee0a77b53",
+    "grammarOnly": true,
+    "quantization": "Q4_K_M",
+    "n_ctx": 4096,
+    "gpu": false
+  },
+  "status": "success",
+  "wall_ms": 1251501,
+  "slides": 5,
+  "diagnostics": [
+    {
+      "slide": 5,
+      "element": null,
+      "line": null,
+      "column": null,
+      "evidence": {
+        "path": "slides.4.items.1.detail"
+      },
+      "suggestion": "Troque por um fato, exemplo concreto ou número.",
+      "code": "A009",
+      "severity": "AVISO",
+      "message": "Detalhe genérico (começa com verbo vago, sem dado)."
+    },
+    {
+      "slide": 1,
+      "element": null,
+      "line": null,
+      "column": null,
+      "evidence": {
+        "variant": "capa",
+        "visual": "capa",
+        "score": 0.38117118591344257,
+        "scores": {
+          "ocupacao": 0.21826079844790827,
+          "equilibrio": 0.8009034926650183,
+          "alinhamento": 1,
+          "regularidade": 1,
+          "ritmo": 1
+        },
+        "occupancy": 0.23504736673089274,
+        "valid": true,
+        "diversity_bonus": 0.03,
+        "content_bonus": 0,
+        "label_pt": 26,
+        "body_pt": 22,
+        "selection_policy": "geometry",
+        "recent_variants": [],
+        "candidates": [
+          {
+            "variant": "capa",
+            "visual": "capa",
+            "score": 0.38117118591344257,
+            "scores": {
+              "ocupacao": 0.21826079844790827,
+              "equilibrio": 0.8009034926650183,
+              "alinhamento": 1,
+              "regularidade": 1,
+              "ritmo": 1
+            },
+            "occupancy": 0.23504736673089274,
+            "valid": true,
+            "blockers": []
+          }
+        ]
+      },
+      "suggestion": "Revise o comando indicado.",
+      "code": "A030",
+      "severity": "INFORMAÇÃO",
+      "message": "Variante escolhida por heurística geométrica determinística."
+    },
+    {
+      "slide": 2,
+      "element": null,
+      "line": null,
+      "column": null,
+      "evidence": {
+        "variant": "rows",
+        "visual": "rows",
+        "score": 0.9432690978641336,
+        "scores": {
+          "ocupacao": 1,
+          "equilibrio": 0.8792522176397286,
+          "alinhamento": 0.75,
+          "regularidade": 0.9295905685699596,
+          "ritmo": 1
+        },
+        "occupancy": 0.6418936965811965,
+        "valid": true,
+        "diversity_bonus": 0.03,
+        "content_bonus": 0,
+        "label_pt": 26,
+        "body_pt": 22,
+        "selection_policy": "geometry",
+        "recent_variants": [
+          "capa"
+        ],
+        "candidates": [
+          {
+            "variant": "cards",
+            "visual": "cards",
+            "score": 0.6524293815166391,
+            "scores": {
+              "ocupacao": 0.4574592074592074,
+              "equilibrio": 0.9828344627678672,
+              "alinhamento": 0.6111111111111112,
+              "regularidade": 1,
+              "ritmo": 1
+            },
+            "occupancy": 0.8993589743589744,
+            "valid": true,
+            "blockers": []
+          },
+          {
+            "variant": "rows",
+            "visual": "rows",
+            "score": 0.9432690978641336,
+            "scores": {
+              "ocupacao": 1,
+              "equilibrio": 0.8792522176397286,
+              "alinhamento": 0.75,
+              "regularidade": 0.9295905685699596,
+              "ritmo": 1
+            },
+            "occupancy": 0.6418936965811965,
+            "valid": true,
+            "blockers": []
+          }
+        ]
+      },
+      "suggestion": "Revise o comando indicado.",
+      "code": "A030",
+      "severity": "INFORMAÇÃO",
+      "message": "Variante escolhida por heurística geométrica determinística."
+    },
+    {
+      "slide": 3,
+      "element": null,
+      "line": null,
+      "column": null,
+      "evidence": {
+        "variant": "comparison_pairs",
+        "visual": "comparison_pairs",
+        "score": 0.8995121269905014,
+        "scores": {
+          "ocupacao": 0.817022792022792,
+          "equilibrio": 0.9609486431605126,
+          "alinhamento": 0.75,
+          "regularidade": 0.9532163742690059,
+          "ritmo": 1
+        },
+        "occupancy": 0.458511396011396,
+        "valid": true,
+        "diversity_bonus": 0.03,
+        "content_bonus": 0,
+        "label_pt": 22,
+        "body_pt": 20,
+        "selection_policy": "geometry",
+        "recent_variants": [
+          "capa",
+          "rows"
+        ],
+        "candidates": [
+          {
+            "variant": "comparison_columns",
+            "visual": "comparison_columns",
+            "score": 0.809472112129403,
+            "scores": {
+              "ocupacao": 0.7590685754314364,
+              "equilibrio": 0.88423750111616,
+              "alinhamento": 0.5625,
+              "regularidade": 0.9726027397260274,
+              "ritmo": 1
+            },
+            "occupancy": 0.43833689458689457,
+            "valid": true,
+            "blockers": []
+          },
+          {
+            "variant": "comparison_pairs",
+            "visual": "comparison_pairs",
+            "score": 0.8995121269905014,
+            "scores": {
+              "ocupacao": 0.817022792022792,
+              "equilibrio": 0.9609486431605126,
+              "alinhamento": 0.75,
+              "regularidade": 0.9532163742690059,
+              "ritmo": 1
+            },
+            "occupancy": 0.458511396011396,
+            "valid": true,
+            "blockers": []
+          }
+        ]
+      },
+      "suggestion": "Revise o comando indicado.",
+      "code": "A030",
+      "severity": "INFORMAÇÃO",
+      "message": "Variante escolhida por heurística geométrica determinística."
+    },
+    {
+      "slide": 4,
+      "element": null,
+      "line": null,
+      "column": null,
+      "evidence": {
+        "variant": "cards",
+        "visual": "cards",
+        "score": 0.8839827637094957,
+        "scores": {
+          "ocupacao": 0.6995435120435121,
+          "equilibrio": 0.968373522455228,
+          "alinhamento": 0.5833333333333333,
+          "regularidade": 1,
+          "ritmo": 1
+        },
+        "occupancy": 0.8461004273504273,
+        "valid": true,
+        "diversity_bonus": 0.03,
+        "content_bonus": 0.08,
+        "label_pt": 26,
+        "body_pt": 22,
+        "selection_policy": "content",
+        "recent_variants": [
+          "capa",
+          "rows",
+          "comparison_pairs"
+        ],
+        "candidates": [
+          {
+            "variant": "cards",
+            "visual": "cards",
+            "score": 0.8839827637094957,
+            "scores": {
+              "ocupacao": 0.6995435120435121,
+              "equilibrio": 0.968373522455228,
+              "alinhamento": 0.5833333333333333,
+              "regularidade": 1,
+              "ritmo": 1
+            },
+            "occupancy": 0.8461004273504273,
+            "valid": true,
+            "blockers": []
+          },
+          {
+            "variant": "rows",
+            "visual": "rows",
+            "score": 0.6845880022898547,
+            "scores": {
+              "ocupacao": 0.6368136556388995,
+              "equilibrio": 0.9401765768556284,
+              "alinhamento": 0.75,
+              "regularidade": 0.901685393258427,
+              "ritmo": 0.45
+            },
+            "occupancy": 0.40148904914529915,
+            "valid": true,
+            "blockers": []
+          }
+        ]
+      },
+      "suggestion": "Revise o comando indicado.",
+      "code": "A030",
+      "severity": "INFORMAÇÃO",
+      "message": "Variante escolhida por heurística geométrica determinística."
+    },
+    {
+      "slide": 5,
+      "element": null,
+      "line": null,
+      "column": null,
+      "evidence": {
+        "variant": "actions_columns",
+        "visual": "actions_columns",
+        "score": 1,
+        "scores": {
+          "ocupacao": 1,
+          "equilibrio": 0.9626765716997799,
+          "alinhamento": 0.625,
+          "regularidade": 1,
+          "ritmo": 1
+        },
+        "occupancy": 0.7217133620689655,
+        "valid": true,
+        "diversity_bonus": 0.03,
+        "content_bonus": 0.12,
+        "label_pt": 26,
+        "body_pt": 22,
+        "selection_policy": "content",
+        "recent_variants": [
+          "rows",
+          "comparison_pairs",
+          "cards"
+        ],
+        "candidates": [
+          {
+            "variant": "actions_columns",
+            "visual": "actions_columns",
+            "score": 1,
+            "scores": {
+              "ocupacao": 1,
+              "equilibrio": 0.9626765716997799,
+              "alinhamento": 0.625,
+              "regularidade": 1,
+              "ritmo": 1
+            },
+            "occupancy": 0.7217133620689655,
+            "valid": true,
+            "blockers": []
+          },
+          {
+            "variant": "actions_rows",
+            "visual": "rows",
+            "score": 0.65,
+            "scores": {
+              "ocupacao": 0.5905573891049433,
+              "equilibrio": 0.9609832386894384,
+              "alinhamento": 0.75,
+              "regularidade": 1,
+              "ritmo": 1
+            },
+            "occupancy": 0.3866326927681992,
+            "valid": true,
+            "blockers": []
+          }
+        ]
+      },
+      "suggestion": "Revise o comando indicado.",
+      "code": "A030",
+      "severity": "INFORMAÇÃO",
+      "message": "Variante escolhida por heurística geométrica determinística."
+    },
+    {
+      "code": "F001",
+      "severity": "AVISO",
+      "slide": 4,
+      "message": "Slide 4 montado pelo compilador após a IA falhar no reparo (A007, A030)."
+    }
+  ],
+  "source_mode": "document",
+  "document": {
+    "name": "agua.txt",
+    "type": "txt",
+    "mime": "text/plain",
+    "bytes": 3283,
+    "characters": 3114,
+    "pages": null,
+    "encoding": "UTF-8",
+    "chunks_total": 9,
+    "chunks_used": 6,
+    "facts_used": 15,
+    "passages": [
+      9,
+      3,
+      5,
+      8,
+      6,
+      7
+    ],
+    "max_extract_calls": 6,
+    "sections": [
+      {
+        "title": "Documento",
+        "facts": [
+          "F1",
+          "F2",
+          "F3",
+          "F4",
+          "F5",
+          "F6",
+          "F7",
+          "F8",
+          "F9",
+          "F10",
+          "F11",
+          "F12",
+          "F13",
+          "F14",
+          "F15"
+        ]
+      }
+    ]
+  },
+  "slide_mode": "gramatica_limites",
+  "extract_mode": "frases",
+  "profile": "celular",
+  "recorded_at": "2026-11-25T04:27:33.094Z",
+  "max_repairs_per_slide": 1,
+  "max_calls": 17
+}

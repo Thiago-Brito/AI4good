@@ -1,0 +1,94 @@
+{
+ "autopresent_high_level": {
+  "casos": 195,
+  "gerados": 165,
+  "text": 2.54,
+  "image": 1.31,
+  "layout": 3.25,
+  "color": 3.63,
+  "total_gerados": 10.73,
+  "total_sem_imagem_gerados": 9.42,
+  "total_com_falha_0": 9.08,
+  "nota_0_parse": 55,
+  "tokens_entrada": 608780,
+  "tokens_saida": 19617
+ },
+ "autopresent_no_image": {
+  "casos": 195,
+  "gerados": 177,
+  "text": 2.49,
+  "image": 1.5,
+  "layout": 3.01,
+  "color": 3.32,
+  "total_gerados": 10.32,
+  "total_sem_imagem_gerados": 8.82,
+  "total_com_falha_0": 9.37,
+  "nota_0_parse": 47,
+  "tokens_entrada": 649950,
+  "tokens_saida": 21704
+ },
+ "slidedsl_unico_high_level": {
+  "casos": 195,
+  "gerados": 192,
+  "text": 3.21,
+  "image": 0.91,
+  "layout": 4.91,
+  "color": 4.44,
+  "total_gerados": 13.46,
+  "total_sem_imagem_gerados": 12.55,
+  "total_com_falha_0": 13.26,
+  "nota_0_parse": 51,
+  "tokens_entrada": 709980,
+  "tokens_saida": 20411
+ },
+ "slidedsl_unico_no_image": {
+  "casos": 195,
+  "gerados": 184,
+  "text": 3.15,
+  "image": 1.04,
+  "layout": 4.77,
+  "color": 4.25,
+  "total_gerados": 13.21,
+  "total_sem_imagem_gerados": 12.16,
+  "total_com_falha_0": 12.46,
+  "nota_0_parse": 56,
+  "tokens_entrada": 680670,
+  "tokens_saida": 20169
+ },
+ "wilcoxon_total_high_level": {
+  "casos": 195,
+  "sdl_maior": 166,
+  "ap_maior": 13,
+  "p": 6.010115966982292e-25
+ },
+ "wilcoxon_sem_imagem_high_level": {
+  "casos": 195,
+  "sdl_maior": 172,
+  "ap_maior": 10,
+  "p": 1.5267113203014813e-27
+ },
+ "wilcoxon_ambos_gerados_high_level": {
+  "casos": 163,
+  "media_ap": 10.75,
+  "media_sdl": 13.5,
+  "p": 5.957746189043969e-21
+ },
+ "wilcoxon_total_no_image": {
+  "casos": 195,
+  "sdl_maior": 151,
+  "ap_maior": 28,
+  "p": 4.007774253742951e-17
+ },
+ "wilcoxon_sem_imagem_no_image": {
+  "casos": 195,
+  "sdl_maior": 158,
+  "ap_maior": 24,
+  "p": 1.8171840257148606e-20
+ },
+ "wilcoxon_ambos_gerados_no_image": {
+  "casos": 168,
+  "media_ap": 10.39,
+  "media_sdl": 13.21,
+  "p": 2.0809742723868718e-20
+ }
+}

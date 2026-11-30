@@ -1,0 +1,43 @@
+{
+  "decks": 572,
+  "slides": 2981,
+  "repeticoes": 3,
+  "excluidos": {
+    "duplicado": 251,
+    "imagem": 55,
+    "sem IR": 58
+  },
+  "situacao": {
+    "exportado": 568,
+    "recusado na validação": 0,
+    "recusado na exportação": 4
+  },
+  "build_alto_s": {
+    "mediana": 0.157,
+    "p95": 0.233,
+    "max": 0.311,
+    "media": 0.163
+  },
+  "compile_ir_pptx_s": {
+    "mediana": 0.261,
+    "p95": 0.304,
+    "max": 0.392,
+    "media": 0.253
+  },
+  "total_s": {
+    "mediana": 0.415,
+    "p95": 0.524,
+    "max": 0.663,
+    "media": 0.416
+  },
+  "total_por_slide_s": {
+    "mediana": 0.08,
+    "p95": 0.0971
+  },
+  "maquina": {
+    "processador": "Intel64 Family 6 Model 165 Stepping 3, GenuineIntel",
+    "sistema": "Windows-10-10.0.19045-SP0",
+    "python": "3.12.10"
+  },
+  "commit": "d6166de"
+}

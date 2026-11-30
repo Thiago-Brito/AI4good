@@ -1,0 +1,42 @@
+--- 1
+   O ciclo da água é um processo natural que transforma água em vapor e volta para
+   Um processo comum no mundo, com base em evidências científicas
+--- 2
+   Como o ciclo da água funciona
+   Evaporação
+   A água do estado líquido transforma para o gasoso, como no caso de um chão quente.
+   Condensação
+   A água do estado gasoso volta para o líquido, como no caso de um vapor deixear no ar.
+   Fonte: agua.txt
+   2/5
+--- 3
+   Líquido vs. Gasoso: como / a água se transforma
+   Líquido
+   Mudança de estado
+   A água se transforma para vapor ao aquecer-se
+   Gasoso
+   Mudança de estado
+   A água se transforma para líquido ao evaporar-se
+   Fonte: agua.txt
+   3/5
+--- 4
+   O que é a evaporação e a condensação
+   →
+   1
+   Evaporação
+   A mudança da água do estado líquido para o gasoso, como o vapor de um café.
+   2
+   Condensação
+   A passagem da água do estado de vapor para o líquido, como o vapor de um café condensado.
+   Fonte: agua.txt
+   4/5
+--- 5
+   Adote um observador constante
+   01
+   Observar o ciclo da água
+   A evaporação e a condensação são processos naturais que podem ser observados em ambientes naturais, como lagos ou rios, comprovando sua comodidade e naturalidad
+   02
+   Realize um experimento com água
+   A comparação entre líquido e vapor pode mostrar a mudança física, ajudando a entender melhor o ciclo natural e o que é natural.
+   Fonte: agua.txt
+   5/5

@@ -1,0 +1,434 @@
+{
+  "grupos": {
+    "A_codigo": {
+      "execucoes": 24,
+      "gerou_pptx": 24,
+      "validos": 24,
+      "validos_estritos": 1,
+      "validos_1a": 22,
+      "tokens_entrada": 1420,
+      "tokens_saida": 1380,
+      "tokens_saida_ic95": [
+        1229.9166666666667,
+        1586.2916666666667
+      ],
+      "tempo_s": 19.8,
+      "tempo_ic95": [
+        17.8220125,
+        22.541625
+      ],
+      "chamadas": 1.1,
+      "tokens_por_valido": 2800,
+      "tokens_por_valido_estrito": 67195,
+      "segundos_por_valido_estrito": 476.1,
+      "chars_visiveis": 1973,
+      "decks_com_estouro": 23,
+      "estouros_por_deck": 4.88
+    },
+    "C_minimo": {
+      "execucoes": 24,
+      "gerou_pptx": 13,
+      "validos": 13,
+      "validos_estritos": 13,
+      "validos_1a": 8,
+      "tokens_entrada": 6967,
+      "tokens_saida": 1344,
+      "tokens_saida_ic95": [
+        1150.5,
+        1544.125
+      ],
+      "tempo_s": 19.6,
+      "tempo_ic95": [
+        16.887945833333333,
+        22.291725
+      ],
+      "chamadas": 2.2,
+      "tokens_por_valido": 15343,
+      "tokens_por_valido_estrito": 15343,
+      "segundos_por_valido_estrito": 36.1,
+      "chars_visiveis": 1465,
+      "decks_com_estouro": 0,
+      "estouros_por_deck": 0
+    },
+    "C_gramatica": {
+      "execucoes": 24,
+      "gerou_pptx": 19,
+      "validos": 19,
+      "validos_estritos": 19,
+      "validos_1a": null,
+      "tokens_entrada": 68628,
+      "tokens_saida": 6692,
+      "tokens_saida_ic95": [
+        5707.125,
+        7749.125
+      ],
+      "tempo_s": 103.9,
+      "tempo_ic95": [
+        89.89885904166665,
+        118.32735841666666
+      ],
+      "chamadas": 32.2,
+      "tokens_por_valido": 95142,
+      "tokens_por_valido_estrito": 95142,
+      "segundos_por_valido_estrito": 131.3,
+      "chars_visiveis": 1594,
+      "decks_com_estouro": 0,
+      "estouros_por_deck": 0
+    },
+    "C_gramatica_original": {
+      "execucoes": 24,
+      "gerou_pptx": 19,
+      "validos": 17,
+      "validos_estritos": 17,
+      "validos_1a": null,
+      "tokens_entrada": 68628,
+      "tokens_saida": 6692,
+      "tokens_saida_ic95": [
+        5707.125,
+        7749.125
+      ],
+      "tempo_s": 103.9,
+      "tempo_ic95": [
+        89.89885904166665,
+        118.32735841666666
+      ],
+      "chamadas": 32.2,
+      "tokens_por_valido": 106335,
+      "tokens_por_valido_estrito": 106335,
+      "segundos_por_valido_estrito": 146.7,
+      "chars_visiveis": 1594,
+      "decks_com_estouro": 0,
+      "estouros_por_deck": 0
+    },
+    "C_json": {
+      "execucoes": 24,
+      "gerou_pptx": 19,
+      "validos": 19,
+      "validos_estritos": 19,
+      "validos_1a": null,
+      "tokens_entrada": 58254,
+      "tokens_saida": 9816,
+      "tokens_saida_ic95": [
+        8652.0,
+        10935.166666666666
+      ],
+      "tempo_s": 141.0,
+      "tempo_ic95": [
+        124.77090016666666,
+        156.76343516666665
+      ],
+      "chamadas": 33.6,
+      "tokens_por_valido": 85983,
+      "tokens_por_valido_estrito": 85983,
+      "segundos_por_valido_estrito": 178.1,
+      "chars_visiveis": 1730,
+      "decks_com_estouro": 0,
+      "estouros_por_deck": 0
+    },
+    "C_json_original": {
+      "execucoes": 24,
+      "gerou_pptx": 19,
+      "validos": 17,
+      "validos_estritos": 17,
+      "validos_1a": null,
+      "tokens_entrada": 58254,
+      "tokens_saida": 9816,
+      "tokens_saida_ic95": [
+        8652.0,
+        10935.166666666666
+      ],
+      "tempo_s": 141.0,
+      "tempo_ic95": [
+        124.77090016666666,
+        156.76343516666665
+      ],
+      "chamadas": 33.6,
+      "tokens_por_valido": 96099,
+      "tokens_por_valido_estrito": 96099,
+      "segundos_por_valido_estrito": 199.1,
+      "chars_visiveis": 1730,
+      "decks_com_estouro": 0,
+      "estouros_por_deck": 0
+    }
+  },
+  "pareado": {
+    "A_x_C_minimo": {
+      "pares": 24,
+      "mcnemar_valido": {
+        "so_A": 11,
+        "so_C": 0,
+        "p": 0.0009765625
+      },
+      "mcnemar_estrito": {
+        "so_A": 1,
+        "so_C": 13,
+        "p": 0.0018310546875
+      },
+      "wilcoxon_tout": {
+        "n": 24,
+        "W": 149.0,
+        "z": -0.029,
+        "p": 0.9772063994750985
+      },
+      "wilcoxon_tin": {
+        "n": 24,
+        "W": 0,
+        "z": -4.304,
+        "p": 1.675897943041497e-05
+      },
+      "wilcoxon_wall": {
+        "n": 24,
+        "W": 147.0,
+        "z": -0.086,
+        "p": 0.9316935455667716
+      },
+      "wilcoxon_total": {
+        "n": 24,
+        "W": 1.0,
+        "z": -4.257,
+        "p": 2.0705605648246526e-05
+      }
+    },
+    "A_x_C_gramatica": {
+      "pares": 24,
+      "mcnemar_valido": {
+        "so_A": 5,
+        "so_C": 0,
+        "p": 0.0625
+      },
+      "mcnemar_estrito": {
+        "so_A": 0,
+        "so_C": 18,
+        "p": 7.62939453125e-06
+      },
+      "wilcoxon_tout": {
+        "n": 24,
+        "W": 1.0,
+        "z": -4.257,
+        "p": 2.0705605648246526e-05
+      },
+      "wilcoxon_tin": {
+        "n": 24,
+        "W": 0,
+        "z": -4.286,
+        "p": 1.8215297148968044e-05
+      },
+      "wilcoxon_wall": {
+        "n": 24,
+        "W": 0,
+        "z": -4.286,
+        "p": 1.8215297148968044e-05
+      },
+      "wilcoxon_total": {
+        "n": 24,
+        "W": 0,
+        "z": -4.286,
+        "p": 1.8215297148968044e-05
+      }
+    },
+    "A_x_C_gramatica_original": {
+      "pares": 24,
+      "mcnemar_valido": {
+        "so_A": 7,
+        "so_C": 0,
+        "p": 0.015625
+      },
+      "mcnemar_estrito": {
+        "so_A": 0,
+        "so_C": 16,
+        "p": 3.0517578125e-05
+      },
+      "wilcoxon_tout": {
+        "n": 24,
+        "W": 1.0,
+        "z": -4.257,
+        "p": 2.0705605648246526e-05
+      },
+      "wilcoxon_tin": {
+        "n": 24,
+        "W": 0,
+        "z": -4.286,
+        "p": 1.8215297148968044e-05
+      },
+      "wilcoxon_wall": {
+        "n": 24,
+        "W": 0,
+        "z": -4.286,
+        "p": 1.8215297148968044e-05
+      },
+      "wilcoxon_total": {
+        "n": 24,
+        "W": 0,
+        "z": -4.286,
+        "p": 1.8215297148968044e-05
+      }
+    },
+    "A_x_C_json": {
+      "pares": 24,
+      "mcnemar_valido": {
+        "so_A": 5,
+        "so_C": 0,
+        "p": 0.0625
+      },
+      "mcnemar_estrito": {
+        "so_A": 0,
+        "so_C": 18,
+        "p": 7.62939453125e-06
+      },
+      "wilcoxon_tout": {
+        "n": 24,
+        "W": 0,
+        "z": -4.286,
+        "p": 1.8215297148968044e-05
+      },
+      "wilcoxon_tin": {
+        "n": 24,
+        "W": 0,
+        "z": -4.286,
+        "p": 1.8215297148968044e-05
+      },
+      "wilcoxon_wall": {
+        "n": 24,
+        "W": 0,
+        "z": -4.286,
+        "p": 1.8215297148968044e-05
+      },
+      "wilcoxon_total": {
+        "n": 24,
+        "W": 0,
+        "z": -4.286,
+        "p": 1.8215297148968044e-05
+      }
+    },
+    "A_x_C_json_original": {
+      "pares": 24,
+      "mcnemar_valido": {
+        "so_A": 7,
+        "so_C": 0,
+        "p": 0.015625
+      },
+      "mcnemar_estrito": {
+        "so_A": 0,
+        "so_C": 16,
+        "p": 3.0517578125e-05
+      },
+      "wilcoxon_tout": {
+        "n": 24,
+        "W": 0,
+        "z": -4.286,
+        "p": 1.8215297148968044e-05
+      },
+      "wilcoxon_tin": {
+        "n": 24,
+        "W": 0,
+        "z": -4.286,
+        "p": 1.8215297148968044e-05
+      },
+      "wilcoxon_wall": {
+        "n": 24,
+        "W": 0,
+        "z": -4.286,
+        "p": 1.8215297148968044e-05
+      },
+      "wilcoxon_total": {
+        "n": 24,
+        "W": 0,
+        "z": -4.286,
+        "p": 1.8215297148968044e-05
+      }
+    }
+  },
+  "falhas_A": {
+    "agua_detalhado__s11": [],
+    "agua_detalhado__s22": [],
+    "agua_obrigatorio__s11": [],
+    "agua_obrigatorio__s22": [],
+    "agua_tema__s11": [],
+    "git_detalhado__s11": [],
+    "git_detalhado__s22": [],
+    "git_obrigatorio__s11": [],
+    "git_obrigatorio__s22": [],
+    "git_tema__s11": [],
+    "git_tema__s22": [],
+    "solar_detalhado__s11": [],
+    "solar_detalhado__s22": [],
+    "solar_obrigatorio__s11": [],
+    "solar_obrigatorio__s22": [],
+    "solar_tema__s11": [],
+    "solar_tema__s22": [],
+    "sono_detalhado__s11": [],
+    "sono_detalhado__s22": [],
+    "sono_obrigatorio__s11": [],
+    "sono_obrigatorio__s22": [],
+    "sono_tema__s11": [],
+    "sono_tema__s22": []
+  },
+  "falhas_C_minimo": {
+    "agua_obrigatorio__s11": [
+      "slide 6: A003 imagem exige de 0 a 3 items; recebeu 4. (slides.5.items)"
+    ],
+    "agua_obrigatorio__s22": [
+      "slide 6: A005 Texto com 45 caracteres; limite 36. (slides.5.milestones.1.label); slide 6: A005 Texto com 43 caracteres; limite 36. (slides.5.milestones.2.label); slide 6: A005 Texto com 40 caracteres; limite 36. (slides.5.milestones.3.label)"
+    ],
+    "agua_tema__s11": [
+      "slide 5: A005 Texto com 45 caracteres; limite 36. (slides.4.milestones.2.label); slide 5: A005 Texto com 37 caracteres; limite 36. (slides.4.milestones.3.label)"
+    ],
+    "agua_tema__s22": [
+      "slide 2: A003 topicos exige de 2 a 5 items; recebeu 1. (slides.1.items); slide 5: A003 etapas exige de 2 a 5 items; recebeu 1. (slides.4.items); slide 6: A003 conclusao exige de 2 a 4 items; recebeu 1. (slides.5.items)"
+    ],
+    "git_detalhado__s11": [
+      "slide 5: A005 Texto com 16 caracteres; limite 14. (slides.4.values.2.value)"
+    ],
+    "git_obrigatorio__s11": [
+      "o deck tem 7 slides; são exigidos 6"
+    ],
+    "git_obrigatorio__s22": [
+      "o deck tem 7 slides; são exigidos 6"
+    ],
+    "solar_tema__s22": [
+      "slide 2: A003 topicos exige de 2 a 5 items; recebeu 1. (slides.1.items); slide 5: A003 linha_do_tempo exige de 2 a 6 milestones; recebeu 1. (slides.4.milestones); slide 6: A003 conclusao exige de 2 a 4 items; recebeu 1. (slides.5.items)"
+    ],
+    "sono_detalhado__s11": [
+      "slide 2: A005 Texto com 54 caracteres; limite 48. (slides.1.items.0.label); slide 3: A005 Texto com 19 caracteres; limite 14. (slides.2.values.2.value)"
+    ],
+    "sono_detalhado__s22": [
+      "slide 2: A005 Texto com 50 caracteres; limite 48. (slides.1.items.0.label)"
+    ],
+    "sono_obrigatorio__s22": [
+      "slide 6: A005 Texto com 54 caracteres; limite 48. (slides.5.items.1.label)"
+    ]
+  },
+  "c_recompilado": "C:\\Users\\brito\\OneDrive\\Área de Trabalho\\ia\\code\\slidedsl\\outputs\\teste3_recompilado",
+  "falhas_C": {
+    "gramatica:git_obrigatorio__s22": [
+      "A005"
+    ],
+    "gramatica:solar_detalhado__s22": [
+      "A005"
+    ],
+    "gramatica:solar_obrigatorio__s11": [
+      "A005"
+    ],
+    "gramatica:solar_tema__s22": [
+      "A005"
+    ],
+    "gramatica:sono_tema__s11": [
+      "A005"
+    ],
+    "json:agua_obrigatorio__s22": [
+      "A005"
+    ],
+    "json:git_obrigatorio__s11": [
+      "A005"
+    ],
+    "json:git_obrigatorio__s22": [
+      "A005"
+    ],
+    "json:solar_obrigatorio__s22": [
+      "A005"
+    ],
+    "json:sono_obrigatorio__s22": [
+      "A005"
+    ]
+  }
+}
