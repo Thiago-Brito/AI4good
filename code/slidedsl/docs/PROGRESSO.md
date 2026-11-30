@@ -866,3 +866,11 @@ do trabalho de documentos ainda não commitado): `documents.document_sections` l
 do documento; `generate_alto(sections=...)` torna as seções tópicos obrigatórios do roteiro, na ordem, e
 aceita a primeira seção na capa; trecho que é título de seção não vira fato. Testes em
 `tests/test_document_sections.py`; suíte completa: 707 passaram. v3 pela API seguiu as 6 seções do roteiro.
+
+## 29/11/2026 — contato local após auditoria 3
+
+- Removida a entrada SLIDEDSL_CONTACT do .env local, sem versionar o arquivo nem divulgar seu valor.
+- Atualizada a tabela de dados em academy/ai4good/va2/flx.md; fontes locais em refs/contato-local-2026-11-29.md nessa pasta.
+- Verificação: nenhuma entrada SLIDEDSL_CONTACT restante no .env; conferidas as condições de envio em research.py e media.py. Sem chamadas de rede de teste.
+- Pendente: reiniciar processos que carregaram o .env; comparar regras com IA; medir tokens e custo com pesquisa; reduzir dados e definir exclusão, incluindo cópias sincronizadas.
+- Releitura dos §§ 1 e 4: as justificativas de necessidade de IA ainda precisam ser revistas à luz das regras alternativas da auditoria; não houve substituição de passos nem nova medição.

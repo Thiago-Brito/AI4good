@@ -80,7 +80,7 @@ e os pedidos de download das páginas. o texto dos documentos anexados não sai.
 | --- | --- | --- | --- | --- | --- |
 | pedido em texto | estudante | memória do SlideDSL e pasta do trabalho em `outputs/` no notebook | o estudante | até ele excluir o trabalho; **não há prazo automático** | quando ele exclui o trabalho no editor (`server.py:641`) |
 | **sai do notebook:** consultas de busca geradas a partir do pedido | estudante | passam pelo SearXNG e vão aos buscadores de fora; cópia no `dossie.json` no notebook | o estudante e os buscadores consultados (Google, Bing etc.), que recebem a consulta sem o nome do estudante, mas com o IP da rede dele | nos buscadores, pela política de cada um (não controlo); no notebook, até excluir o trabalho | no notebook, junto com o trabalho |
-| **sai do notebook, se estiver configurado:** e-mail de contato (`SLIDEDSL_CONTACT` no `.env`), enviado no cabeçalho User-Agent de cada download de página (`research.py:734-741`, `media.py:33-38`) | estudante | registros de acesso de cada site baixado | cada site baixado | pela política de cada site (não controlo) | não controlo; para não enviar, basta deixar `SLIDEDSL_CONTACT` vazio |
+| **opcional; removido do `.env` local em 29/11/2026:** contato (`SLIDEDSL_CONTACT`), enviado no cabeçalho User-Agent dos downloads quando configurado ou informado explicitamente (`research.py:734-741`, `media.py:33-38`) | estudante | registros de acesso de cada site baixado | cada site baixado | pela política de cada site (não controlo) | remover a configuração evita acrescentar esse contato em novas execuções sem contato explícito; não apaga registros externos anteriores |
 | **sai do notebook:** acesso às páginas escolhidas no passo 3 (o endereço da página, que revela o tema) | estudante | servidores de cada site baixado | cada site, que recebe o IP da rede do estudante e sabe qual página foi lida | pela política de cada site (não controlo) | não controlo; o texto baixado fica no notebook junto com o trabalho |
 | documentos anexados (texto inteiro, pode citar colegas, notas, dados do projeto) | estudante e quem estiver citado | `outputs/references/<id>/index.json` no notebook, com todos os trechos | o estudante | até ele excluir o documento; **não há prazo automático** | quando ele exclui o documento (`documents.py:451`); **os trechos já usados continuam nos trabalhos** até ele excluir também os trabalhos (o próprio editor avisa) |
 | cópia dos trechos nos registros de chamadas (`chamadas.jsonl`: prompt e resposta de cada chamada de IA) | estudante | pasta do trabalho em `outputs/` no notebook | o estudante | junto com o trabalho | junto com o trabalho |
@@ -90,9 +90,11 @@ e os pedidos de download das páginas. o texto dos documentos anexados não sai.
 | **sai do notebook, só se ele clicar no Google:** o deck | estudante | Google Drive do próprio estudante | o estudante e o Google | até ele apagar no Drive | quando ele apaga no Drive |
 | token do login Google | estudante | `config/google_token.json` no notebook; acesso só aos arquivos criados pelo app (escopo `drive.file`) | o SlideDSL no notebook | até sair da conta | quando ele sai da conta ou o token é recusado (`google_slides.py:206`) |
 
+**alteração local após a auditoria 3:** a entrada `SLIDEDSL_CONTACT` foi removida do `.env`. Processos que já carregaram a configuração precisam ser reiniciados; um contato informado explicitamente ainda pode ser enviado. Sem contato, Wikipedia/Commons podem responder HTTP 403. Fontes e limites em [`refs/contato-local-2026-11-29.md`](refs/contato-local-2026-11-29.md). Redução de dados e prazo automático de exclusão continuam pendentes.
+
 **atenção, sincronização:** se a pasta do SlideDSL estiver dentro do OneDrive (como está no meu computador),
 `outputs/` e `config/google_token.json` são copiados para a nuvem da Microsoft. nesse caso, a Microsoft
-também guarda esses dados até eu apagar. o git ignora essas pastas (`.gitignore`), mas o OneDrive não.
+também guarda esses dados; apagar o arquivo local não garante remover a lixeira e as versões antigas do OneDrive. o git ignora essas pastas (`.gitignore`), mas o OneDrive não.
 
 **o mínimo que a ideia precisa guardar:** para funcionar, só o deck. hoje o SlideDSL guarda mais: o pedido,
 os documentos em trechos e uma segunda cópia do texto nos registros de chamadas, tudo sem prazo automático.

@@ -535,3 +535,11 @@ continuam como etapas futuras do plano maior; o histórico desta rodada é espec
 - **App (26/11, segunda rodada):** leitura literal (o modelo só escolhe a frase; a afirmação é a frase original), corte de palavra perto do limite e título copiado do prompt. O erro "modelo de 4B treinado" sumiu. Todos os modelos ficaram mais rápidos que antes do branch (4B: 52,6 → 38,5 s no .md e 32,7 → 24,8 s no agua.txt), com mais números do documento (4B: 8 de 9). App 105/105.
 - **App (26/11, terceira rodada):** nos modelos pequenos (0.6B, 1.7B), o detalhe de cada item vira a frase do fato que mais combina com ele, e item sem fato sai; texto copiado do prompt sai em todos os modelos. As inversões de número sumiram no 0.6B LoRA e no 1.7B; 0.6B LoRA com 7/7 seções. O 0.6B base continua fraco. App 109/109. `docs/CELULAR_DOCUMENTO_26NOV.md`.
 - **Avaliação cega v3 (27/11):** 4 assuntos fora do banco de pedidos padrão (vacinas, reciclagem, polinização, Sistema Solar; documentos com trechos da Wikipédia), 6 condições (0.6B LoRA e 1.7B no app 0.7.7 e no app novo, PC 4B, GPT-4.1-mini). 24 apresentações válidas. Página: https://claude.ai/artifact/C8CMKn74XorFr4qvZkWd3D. Protocolo e hipóteses em `docs/AVALIACAO_CEGA_V3_PROTOCOLO.md`.
+
+## 29/11/2026 — contato local após auditoria 3
+
+- Removida a entrada SLIDEDSL_CONTACT do .env local, sem versionar o arquivo nem divulgar seu valor.
+- Atualizada a tabela de dados em academy/ai4good/va2/flx.md; fontes locais em refs/contato-local-2026-11-29.md nessa pasta.
+- Verificação: nenhuma entrada SLIDEDSL_CONTACT restante no .env; conferidas as condições de envio em research.py e media.py. Sem chamadas de rede de teste.
+- Pendente: reiniciar processos que carregaram o .env; comparar regras com IA; medir tokens e custo com pesquisa; reduzir dados e definir exclusão, incluindo cópias sincronizadas.
+- Releitura dos §§ 1 e 4: as justificativas de necessidade de IA ainda precisam ser revistas à luz das regras alternativas da auditoria; não houve substituição de passos nem nova medição.
