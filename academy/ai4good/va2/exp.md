@@ -261,7 +261,8 @@ estrito, C-mínimo × A: 13 × 1 pares (McNemar, p = 0,002); estrutural, A × C-
 | C: pipeline, GBNF | 79.2% [59.5; 90.8] | 79.2% [59.5; 90.8] | 6692 [5707; 7749] | 103.9 [89.9; 118.3] |
 | C: pipeline, JSON | 79.2% [59.5; 90.8] | 79.2% [59.5; 90.8] | 9816 [8652; 10935] | 141.0 [124.8; 156.8] |
 
-**o que o piloto prova, e o que ele não prova:** _(escrever, sem IA)_
+**o que o piloto prova, e o que ele não prova:** nos 13 arquivos entregues, o texto ficou sempre
+dentro da caixa, mas 24 execuções não garantem que isso aconteça em todos os casos futuros.
 
 **o que mudou no desenho por causa dele:** eu conferiria os slides visualmente no próximo teste.
 
