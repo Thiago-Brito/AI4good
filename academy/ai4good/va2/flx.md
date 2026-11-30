@@ -52,11 +52,33 @@ diagrama: [`code/slidedsl/arquitetura.md`](../../../code/slidedsl/arquitetura.md
 
 ## § 2 · as peças: o que entra, o que sai, onde roda e quanto custa
 
-_(passo 2)_
+**escala declarada:** só eu, 4 apresentações por mês (os meus seminários). preços consultados em 29/11/2026.
+
+| peça | entra | sai | onde roda, e por quê | tempo e máquina por uso | R$ por mês na escala | medido ou estimado · fonte e data |
+| --- | --- | --- | --- | --- | --- | --- |
+| editor (navegador + API local FastAPI, `api/main.py`) | pedido e anotações do estudante | deck na tela, frases a revisar, PPTX para baixar | notebook do estudante · o pedido e as anotações não precisam sair da máquina para aparecer na tela | — | 0 | sem custo de uso; código próprio |
+| leitor do documento (seções e trechos, passos 2, 4, 5) | arquivo `.md` | seções, trechos, fatos conferidos | notebook · é código fixo e leve: não há motivo para mandar o documento a outro lugar | dentro dos 160 s da demo; sem modelo | 0 | estimado (não medido separado) |
+| **modelo de linguagem: Qwen3 4B no Ollama** (passos 3, 6, 7, 10) | um trecho ou um slide por chamada | fatos, tipo de slide, slide em SlideDSL Alto, veredito de sustentação | **padrão**: notebook, GPU · as anotações do estudante não saem da máquina, funciona sem internet e sem chave, e o custo por uso é zero (objetivo do TCC: rodar num computador comum) | 160 s, 44 chamadas, 70.154 / 10.901 tokens, 4.639 MB de VRAM | sem cobrança por token; energia: ≤ 7,6 Wh por deck só da GPU (170 W × 160 s) → ≤ 0,03 kWh/mês, menos de R$ 0,05 com tarifa de até R$ 1/kWh | tempo, tokens e VRAM **medidos** (sem2, 01/11/2026); energia **estimada** pela potência máxima da placa, [NVIDIA RTX 3060](https://www.nvidia.com/en-us/geforce/graphics-cards/30-series/rtx-3060-3060ti/) (29/11/2026); tarifa oficial não encontrada |
+| alternativa: gpt-5.4-mini na API da OpenAI | as mesmas chamadas | as mesmas saídas | servidor da OpenAI (EUA) · **opcional**: só se o estudante escolher, para quem não tem GPU ou tem pressa (2,4× mais rápido); avisado de que o texto vai para a OpenAI | 65,7 s, 29 chamadas, 35.141 / 6.311 tokens, sem GPU | US$ 0,051 a 0,055 por deck × 4 = US$ 0,20 a 0,22 → **R$ 1,10 a 1,19/mês** | tempo e tokens **medidos** (sem2); preço US$ 0,75 / 4,50 por milhão de tokens, [OpenAI, gpt-5.4-mini](https://developers.openai.com/api/docs/models/gpt-5.4-mini) (29/11/2026); US$ 0,051 é o custo registrado no sem2, US$ 0,055 é a conta pelo preço de tabela; câmbio R$ 5,40 **estimado**, [IstoÉ Dinheiro, 30/10/2026](https://istoedinheiro.com.br/dolar-hoje-30-10-2026-ptax) |
+| validador e compilador (Lark LALR + regras A0xx/D0xx em Python, PptxGenJS em Node) | texto em SlideDSL Alto | PPTX editável + prévia, ou erro com linha e coluna | notebook · determinístico e leve (61 MB), mesma resposta para o mesmo texto | dentro dos 160 s; pico de 61 MB de RAM no SlideDSL | 0 | RAM **medida** (sem2); licenças abertas |
+| Google Slides (opcional, botão) | PPTX + login Google do estudante | link de uma apresentação nova no Drive dele | servidor do Google | 1 envio por deck | 0 dentro da cota (600 escritas por minuto por projeto, 60 por usuário) | [Google Slides API, usage limits](https://developers.google.com/workspace/slides/api/limits) (29/11/2026): uso padrão sem custo; a página avisa cobrança futura acima da cota |
 
 ## § 3 · a arquitetura: onde roda cada peça e para onde vão os dados
 
-_(passo 3)_
+diagrama com as caixas de onde cada peça roda: [`code/slidedsl/arquitetura.md`](../../../code/slidedsl/arquitetura.md).
+caminho padrão: tudo roda no notebook do estudante. só saem dados se ele escolher a API ou o botão do Google Slides.
+
+| dado pessoal | de quem é | onde fica | quem vê | por quanto tempo | quando é apagado |
+| --- | --- | --- | --- | --- | --- |
+| pedido em texto | estudante | memória do SlideDSL e `outputs/generation_jobs/<id>/` no notebook | o estudante | até ele excluir a geração; **não há prazo automático** | quando ele clica em excluir a geração (`server.py:640`) |
+| anotações enviadas (texto inteiro, pode citar colegas, notas, dados do projeto) | estudante e quem estiver citado | `outputs/references/<id>/index.json` no notebook, com todos os trechos | o estudante | até ele excluir o documento; **não há prazo automático** | quando ele exclui o documento (`documents.py:450`) |
+| cópia dos trechos nos registros de chamadas (`chamadas.jsonl`: prompt e resposta inteiros de cada chamada) | estudante | `outputs/generation_jobs/<id>/` no notebook | o estudante | junto com a geração | junto com a geração |
+| deck gerado (PPTX, prévia, roteiro) | estudante | `outputs/generation_jobs/<id>/` no notebook | o estudante e quem ele escolher | até ele excluir | quando ele exclui a geração |
+| **sai do notebook, só se ele escolher a API:** pedido e trechos das anotações | estudante | servidor da OpenAI (EUA) | a OpenAI | até 30 dias nos registros de abuso; não é usado para treino | pela OpenAI, após até 30 dias · fonte: [OpenAI, data controls](https://developers.openai.com/api/docs/guides/your-data) (29/11/2026) |
+| **sai do notebook, só se ele clicar no Google Slides:** o deck | estudante | Google Drive do próprio estudante | o estudante e o Google | até ele apagar no Drive | quando ele apaga no Drive |
+| token do login Google | estudante | `config/google_token.json` no notebook; acesso só aos arquivos criados pelo app (escopo `drive.file`) | o SlideDSL no notebook | até sair da conta | quando ele sai da conta ou o token é recusado (`google_slides.py:206`) |
+
+**o mínimo que a ideia precisa guardar:** para funcionar, só o deck. hoje o SlideDSL guarda mais: as anotações em trechos, uma segunda cópia do texto nos registros de chamadas (`chamadas.jsonl`) e o pedido, tudo sem prazo automático. **escolha consciente:** fica como está, porque tudo fica no notebook do próprio estudante, ninguém mais vê, e ele apaga quando quiser pelo botão de excluir. os registros completos também são a evidência de custo e de erro usada no TCC. o que sai do notebook só sai se ele escolher (API ou Google Slides), e a tabela diz para onde vai e por quanto tempo.
 
 ## § 4 · o que mudou na ideia, sem IA
 
