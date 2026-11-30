@@ -217,7 +217,7 @@ tokens e tempo, 12 pedidos × 2 sementes = 24 pares. sem limiar numérico.
 |:--|:--|:--|
 | A: tirar a DSL e o compilador | arquivo sempre gerado, texto estourando | 24/24 estrutural, 1/24 estrito |
 | C-mínimo: Alto numa chamada, sem roteiro nem reparos por slide | custo igual ao de A | 13/24 estrito, mesmo custo de saída que A |
-| C: pipeline completo, GBNF × JSON | mais válidos, mais custo | 19/24 nos dois, cerca de 5× o custo do C-mínimo |
+| C: pipeline completo, GBNF × JSON | mais válidos, mais custo | 19/24 nos dois, cerca de 5× o custo do C-mínimo. as execuções de C vêm do Teste 3 e foram recompiladas, sem nova chamada ao modelo, depois da correção do limite inferior dos cartões (A010); antes da correção eram 17/24 nos dois (`C_gramatica_original` e `C_json_original` em `analise.json`) |
 
 **como reportar a incerteza:** 2 sementes por pedido; McNemar exato e Wilcoxon pareado; intervalo
 de 95% por bootstrap em tokens e tempo (já gravado em `analise.json`) e de Wilson nas taxas de
