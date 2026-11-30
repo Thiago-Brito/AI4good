@@ -93,3 +93,22 @@ no Cidadão; checkpoint com `--retomar`; Juiz com 3 rodadas de histórico, em ve
 - **Cidadão:** as 4 respostas foram aceitas na primeira tentativa.
 - **Comparação:** tabela com os eixos lado a lado. A conclusão favorece "uma transição desigual"
   (o núcleo moderado da distopia), sem afirmar exclusão generalizada.
+
+## E6 — execução completa no formato da disciplina (em andamento), 2026-11-29
+
+Comando: `python code/arena-ia/arena.py`. Pasta: `outputs/arena-ia/20261129_210426/`, copiada para `exemplo/`.
+
+- **Distopia: concluída**, com 20 rodadas e a síntese. Foram 81 chamadas remotas, 50 buscas na web,
+  12 631 tokens de raciocínio e 29 chamadas locais.
+- **Utopia: interrompida após a rodada 6**. O Codex respondeu "You've hit your usage limit", porque a cota
+  da assinatura ChatGPT acabou e só volta em 30/11 às 00:12. Nada foi completado; a retomada usa
+  `--retomar` a partir da rodada 7.
+- **Placar da distopia:** o Juiz deu empate em 19 de 20 rodadas e "distopia" na rodada 3. As notas
+  variaram mais que no E4: Distopista entre 6 e 9, Utopista entre 8 e 9. Na distopia o Utopista é o
+  contraponto (prevenção) e teve nota maior em 8 rodadas.
+- **Filtro do Cidadão (local):** 8 de 20 rodadas precisaram de nova tentativa, com 10 tentativas rejeitadas.
+  Os motivos foram texto longo demais, cópia de 32–72% das sequências de 6 palavras e dúvida 96–100% igual
+  a uma anterior. Em 7 rodadas a nova tentativa passou. Na rodada 7, as 3 tentativas falharam, e a última
+  ficou registrada como rejeitada. No E4, sem filtro, a mesma dúvida se repetiu da rodada 2 à 5.
+- **Uso até a interrupção:** cerca de 3,7 milhões de tokens de entrada remotos (2,4 milhões em cache)
+  em 105 chamadas ao Codex. É isso que esgota a cota de uma assinatura Plus em uma execução.

@@ -1,15 +1,36 @@
 {
-  "inicio": "2026-11-29T20:17:21",
-  "tema": "Impactos da inteligência artificial na sociedade até 2040: caminhamos para uma utopia ou para uma distopia?",
+  "inicio": "2026-11-29T21:04:26",
+  "tema": "Impactos da inteligência artificial na sociedade até 2040",
   "backend": "codex",
-  "focos": [
-    "trabalho e emprego",
-    "informação, democracia e eleições",
-    "saúde e ciência",
-    "desigualdade e concentração de poder",
-    "segurança, vigilância e controle da própria IA"
+  "cenarios": [
+    "distopia",
+    "utopia"
   ],
+  "focos": [
+    "automação de empregos administrativos e de escritório",
+    "primeiro emprego e jovens no mercado de trabalho",
+    "trabalho por plataformas e gestão algorítmica",
+    "educação, escolas e aprendizagem",
+    "desinformação, deepfakes e eleições",
+    "redes sociais, atenção e saúde mental",
+    "jornalismo e ecossistema de informação",
+    "diagnóstico médico e sistemas públicos de saúde",
+    "descoberta científica e novos medicamentos",
+    "envelhecimento, cuidado e acessibilidade",
+    "concentração de poder nas grandes empresas de tecnologia",
+    "desigualdade entre países e o Sul Global",
+    "energia, água e clima dos data centers",
+    "direitos autorais, artistas e criatividade",
+    "vigilância estatal e reconhecimento facial",
+    "justiça, policiamento preditivo e vieses",
+    "armas autônomas e segurança internacional",
+    "cibersegurança e ataques automatizados",
+    "controle e alinhamento de IAs avançadas",
+    "governança, regulação e participação cidadã"
+  ],
+  "sem_sintese": false,
   "config": "agents.toml",
+  "config_sha256": "b9a49942fe24d084",
   "agentes": [
     {
       "id": "pesquisador",
@@ -81,68 +102,308 @@
       "contexto_max_chars": 4000
     }
   ],
-  "estado": "concluido",
-  "fim": "2026-11-29T20:27:28",
-  "rodadas_concluidas": 5,
-  "placar": [
-    {
-      "rodada": 1,
-      "foco": "trabalho e emprego",
-      "utopista": 8,
-      "distopista": 8,
-      "mais_plausivel": "empate",
-      "fontes_citadas": 7,
-      "buscas": 2
+  "estado": "interrompido: Codex falhou (código 1): {'message': 'You’ve hit your usage limit. Upgrade to Pro (https://chatgpt.com/explore/pro), visit https://chatgpt.com/settings/usage to purchase more credits or try again at Nov 30th, 2026 12:12 AM.'}",
+  "fim": "2026-11-29T21:59:41",
+  "por_cenario": {
+    "distopia": {
+      "rodadas_concluidas": 20,
+      "placar": [
+        {
+          "rodada": 1,
+          "foco": "automação de empregos administrativos e de escritório",
+          "utopista": 8,
+          "distopista": 9,
+          "mais_plausivel": "empate",
+          "fontes_citadas": 6,
+          "buscas": 2,
+          "cidadao_tentativas": 1
+        },
+        {
+          "rodada": 2,
+          "foco": "primeiro emprego e jovens no mercado de trabalho",
+          "utopista": 9,
+          "distopista": 9,
+          "mais_plausivel": "empate",
+          "fontes_citadas": 5,
+          "buscas": 2,
+          "cidadao_tentativas": 2
+        },
+        {
+          "rodada": 3,
+          "foco": "trabalho por plataformas e gestão algorítmica",
+          "utopista": 9,
+          "distopista": 9,
+          "mais_plausivel": "distopia",
+          "fontes_citadas": 4,
+          "buscas": 3,
+          "cidadao_tentativas": 1
+        },
+        {
+          "rodada": 4,
+          "foco": "educação, escolas e aprendizagem",
+          "utopista": 9,
+          "distopista": 9,
+          "mais_plausivel": "empate",
+          "fontes_citadas": 3,
+          "buscas": 4,
+          "cidadao_tentativas": 1
+        },
+        {
+          "rodada": 5,
+          "foco": "desinformação, deepfakes e eleições",
+          "utopista": 8,
+          "distopista": 7,
+          "mais_plausivel": "empate",
+          "fontes_citadas": 5,
+          "buscas": 2,
+          "cidadao_tentativas": 1
+        },
+        {
+          "rodada": 6,
+          "foco": "redes sociais, atenção e saúde mental",
+          "utopista": 9,
+          "distopista": 9,
+          "mais_plausivel": "empate",
+          "fontes_citadas": 7,
+          "buscas": 2,
+          "cidadao_tentativas": 1
+        },
+        {
+          "rodada": 7,
+          "foco": "jornalismo e ecossistema de informação",
+          "utopista": 9,
+          "distopista": 9,
+          "mais_plausivel": "empate",
+          "fontes_citadas": 6,
+          "buscas": 2,
+          "cidadao_tentativas": 3
+        },
+        {
+          "rodada": 8,
+          "foco": "diagnóstico médico e sistemas públicos de saúde",
+          "utopista": 9,
+          "distopista": 9,
+          "mais_plausivel": "empate",
+          "fontes_citadas": 6,
+          "buscas": 3,
+          "cidadao_tentativas": 1
+        },
+        {
+          "rodada": 9,
+          "foco": "descoberta científica e novos medicamentos",
+          "utopista": 8,
+          "distopista": 8,
+          "mais_plausivel": "empate",
+          "fontes_citadas": 6,
+          "buscas": 3,
+          "cidadao_tentativas": 1
+        },
+        {
+          "rodada": 10,
+          "foco": "envelhecimento, cuidado e acessibilidade",
+          "utopista": 8,
+          "distopista": 6,
+          "mais_plausivel": "empate",
+          "fontes_citadas": 8,
+          "buscas": 3,
+          "cidadao_tentativas": 1
+        },
+        {
+          "rodada": 11,
+          "foco": "concentração de poder nas grandes empresas de tecnologia",
+          "utopista": 8,
+          "distopista": 8,
+          "mais_plausivel": "empate",
+          "fontes_citadas": 5,
+          "buscas": 2,
+          "cidadao_tentativas": 2
+        },
+        {
+          "rodada": 12,
+          "foco": "desigualdade entre países e o Sul Global",
+          "utopista": 9,
+          "distopista": 8,
+          "mais_plausivel": "empate",
+          "fontes_citadas": 6,
+          "buscas": 2,
+          "cidadao_tentativas": 1
+        },
+        {
+          "rodada": 13,
+          "foco": "energia, água e clima dos data centers",
+          "utopista": 8,
+          "distopista": 7,
+          "mais_plausivel": "empate",
+          "fontes_citadas": 4,
+          "buscas": 2,
+          "cidadao_tentativas": 1
+        },
+        {
+          "rodada": 14,
+          "foco": "direitos autorais, artistas e criatividade",
+          "utopista": 8,
+          "distopista": 7,
+          "mais_plausivel": "empate",
+          "fontes_citadas": 6,
+          "buscas": 2,
+          "cidadao_tentativas": 2
+        },
+        {
+          "rodada": 15,
+          "foco": "vigilância estatal e reconhecimento facial",
+          "utopista": 9,
+          "distopista": 8,
+          "mais_plausivel": "empate",
+          "fontes_citadas": 5,
+          "buscas": 4,
+          "cidadao_tentativas": 1
+        },
+        {
+          "rodada": 16,
+          "foco": "justiça, policiamento preditivo e vieses",
+          "utopista": 9,
+          "distopista": 9,
+          "mais_plausivel": "empate",
+          "fontes_citadas": 7,
+          "buscas": 2,
+          "cidadao_tentativas": 1
+        },
+        {
+          "rodada": 17,
+          "foco": "armas autônomas e segurança internacional",
+          "utopista": 8,
+          "distopista": 9,
+          "mais_plausivel": "empate",
+          "fontes_citadas": 7,
+          "buscas": 2,
+          "cidadao_tentativas": 2
+        },
+        {
+          "rodada": 18,
+          "foco": "cibersegurança e ataques automatizados",
+          "utopista": 9,
+          "distopista": 9,
+          "mais_plausivel": "empate",
+          "fontes_citadas": 6,
+          "buscas": 2,
+          "cidadao_tentativas": 2
+        },
+        {
+          "rodada": 19,
+          "foco": "controle e alinhamento de IAs avançadas",
+          "utopista": 9,
+          "distopista": 9,
+          "mais_plausivel": "empate",
+          "fontes_citadas": 6,
+          "buscas": 3,
+          "cidadao_tentativas": 2
+        },
+        {
+          "rodada": 20,
+          "foco": "governança, regulação e participação cidadã",
+          "utopista": 9,
+          "distopista": 9,
+          "mais_plausivel": "empate",
+          "fontes_citadas": 6,
+          "buscas": 3,
+          "cidadao_tentativas": 2
+        }
+      ],
+      "uso_total": {
+        "chamadas": 81,
+        "buscas": 50,
+        "entrada": 2826480,
+        "entrada_cache": 1817472,
+        "saida": 83667,
+        "raciocinio": 12631
+      },
+      "uso_local_ollama": {
+        "chamadas": 29,
+        "entrada": 81138,
+        "saida": 10009,
+        "tentativas_rejeitadas": 10
+      },
+      "custo_tokens_usd_estimado": null
     },
-    {
-      "rodada": 2,
-      "foco": "informação, democracia e eleições",
-      "utopista": 8,
-      "distopista": 8,
-      "mais_plausivel": "empate",
-      "fontes_citadas": 6,
-      "buscas": 3
-    },
-    {
-      "rodada": 3,
-      "foco": "saúde e ciência",
-      "utopista": 9,
-      "distopista": 9,
-      "mais_plausivel": "empate",
-      "fontes_citadas": 7,
-      "buscas": 3
-    },
-    {
-      "rodada": 4,
-      "foco": "desigualdade e concentração de poder",
-      "utopista": 9,
-      "distopista": 9,
-      "mais_plausivel": "empate",
-      "fontes_citadas": 7,
-      "buscas": 3
-    },
-    {
-      "rodada": 5,
-      "foco": "segurança, vigilância e controle da própria IA",
-      "utopista": 8,
-      "distopista": 9,
-      "mais_plausivel": "empate",
-      "fontes_citadas": 6,
-      "buscas": 2
+    "utopia": {
+      "rodadas_concluidas": 6,
+      "placar": [
+        {
+          "rodada": 1,
+          "foco": "automação de empregos administrativos e de escritório",
+          "utopista": 8,
+          "distopista": 9,
+          "mais_plausivel": "distopia",
+          "fontes_citadas": 5,
+          "buscas": 2,
+          "cidadao_tentativas": 1
+        },
+        {
+          "rodada": 2,
+          "foco": "primeiro emprego e jovens no mercado de trabalho",
+          "utopista": 8,
+          "distopista": 9,
+          "mais_plausivel": "distopia",
+          "fontes_citadas": 6,
+          "buscas": 2,
+          "cidadao_tentativas": 1
+        },
+        {
+          "rodada": 3,
+          "foco": "trabalho por plataformas e gestão algorítmica",
+          "utopista": 9,
+          "distopista": 9,
+          "mais_plausivel": "empate",
+          "fontes_citadas": 7,
+          "buscas": 3,
+          "cidadao_tentativas": 1
+        },
+        {
+          "rodada": 4,
+          "foco": "educação, escolas e aprendizagem",
+          "utopista": 9,
+          "distopista": 9,
+          "mais_plausivel": "empate",
+          "fontes_citadas": 5,
+          "buscas": 2,
+          "cidadao_tentativas": 1
+        },
+        {
+          "rodada": 5,
+          "foco": "desinformação, deepfakes e eleições",
+          "utopista": 9,
+          "distopista": 9,
+          "mais_plausivel": "empate",
+          "fontes_citadas": 7,
+          "buscas": 2,
+          "cidadao_tentativas": 1
+        },
+        {
+          "rodada": 6,
+          "foco": "redes sociais, atenção e saúde mental",
+          "utopista": 9,
+          "distopista": 9,
+          "mais_plausivel": "empate",
+          "fontes_citadas": 6,
+          "buscas": 3,
+          "cidadao_tentativas": 1
+        }
+      ],
+      "uso_total": {
+        "chamadas": 24,
+        "buscas": 14,
+        "entrada": 875586,
+        "entrada_cache": 596736,
+        "saida": 23007,
+        "raciocinio": 3548
+      },
+      "uso_local_ollama": {
+        "chamadas": 6,
+        "entrada": 15595,
+        "saida": 1983,
+        "tentativas_rejeitadas": 0
+      },
+      "custo_tokens_usd_estimado": null
     }
-  ],
-  "uso_total": {
-    "chamadas": 21,
-    "buscas": 13,
-    "entrada": 722693,
-    "entrada_cache": 483584,
-    "saida": 20049,
-    "raciocinio": 3542
-  },
-  "uso_local_ollama": {
-    "chamadas": 5,
-    "entrada": 11404,
-    "saida": 1196
-  },
-  "custo_tokens_usd_estimado": null
+  }
 }

@@ -1,0 +1,17 @@
+{
+  "rodadas_concluidas": 20,
+  "uso_total": {
+    "chamadas": 80,
+    "buscas": 50,
+    "entrada": 2804038,
+    "entrada_cache": 1817472,
+    "saida": 81238,
+    "raciocinio": 12292
+  },
+  "uso_local_ollama": {
+    "chamadas": 29,
+    "entrada": 81138,
+    "saida": 10009,
+    "tentativas_rejeitadas": 10
+  }
+}
