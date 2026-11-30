@@ -163,3 +163,9 @@ nota: na versão auditada, a resposta 2 acima estava fora do lugar por um erro d
 - **4 (dados pessoais):** cai. O e-mail do contato vai no User-Agent a todo site baixado, sem estar declarado. Não há prazo curto de apagamento em nada, e a folha guarda mais que o mínimo, inclusive dados de terceiros, e chama isso de "escolha consciente".
 - **5 (ideia que não mudou):** cai em parte. O § 4 lista mudanças, mas nenhuma troca de IA por regra foi feita, e a resposta do § 5 recusa mudar o código. A mudança fica no papel.
 - **6 (auditoria cega):** cai. A resposta à auditoria 2 não é item por item: o item 2 está em branco, o item 1 é uma recusa sem argumento e o item 3 ignora os pontos levantados. Não há auditoria da versão atual colada.
+
+**a minha resposta, item por item (sem IA), sobre a auditoria 3:**
+
+1. Mantenho a IA nesta versão porque foi assim que o sistema foi medido; concordo em comparar as regras propostas antes de decidir quais passos substituir.
+2. Concordo que faltam os tokens e o custo da API com pesquisa; também preciso justificar os valores zero e separar ausência de cobrança de consumo de energia e infraestrutura.
+3. Proponho retirar o e-mail enviado aos sites, reduzir os dados de colegas armazenados e definir um prazo de exclusão, considerando também a lixeira e as versões do OneDrive.
