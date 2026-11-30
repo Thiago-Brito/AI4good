@@ -58,14 +58,27 @@ anterior, juntadas. versão anterior preservada em `relatorio-completo.tex`.
 
 ## marco 2 · trabalhos relacionados
 
+fonte: folha cmp (`C:/Users/brito/cmp-slidedsl-entrega.md`, § 3 catálogo e § 5 matriz; página em
+claude.ai/artifact/GNxQoTMnTqGN5TPj1giutx). agrupamento aprovado pelo autor em 30/11/2026, com três
+ajustes dele: "sem imagens na configuração avaliada"; conferir o alcance de cada trabalho do grupo 2
+em vez de dizer que todos garantem só sintaxe; "sem redução demonstrada nos tokens de saída e no
+tempo no E2" em vez de "sem redução de custo".
+
 | abordagem | os artigos | a diferença | a concessão |
 |:--|:--|:--|:--|
-| [preencha] | [preencha] | [preencha: onde a proposta avança] | [preencha: onde ela perde ou empata] |
-| [preencha] | [preencha] | [preencha] | [preencha] |
+| gerar a apresentação de ponta a ponta | DOC2PPT, D2S, PPTAgent, AutoPresent, PPTC | o compilador calcula a geometria e recusa o que viola as regras; mais slides íntegros que o AutoPresent no SlidesBench | catálogo fechado de tipos; slides parecidos, sem imagens na configuração avaliada, menos fiéis ao conteúdo pedido; sem avaliação comparável ao PPTEval |
+| restringir a saída do modelo | Geng (GCD), Outlines, XGrammar, SynCode, Tam | limites do compilador dentro da gramática; layout e design verificados antes de exportar | sem algoritmo novo de decodificação; a restrição não resolve o conteúdo; sem redução demonstrada em tokens de saída e tempo no E2 |
+| modelos pequenos e celular (fora do cmp) | Lu, MELT, PalmBench, Tummalapalli, LoRA, Kim e Rush | aplicativo completo medido no aparelho; LoRA com dados filtrados pelo compilador | uma bancada e três execuções em um único telefone |
 
-**a ficha de cada artigo:** [preencha: artigo · o que propõe · como · resultado · limitação, os 10]
+**a ficha de cada artigo:** as dos 10 estão no § 3 da folha cmp (o que propõe · no que é bom · onde
+falha); alcance do grupo 2 conferido nas páginas oficiais.
 
-**a tabela comparativa:** [preencha: a matriz do cmp, como entra no artigo]
+**a tabela comparativa:** Tabela 1 do artigo = matriz do cmp (§ 5), só as linhas de artigos
+(AutoPresent, PPTAgent, GCD), eixos 2–7; linha do SlideDSL atualizada pelos resultados (tokens
+medidos ✔, sem redução demonstrada na saída; avaliação "em parte", só automática).
+
+**referências:** bibtex de DOC2PPT (DOI AAAI), D2S e PPTC (ACL Anthology), SynCode (página TMLR) e
+PPTAgent (ACL Anthology, EMNLP 2025, no lugar do arXiv), baixados das páginas oficiais em 30/11.
 
 ## marco 3 · método
 
