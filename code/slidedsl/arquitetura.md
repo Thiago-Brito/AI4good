@@ -29,8 +29,13 @@ flowchart TD
         JOB[("pasta do trabalho em outputs/<br/>pedido, dossie.json,<br/>chamadas.jsonl, PPTX")]
     end
 
-    subgraph WEB["buscadores de fora: caminho padrão"]
-        BUS["Google, Bing, DuckDuckGo,<br/>Wikipedia e outros"]
+    subgraph WEB["internet: caminho padrão"]
+        BUS["buscadores: Google, Bing,<br/>DuckDuckGo, Wikipedia e outros"]
+        SITES["sites das páginas escolhidas"]
+    end
+
+    subgraph IMG["serviços de imagem: opcional, desligado por padrão"]
+        IM["Openverse, Wikimedia<br/>ou imagem por IA (OpenAI)"]
     end
 
     subgraph OAI["servidor da OpenAI, EUA: opcional"]
@@ -45,7 +50,11 @@ flowchart TD
     A -- "documentos" --> DOC
     Q -- "consultas" --> S
     S -- "consultas" --> BUS
-    BUS -- "links e páginas" --> S
+    BUS -- "links" --> S
+    S -- "download (HTTPS)" --> SITES
+    SITES -- "texto das páginas" --> S
+    DOC -- "seções ##" --> T
+    W -.->|"termos de imagem, se ligar imagens"| IM
     DOC --> S
     S --> F --> V
     V -- "dossiê F1..Fn" --> R
