@@ -82,15 +82,31 @@ PPTAgent (ACL Anthology, EMNLP 2025, no lugar do arXiv), baixados das páginas o
 
 ## marco 3 · método
 
-**a figura:** [preencha: o fluxograma do flx, e o parágrafo que a percorre]
+**a figura:** a Fig. 1 do artigo (fluxo pedido → SLM local → Alto + validação → layout → IR + regras
+→ PPTX, com fatos e reparo), percorrida no parágrafo de abertura da seção 3. componentes vindos do
+§ 2 do `flx.md`, juntados em quatro (aprovado pelo autor em 30/11/2026).
 
 | componente | recebe | faz, com | produz | onde roda | custo, medido ou estimado |
 |:--|:--|:--|:--|:--|:--|
-| [preencha] | [preencha] | [preencha] | [preencha] | [preencha] | [preencha] |
+| leitura e fatos | documento ou busca (SearXNG) | trechos de 4096 tokens; no app, frases numeradas e citação copiada pelo programa; no PC, conferência literal | fichas de fatos F1, F2… | PC ou celular | **medido:** < 4 min de leitura, 0,6B + LoRA, moto g(8) power lite, CPU, sem rede, documento de 3.114 caracteres |
+| modelo de linguagem | pedido, fatos, diagnósticos | roteiro e cada slide em Alto sob GBNF; uma chamada por slide na configuração avaliada (o editor também tem geração em lote); limites incorporados à gramática restringem os campos | texto Alto | PC (Ollama ou llama.cpp, GPU) ou celular (llama.rn, CPU) | **medido:** 160 s por apresentação, Qwen3 4B, Ollama, i5-10400 + RTX 3060, documento curto, 44 chamadas; 17,8 e 20,7 min, 0,6B + LoRA no telefone |
+| compilador | texto Alto | A0xx, layout → 1.1 → IR, regras D001–D010 (D001, D004, D009 são erros que bloqueiam; as demais são avisos; D002, D008, D010 bloqueiam só no modo estrito) | PPTX editável ou diagnóstico | PC (Python + Node) ou celular (TypeScript) | **medido**, sem chamadas ao modelo: 0,16 s (validação a regras) + 0,26 s (gravação do PPTX) = 0,42 s por deck, mediana; 572 decks únicos, 2.981 slides, 3 repetições, i5-10400, Windows 10; `scripts/medir_compilacao.py`; 4 decks antigos recusados na exportação pela versão atual |
+| reparo | diagnóstico de um slide | devolve ao modelo; até 2 no PC, 1 no celular; senão, slide de reserva | slide corrigido ou de reserva | junto do modelo | incluído no tempo do modelo |
 
-**a técnica base:** [preencha: referência, e o que você mudou nela]
+**a técnica base:** decodificação restrita por gramática (Geng et al., EMNLP 2023). o autor não
+consegue confirmar que era a escolha da `tec.md` (a folha não está no workspace). o que mudou: os
+limites do compilador incorporados à gramática restringem os campos durante a geração; layout e
+regras de design verificados depois, pelo compilador.
 
-**reprodução:** [preencha: modelo e versão, onde estão os parâmetros, e um comando com entrada e saída]
+**reprodução:** github.com/Thiago-Brito/AI4good, branch `congelado/artigo-v2` (`498a537`),
+`code/slidedsl`; prompts em `prompts/` e `mobile/app/src/pipeline/prompts.json`; regras em
+`config/design_rules.yaml`; Qwen3-4B-Instruct-2507, Qwen3 0,6B e 1,7B em Q4_K_M; llama.cpp b12648;
+Ollama. comando de exemplo, rodado em 30/11/2026: `slidedsl alto-compile
+examples/alto/microsservicos.slda --out micro.pptx --strict` → "PPTX gerado em micro.pptx: 6 slides
+editáveis." o caminho de compilação (src e renderer) não mudou entre `498a537` e o commit da medição.
+ajustes do autor: "a mesma lógica, implementada em Python e TypeScript"; uma chamada por slide como
+configuração avaliada; erros × avisos de design; limites na gramática sem sugerir que todas as
+validações estão nela; 866/866 como casos de teste de paridade; tempos com a configuração medida.
 
 ## marco 4 · desenho dos experimentos
 
