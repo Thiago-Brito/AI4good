@@ -32,14 +32,29 @@ PDF; o AutoPresent, que fica como competidor e não como molde, por ser do CVPR.
 
 ## marco 1 · introdução
 
-**o argumento, sem IA:** [preencha: 4 tópicos, um por parágrafo]
+**o argumento, sem IA** (30/11/2026; tópicos propostos a partir das folhas e corrigidos pelo autor):
 
-1. **o problema e quem sofre:** [preencha: o número e a fonte, da crise do brw]
-2. **o que se usa hoje e onde falha:** [preencha: as ferramentas do cmp]
-3. **a proposta e o óbvio abandonado:** [preencha: a alavanca do brw]
-4. **as contribuições:** [preencha: 1 ou 2, cada uma com o experimento que a sustenta]
+motivação, nas palavras do autor: "funcionar sem rede e reduzir o custo, sem depender de uma API
+paga". correções do autor: "é comum usar" em vez de "exige serviço externo"; nada de "garantia";
+o celular só é afirmado no tamanho do que foi medido.
 
-**de onde veio cada frase:** [preencha: parágrafo → trecho da folha]
+1. **o problema e quem sofre:** é comum gerar apresentações com IA por uma API paga e conectada; em
+   2025, 64 milhões de pessoas (39% de quem tem celular) ficaram sem pacote de dados ao menos uma
+   vez em três meses (TIC Domicílios 2025, gráfico E; conferido pelo autor no PDF).
+2. **o que se usa hoje e onde falha:** pedir à IA o programa da apresentação (python-pptx,
+   AutoPresent); "executar o programa não garante que o texto caiba": 23/24 decks com texto além
+   da caixa; 23–26% dos slides do AutoPresent com defeito no SlidesBench.
+3. **a proposta e o óbvio abandonado:** o modelo escreve a intenção, o compilador calcula o layout e
+   valida as regras; abandona-se deixar a IA desenhar o slide; "neste teste, não houve redução
+   demonstrada nos tokens de saída nem no tempo".
+4. **as contribuições:** (1) "validação automática de estrutura e layout pelo compilador" → E2
+   (python-pptx, 24 pares) e E1 (AutoPresent, SlidesBench); (2) execução local no Android → bancada
+   (limites na gramática, frases numeradas, LoRA) e três execuções sem rede em um telefone.
+
+**de onde veio cada frase:** ¶1 ← linhas 45 e 47 da versão anterior + `tic2025`; ¶2 ←
+`outputs/teste2/analise.json` e Tabela `tab:autopresent` (100 − 77,4 e 100 − 74,4); ¶3 ← linha 49
+da versão anterior, resumo e discussão (linhas 62 e 446); ¶4 ← contribuições 4–6 da versão
+anterior, juntadas. versão anterior preservada em `relatorio-completo.tex`.
 
 ## marco 2 · trabalhos relacionados
 
