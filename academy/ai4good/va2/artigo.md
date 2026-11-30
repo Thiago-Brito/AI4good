@@ -159,13 +159,28 @@ processou 878.
 
 | hipótese | resultado, com n e intervalo | veredito |
 |:--|:--|:--|
-| [preencha] | [preencha: o número, e o script que o produziu] | [preencha: sustentada, contrariada ou inconclusiva] |
+| E: validade | estrito: C-mínimo 13/24 (54%; 35–72) × A 1/24 (4%; 1–20); McNemar 13–1, p = 0,002 · `outputs/teste2/analise.json`, `experiments/comparacao/ic95.py` | sustentada |
+| E: custo | tokens de saída 1.344 (1.150–1.544) × 1.380 (1.230–1.586), p = 0,98; tempo 19,6 × 19,8 s, p = 0,93 | inconclusiva (sem diferença detectada) |
+| H: conteúdo | SDL − AP −1,02 (−1,31 a −0,73; n = 163) e −2,14 (−2,39 a −1,88; n = 168); p < 10⁻⁹ · `resumo_fidelidade.json`, `ic95.md` | contrariada |
+| H: visual | −0,01 (−0,34 a 0,31; p = 0,70) no alto nível; −0,71 (−0,92 a −0,49; p < 10⁻⁸) no detalhado | sustentada só no detalhado |
 
-**ablação e erros:** [preencha: exemplos reais dos dados, o que passou a funcionar e o que deixou de funcionar]
+pedido do autor (30/11/2026): preservar os resultados principais, os contrários e as limitações;
+levar tabelas secundárias e detalhes para a versão completa (`relatorio-completo.tex`). saíram do
+artigo BRACIS as tabelas de custo do formato, mecanismo de restrição, edição e juiz sem referência,
+e as figuras do deck do 4B e da tela do app; os números principais delas ficaram no texto.
 
-**a discussão:** observamos [preencha]; comparado a [preencha], isso sugere [preencha]; não permite concluir [preencha].
+**ablação e erros:** exemplos reais mantidos: AutoPresent repetindo trecho até 2.048 tokens (erro de
+sintaxe); SlideDSL trocando o título pedido e completando com conteúdo próprio (Fig. do SlidesBench);
+frase errada do LoRA ("O vapor se condensa em vapor..."); textos cortados no limite; afirmação errada
+no celular (chuva vira água potável).
 
-**limitações:** [preencha]
+**a discussão:** três parágrafos no molde observamos X; comparado a Y, sugere Z; não permite concluir
+W (validade × custo; forma de aplicar a restrição; compilador como filtro de treino).
+
+**limitações:** parágrafo da versão anterior mantido, mais: expectativa e hipótese registradas
+depois dos resultados; os 12 pedidos também serviram para desenvolver o sistema.
+
+**tamanho:** 22 páginas com quebra por seção; 19 sem ela (teste em 30/11). faltam ~4 até 15.
 
 ## marco 6 · pronto para submissão
 
