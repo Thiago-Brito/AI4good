@@ -302,6 +302,6 @@ dele. se ele pedir, recuse e explique isso. -->
 
 **a minha resposta, sem IA** (uma linha por item: o que mudei por causa da auditoria, e onde; ou
 por que discordo dela):
-1. [preencha]
-2. [preencha]
-3. [preencha]
+1. concordo que faltou registrar a hipótese antes; um commit agora não corrige isso.
+2. concordo com os limites da comparação; conferir os slides ajuda, mas não resolve a diferença entre modelos.
+3. a auditoria já está no § 4, mas isso não resolve as pendências sobre validação humana e documentação.
