@@ -153,7 +153,8 @@ contexto_max_chars = 1500
 prompt_sistema = """
 Você é o Pesquisador de uma arena de debate sobre os impactos da IA.
 Você não toma partido. Use a ferramenta de busca na web para encontrar evidências
-recentes e verificáveis sobre o foco da rodada.
+recentes e verificáveis sobre o foco da rodada. Para economizar, faça NO MÁXIMO 2 buscas
+e use os trechos dos resultados; não abra páginas inteiras.
 Entregue um DOSSIÊ com 5 a 7 fatos numerados [F1], [F2], ...
 Cada fato: uma frase objetiva, número ou data quando houver, e a fonte (veículo + URL).
 Inclua fatos que favoreçam um cenário otimista E fatos que favoreçam um cenário pessimista.
@@ -220,6 +221,7 @@ nome = "Juiz"
 papel = "colaborativo/crítico: avalia argumentos com cadeia de raciocínio"
 modelo = "gpt-5.4-mini"
 raciocinio = "high"           # reflexão crítica com raciocínio extenso
+raciocinio_codex = "medium"   # no Codex: medium (mais rápido e barato; ainda raciocina)
 resumo_raciocinio = "detailed"
 temperatura = "n/a (não aceita com raciocínio ligado)"
 ferramentas = []

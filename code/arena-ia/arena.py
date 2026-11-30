@@ -143,6 +143,11 @@ def chamar_codex(payload: dict, _chave: str = "") -> dict:
                "-c", f"model_reasoning_effort={payload['reasoning']['effort']}",
                "-c", f"model_reasoning_summary={payload['reasoning']['summary']}",
                "-c", "web_search=" + ("live" if payload["web_search"] else "disabled")]
+        # Substitui o prompt base de agente de código do Codex (~4 mil tokens) por um curto.
+        base = Path(tmp) / "base.md"
+        base.write_text("Você é um agente de texto numa arena de debate. Não rode comandos nem leia "
+                        "arquivos. Responda só com texto, em português.", encoding="utf-8")
+        cmd += ["-c", f"model_instructions_file={base}"]
         if payload.get("schema"):
             arq = Path(tmp) / "schema.json"
             arq.write_text(json.dumps(payload["schema"]), encoding="utf-8")
@@ -671,6 +676,8 @@ def main(argv=None) -> int:
     ap.add_argument("--saida", type=Path, default=RAIZ / "outputs" / "arena-ia")
     ap.add_argument("--retomar", type=Path, metavar="PASTA",
                     help="continua uma execução interrompida a partir das rodadas já gravadas")
+    ap.add_argument("--aceitar-config-nova", action="store_true",
+                    help="com --retomar: aceita agents.toml alterado e registra a troca no manifest")
     ap.add_argument("--sem-sintese", action="store_true", help="pula sínteses e comparação final")
     args = ap.parse_args(argv)
 
@@ -678,9 +685,17 @@ def main(argv=None) -> int:
     if args.retomar:
         pasta = args.retomar.resolve()
         manifesto = json.loads((pasta / "manifest.json").read_text(encoding="utf-8"))
-        if manifesto["config_sha256"] != hash_config(args.config):
-            raise SystemExit("agents.toml mudou desde o início desta execução; não misturo configurações. "
-                             "Comece uma execução nova.")
+        sha = hash_config(args.config)
+        if manifesto["config_sha256"] != sha:
+            if not args.aceitar_config_nova:
+                raise SystemExit("agents.toml mudou desde o início desta execução; não misturo configurações. "
+                                 "Comece uma execução nova ou use --aceitar-config-nova (fica registrado).")
+            # A troca fica registrada com o ponto exato em que passou a valer.
+            feitas = {c: len(list((pasta / c).glob("rodada_*.json"))) for c in manifesto["cenarios"]}
+            manifesto.setdefault("trocas_de_config", []).append(
+                {"em": dt.datetime.now().isoformat(timespec="seconds"), "de": manifesto["config_sha256"],
+                 "para": sha, "rodadas_ja_feitas": feitas})
+            manifesto["config_sha256"] = sha
         tema, focos, backend = manifesto["tema"], manifesto["focos"], manifesto["backend"]
         cenarios, sem_sintese = manifesto["cenarios"], manifesto["sem_sintese"]
     else:
