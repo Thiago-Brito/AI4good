@@ -124,7 +124,9 @@ medir o gasto por agente (o Pesquisador consumia ~93 mil tokens por chamada, 65%
 - Juiz no Codex com raciocínio `medium` em vez de `high`.
 
 Rodada 7 medida: Pesquisador com 30 606 tokens (antes ~93 mil), debatedores com ~11 mil (antes ~15 mil)
-e Juiz com 13 930 (antes ~18 mil). No total, **~70 mil tokens por rodada, contra ~141 mil antes**, e cerca de 110 s por rodada.
+e Juiz com 13 930 (antes ~18 mil). Essa foi a rodada mais barata. **Média medida nas rodadas 7–20: 85,4 mil tokens remotos por rodada,
+contra 141,5 mil na configuração A (−40%)**, e 107 s por rodada, contra 125 s (análise em
+`academy/papers/report-arena/analise/analisar.py`).
 Atenção: as rodadas 1–6 da utopia e toda a distopia usaram a configuração anterior.
 
 **Resultado final do E6: concluído.** Distopia com 20 rodadas, utopia com 20, duas sínteses e `comparacao_cenarios.md`.
