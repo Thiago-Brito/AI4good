@@ -187,7 +187,9 @@ Cada execução cria a pasta `outputs/arena-ia/<data_hora>/`, na raiz do workspa
 
 ## Exemplo versionado
 
-[exemplo/](exemplo/) guarda a execução no formato da disciplina (experimento E6 em [EXPERIMENTS.md](EXPERIMENTS.md)):
-5 agentes, Codex mais o Cidadão local. Comece por
-[distopia/sintese_final.md](exemplo/distopia/sintese_final.md) e
-[distopia/rodada_05.md](exemplo/distopia/rodada_05.md), que tem o primeiro balanço de pontos sensíveis.
+[exemplo/](exemplo/) guarda a execução completa no formato da disciplina (experimento E6 em
+[EXPERIMENTS.md](EXPERIMENTS.md)): 20 rodadas de distopia e 20 de utopia, com 5 agentes (Codex mais o Cidadão local).
+
+- [comparacao_cenarios.md](exemplo/comparacao_cenarios.md): distopia × utopia, eixos lado a lado
+- [distopia/sintese_final.md](exemplo/distopia/sintese_final.md) · [utopia/sintese_final.md](exemplo/utopia/sintese_final.md)
+- [distopia/rodada_05.md](exemplo/distopia/rodada_05.md): uma rodada com balanço de pontos sensíveis
