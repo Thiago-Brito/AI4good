@@ -112,17 +112,48 @@ validações estão nela; 866/866 como casos de teste de paridade; tempos com a 
 
 | hipótese | o número que a derruba | o commit, antes de 25/11 |
 |:--|:--|:--|
-| [preencha] | [preencha] | [preencha] |
+| E (expectativa, nas palavras do autor: "eu queria que o SlideDSL ficasse com mais arquivos certos e menos custo"): Alto dá mais arquivos válidos no nível estrito e custa menos que o programa python-pptx | McNemar exato (validade estrita) e Wilcoxon pareado (tokens, tempo), 24 pares; sem limiar | **não há.** registrada em 29/11/2026, depois do resultado de 23/11 (`b55fe73`) |
+| H: o SlideDSL não fica abaixo do AutoPresent em conteúdo e fica abaixo em elementos visuais | Wilcoxon pareado na nota de conteúdo, 195 casos por modo; sem limiar | **não há.** registrada em 29/11/2026, no mesmo commit dos resultados (`6943e5e`) |
 
-**a receita:** [preencha: casos → condições → gabarito → métricas]
+decisão do autor (30/11/2026): declarar as duas como registradas depois dos resultados, com as
+datas reais; a E aparece como expectativa; qualquer critério novo vale só para testes futuros. os
+demais testes ficam como exploratórios, sem hipótese.
 
-**dados:** [preencha: origem, tamanho, a separação entre ajuste e teste, e como a incerteza é reportada]
+**o que foi registrado antes:** o plano de testes (`docs/PLANO_TESTES_E_APK.md` e
+`PLANO_CODEX_TCC_T1_T3.md`, commit `0c1d856`, 23/11/2026 01:34), anterior a todos os resultados:
+pedidos, dossiês, condições, métricas, sementes e testes estatísticos dos testes 1–4. sem hipóteses
+nem limiares.
 
-**linhas de base e ablação:** [preencha: o jeito de hoje, o competidor mais forte, e as peças retiradas]
+**a receita:** 12 pedidos (4 temas × 3 níveis) com dossiê fixo, ou os 195 slides do SlidesBench →
+cada condição nos mesmos casos e sementes, em ordem sorteada → verificação automática (compilador,
+verificador único de PPTX, integridade sobre a renderização) → métricas dos tokens e tempos gravados.
 
-**ética:** [preencha: consentimento, ou por que não há pessoas; e o que foi simulado]
+**dados:** pedidos e dossiês próprios, que também serviram para desenvolver o sistema (sem separação
+entre ajuste e teste); SlidesBench externo; LoRA treinado em 36 artigos da Wikipédia sem os temas da
+avaliação. incerteza: IC95% bootstrap; Wilcoxon, McNemar e Friedman exploratórios, sem correção para
+comparações múltiplas.
 
-**emendas:** [preencha: cada mudança depois do piloto, com data e motivo]
+**linhas de base e ablação:** jeito de hoje = programa python-pptx com o mesmo modelo; competidor =
+AutoPresent. ablações: C-mínimo, modo direto, JSON × GBNF, limites na gramática, leitura por frases,
+0,6B sem LoRA. comparações que misturam fatores: A (linguagem e compilador juntos); SlidesBench
+(sistema e modelo).
+
+**ética:** sem participantes humanos; imagens do SlidesBench enviadas à API da OpenAI (juízes
+GPT-4o); tempo no celular das bancadas é projeção, o do telefone é medido.
+
+**emendas:** (1) 23/11: 5 sementes no plano geral, 2 no plano de execução do mesmo commit, sem motivo
+registrado; grupo API e `nl2format` não rodaram. (2) 23/11: C-mínimo acrescentado, regra no commit
+do resultado (`b55fe73`); C recompilado com o A010 corrigido, 17/24 → 19/24 no verificador único.
+(3) 24–25/11: celular previa Termux, 20 iterações, matriz e bateria 80–100% sem carregador; feito
+pelo app, 3 execuções, bateria 37% e 29% com carregador indicado. (4) 29/11: comparação com o
+AutoPresent fora do plano; variante `unico` criada depois de ver o padrão.
+
+**medição do compilador (marco 3), esclarecimentos pedidos pelo autor:** os tempos incluem os 4 decks
+recusados, cronometrados até a recusa; sem eles, as medianas não mudam (0,42 s; 0,16 + 0,26 s). 572
+decks contra os 127 da Tabela 2: os filtros documentados são os mesmos (duplicado, imagem, sem IR; o
+filtro do programa python-pptx do teste 1 não excluiu nenhum deck); o teste 1 rodou em 23/11 e
+processou 247 decks com IR, e esta medição, sobre as pastas exportadas em 25/11 (`parity:full`),
+processou 878.
 
 ## marco 5 · resultados e discussão
 
