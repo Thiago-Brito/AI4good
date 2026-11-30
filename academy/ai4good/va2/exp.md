@@ -33,8 +33,12 @@ onde a saída errou:
 - deck do sem3 (v1 e v2, local e API): nenhum dos dois modelos fez o slide do competidor; a API
   afirmou o resultado antes do teste. observação de um deck, não medida.
 
-**o que o flx deixou para o experimento:** _pendente: o § 4 do `flx.md` ainda está vazio (é
-escrito por mim, sem IA). colar aqui quando estiver escrito._
+**o que o flx deixou para o experimento** (§ 4 do `flx.md`, colado):
+
+1. a IA ficou em 6 passos e a regra em 6: busca, conferência de fatos, validação, melhor de N e compilação já eram regra, e desenhar mostrou onde o modelo trabalha de verdade.
+2. o modelo local virou o padrão e a API virou opção: nessa escala a API custa uns R$ 0,15/mês e o local uns R$ 0,04, então o que decide é o texto do estudante não sair do notebook, não o dinheiro.
+3. descobri que, mesmo no local, as consultas de busca e os acessos às páginas saem do notebook, e que nada é apagado sozinho: o texto fica guardado duas vezes (documentos e `chamadas.jsonl`) e vai para o OneDrive se a pasta estiver lá.
+4. o experimento precisa medir o custo da API com pesquisa (só medi sem) e testar as regras que o auditor propôs para os passos 2, 4, 6, 7 e 11 contra a IA de hoje.
 
 **o que já rodou antes desta folha** (não conta como piloto com limiar commitado antes; ver regra 3 do guia):
 - SVG A×B: regra "passou / caiu / inconclusivo" commitada em 18/11 (`fabf690`); o teste de 25/11
@@ -184,9 +188,10 @@ ainda tivesse o conteúdo mais fraco, não é por causa do modelo, e sim de regr
 
 ### 2.1 · hipótese, linhas de base e o número que derruba
 
-**a hipótese:** _(não havia hipótese escrita antes. a regra do C-mínimo foi "fixada antes de
-rodar" em `docs/RESULTADOS_T2.md`, mas entrou no mesmo commit do resultado, `b55fe73`.
-escrever aqui o que você esperava, sem ajustar ao resultado, e marcar que foi escrito depois.)_
+**a hipótese** (escrita em 29/11/2026, **depois** do resultado; não havia hipótese escrita antes,
+e a regra do C-mínimo, "fixada antes de rodar" em `docs/RESULTADOS_T2.md`, entrou no mesmo commit
+do resultado, `b55fe73`): a gente já fez esse teste no artigo, e eu queria que o SlideDSL ficasse
+com mais arquivos certos e menos custo, mas os custos foram parecidos.
 
 **o jeito de hoje:** condição A: o Qwen3-4B-Instruct-2507 recebe o pedido e os fatos do dossiê e
 escreve um programa python-pptx de seis slides, com até duas correções.
@@ -258,12 +263,11 @@ estrito, C-mínimo × A: 13 × 1 pares (McNemar, p = 0,002); estrutural, A × C-
 
 **o que o piloto prova, e o que ele não prova:** _(escrever, sem IA)_
 
-**o que mudou no desenho por causa dele:** _(escrever, sem IA)_
+**o que mudou no desenho por causa dele:** eu conferiria os slides visualmente no próximo teste.
 
 ## 3 · o que mudou na ideia, sem IA
 
-[preencha: em até 4 linhas, que competidor entrou, que peça mudou, que passo do fluxograma o
-experimento pediu, e o que isso muda na ideia]
+eu avaliaria melhor a fidelidade ao pedido.
 
 ## 4 · auditoria cega
 
