@@ -1,17 +1,17 @@
 {
-  "rodadas_concluidas": 6,
+  "rodadas_concluidas": 20,
   "uso_total": {
-    "chamadas": 24,
-    "buscas": 14,
-    "entrada": 875586,
-    "entrada_cache": 596736,
-    "saida": 23007,
-    "raciocinio": 3548
+    "chamadas": 80,
+    "buscas": 37,
+    "entrada": 2071448,
+    "entrada_cache": 1116672,
+    "saida": 67237,
+    "raciocinio": 5469
   },
   "uso_local_ollama": {
-    "chamadas": 6,
-    "entrada": 15595,
-    "saida": 1983,
-    "tentativas_rejeitadas": 0
+    "chamadas": 27,
+    "entrada": 76078,
+    "saida": 8757,
+    "tentativas_rejeitadas": 7
   }
 }

@@ -112,3 +112,21 @@ Comando: `python code/arena-ia/arena.py`. Pasta: `outputs/arena-ia/20261129_2104
   ficou registrada como rejeitada. No E4, sem filtro, a mesma dúvida se repetiu da rodada 2 à 5.
 - **Uso até a interrupção:** cerca de 3,7 milhões de tokens de entrada remotos (2,4 milhões em cache)
   em 105 chamadas ao Codex. É isso que esgota a cota de uma assinatura Plus em uma execução.
+
+### E6, continuação: retomada econômica da utopia (rodada 7 em diante), 2026-11-29
+
+Retomado com `--retomar … --aceitar-config-nova`. A troca de configuração ficou registrada em
+`manifest.json` (`trocas_de_config`, com as rodadas já feitas em cada cenário). Mudanças, depois de
+medir o gasto por agente (o Pesquisador consumia ~93 mil tokens por chamada, 65% do total):
+
+- O prompt base do Codex foi trocado por um curto (`model_instructions_file`): de 12,4 mil para 8,3 mil tokens numa chamada mínima.
+- Pesquisador: no máximo 2 buscas, usando só os trechos dos resultados.
+- Juiz no Codex com raciocínio `medium` em vez de `high`.
+
+Rodada 7 medida: Pesquisador com 30 606 tokens (antes ~93 mil), debatedores com ~11 mil (antes ~15 mil)
+e Juiz com 13 930 (antes ~18 mil). No total, **~70 mil tokens por rodada, contra ~141 mil antes**, e cerca de 110 s por rodada.
+Atenção: as rodadas 1–6 da utopia e toda a distopia usaram a configuração anterior.
+
+**Resultado final do E6: concluído.** Distopia com 20 rodadas, utopia com 20, duas sínteses e `comparacao_cenarios.md`.
+A utopia teve 82 chamadas remotas, 37 buscas e 7 tentativas rejeitadas do Cidadão. As 14 rodadas econômicas
+levaram cerca de 27 minutos.

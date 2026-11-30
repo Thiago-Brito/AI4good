@@ -30,7 +30,7 @@
   ],
   "sem_sintese": false,
   "config": "agents.toml",
-  "config_sha256": "b9a49942fe24d084",
+  "config_sha256": "f59eb37d4d340582",
   "agentes": [
     {
       "id": "pesquisador",
@@ -102,8 +102,8 @@
       "contexto_max_chars": 4000
     }
   ],
-  "estado": "interrompido: Codex falhou (código 1): {'message': 'You’ve hit your usage limit. Upgrade to Pro (https://chatgpt.com/explore/pro), visit https://chatgpt.com/settings/usage to purchase more credits or try again at Nov 30th, 2026 12:12 AM.'}",
-  "fim": "2026-11-29T21:59:41",
+  "estado": "concluido",
+  "fim": "2026-11-29T22:40:41",
   "por_cenario": {
     "distopia": {
       "rodadas_concluidas": 20,
@@ -310,12 +310,12 @@
         }
       ],
       "uso_total": {
-        "chamadas": 81,
+        "chamadas": 80,
         "buscas": 50,
-        "entrada": 2826480,
+        "entrada": 2804038,
         "entrada_cache": 1817472,
-        "saida": 83667,
-        "raciocinio": 12631
+        "saida": 81238,
+        "raciocinio": 12292
       },
       "uso_local_ollama": {
         "chamadas": 29,
@@ -326,7 +326,7 @@
       "custo_tokens_usd_estimado": null
     },
     "utopia": {
-      "rodadas_concluidas": 6,
+      "rodadas_concluidas": 20,
       "placar": [
         {
           "rodada": 1,
@@ -387,23 +387,174 @@
           "fontes_citadas": 6,
           "buscas": 3,
           "cidadao_tentativas": 1
+        },
+        {
+          "rodada": 7,
+          "foco": "jornalismo e ecossistema de informação",
+          "utopista": 9,
+          "distopista": 9,
+          "mais_plausivel": "empate",
+          "fontes_citadas": 6,
+          "buscas": 1,
+          "cidadao_tentativas": 1
+        },
+        {
+          "rodada": 8,
+          "foco": "diagnóstico médico e sistemas públicos de saúde",
+          "utopista": 9,
+          "distopista": 9,
+          "mais_plausivel": "empate",
+          "fontes_citadas": 4,
+          "buscas": 2,
+          "cidadao_tentativas": 1
+        },
+        {
+          "rodada": 9,
+          "foco": "descoberta científica e novos medicamentos",
+          "utopista": 9,
+          "distopista": 9,
+          "mais_plausivel": "empate",
+          "fontes_citadas": 5,
+          "buscas": 2,
+          "cidadao_tentativas": 1
+        },
+        {
+          "rodada": 10,
+          "foco": "envelhecimento, cuidado e acessibilidade",
+          "utopista": 8,
+          "distopista": 8,
+          "mais_plausivel": "empate",
+          "fontes_citadas": 6,
+          "buscas": 2,
+          "cidadao_tentativas": 2
+        },
+        {
+          "rodada": 11,
+          "foco": "concentração de poder nas grandes empresas de tecnologia",
+          "utopista": 8,
+          "distopista": 8,
+          "mais_plausivel": "distopia",
+          "fontes_citadas": 5,
+          "buscas": 2,
+          "cidadao_tentativas": 2
+        },
+        {
+          "rodada": 12,
+          "foco": "desigualdade entre países e o Sul Global",
+          "utopista": 8,
+          "distopista": 8,
+          "mais_plausivel": "distopia",
+          "fontes_citadas": 5,
+          "buscas": 2,
+          "cidadao_tentativas": 1
+        },
+        {
+          "rodada": 13,
+          "foco": "energia, água e clima dos data centers",
+          "utopista": 8,
+          "distopista": 8,
+          "mais_plausivel": "empate",
+          "fontes_citadas": 5,
+          "buscas": 2,
+          "cidadao_tentativas": 2
+        },
+        {
+          "rodada": 14,
+          "foco": "direitos autorais, artistas e criatividade",
+          "utopista": 8,
+          "distopista": 8,
+          "mais_plausivel": "distopia",
+          "fontes_citadas": 5,
+          "buscas": 2,
+          "cidadao_tentativas": 1
+        },
+        {
+          "rodada": 15,
+          "foco": "vigilância estatal e reconhecimento facial",
+          "utopista": 8,
+          "distopista": 8,
+          "mais_plausivel": "empate",
+          "fontes_citadas": 5,
+          "buscas": 1,
+          "cidadao_tentativas": 1
+        },
+        {
+          "rodada": 16,
+          "foco": "justiça, policiamento preditivo e vieses",
+          "utopista": 8,
+          "distopista": 8,
+          "mais_plausivel": "empate",
+          "fontes_citadas": 7,
+          "buscas": 2,
+          "cidadao_tentativas": 2
+        },
+        {
+          "rodada": 17,
+          "foco": "armas autônomas e segurança internacional",
+          "utopista": 8,
+          "distopista": 8,
+          "mais_plausivel": "empate",
+          "fontes_citadas": 4,
+          "buscas": 1,
+          "cidadao_tentativas": 2
+        },
+        {
+          "rodada": 18,
+          "foco": "cibersegurança e ataques automatizados",
+          "utopista": 8,
+          "distopista": 8,
+          "mais_plausivel": "empate",
+          "fontes_citadas": 5,
+          "buscas": 1,
+          "cidadao_tentativas": 2
+        },
+        {
+          "rodada": 19,
+          "foco": "controle e alinhamento de IAs avançadas",
+          "utopista": 8,
+          "distopista": 8,
+          "mais_plausivel": "empate",
+          "fontes_citadas": 4,
+          "buscas": 1,
+          "cidadao_tentativas": 1
+        },
+        {
+          "rodada": 20,
+          "foco": "governança, regulação e participação cidadã",
+          "utopista": 8,
+          "distopista": 9,
+          "mais_plausivel": "empate",
+          "fontes_citadas": 6,
+          "buscas": 2,
+          "cidadao_tentativas": 2
         }
       ],
       "uso_total": {
-        "chamadas": 24,
-        "buscas": 14,
-        "entrada": 875586,
-        "entrada_cache": 596736,
-        "saida": 23007,
-        "raciocinio": 3548
+        "chamadas": 82,
+        "buscas": 37,
+        "entrada": 2102420,
+        "entrada_cache": 1122560,
+        "saida": 70575,
+        "raciocinio": 5607
       },
       "uso_local_ollama": {
-        "chamadas": 6,
-        "entrada": 15595,
-        "saida": 1983,
-        "tentativas_rejeitadas": 0
+        "chamadas": 27,
+        "entrada": 76078,
+        "saida": 8757,
+        "tentativas_rejeitadas": 7
       },
       "custo_tokens_usd_estimado": null
     }
-  }
+  },
+  "trocas_de_config": [
+    {
+      "em": "2026-11-29T22:14:25",
+      "de": "b9a49942fe24d084",
+      "para": "f59eb37d4d340582",
+      "rodadas_ja_feitas": {
+        "distopia": 20,
+        "utopia": 6
+      }
+    }
+  ]
 }

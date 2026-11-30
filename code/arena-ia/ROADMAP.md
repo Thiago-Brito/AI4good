@@ -14,6 +14,7 @@ Checklist do artefato [5] "arena git repo" (`arn·c`):
 - [x] Formato da disciplina: 20 rodadas de distopia + 20 de utopia, eixos e balanço a cada 5 (E5).
 - [x] Proteção contra prompt injection nos prompts; checkpoint com `--retomar`.
 - [x] Filtro de qualidade do Cidadão (tamanho, cópia de 6-gramas, dúvida repetida) com até 3 tentativas.
-- [ ] Execução completa de 40 rodadas (E6) e substituição do `exemplo/`.
+- [x] Execução completa de 40 rodadas (E6) versionada em `exemplo/`.
+- [x] Configuração econômica no Codex (~50% menos tokens por rodada).
 - [ ] Testar Juiz com `raciocinio_codex = "xhigh"` para notas mais discriminantes.
 - [x] Execução E4 versionada em `exemplo/`.
