@@ -1,0 +1,94 @@
+{
+  "distopia_empates": 19,
+  "distopia_plaus": {
+    "empate": 19,
+    "distopia": 1
+  },
+  "distopia_U_medio": 8.6,
+  "distopia_D_medio": 8.35,
+  "distopia_buscas": 50,
+  "distopia_fontes": 114,
+  "distopia_sem_fonte": 77,
+  "distopia_cit_media": 5.47,
+  "distopia_seg_rodada_med": 126.0,
+  "utopia_empates": 15,
+  "utopia_plaus": {
+    "distopia": 5,
+    "empate": 15
+  },
+  "utopia_U_medio": 8.35,
+  "utopia_D_medio": 8.5,
+  "utopia_buscas": 37,
+  "utopia_fontes": 108,
+  "utopia_sem_fonte": 86,
+  "utopia_cit_media": 5.03,
+  "utopia_seg_rodada_med": 112.0,
+  "tok_rodada_A": 141524,
+  "tok_rodada_B": 85419,
+  "seg_rodada_A": 125.3,
+  "seg_rodada_B": 107.0,
+  "totais": {
+    "chamadas": 162,
+    "buscas": 87,
+    "entrada": 4906458,
+    "entrada_cache": 2940032,
+    "saida": 151813,
+    "raciocinio": 17899,
+    "local_chamadas": 56,
+    "local_entrada": 157216,
+    "local_saida": 18766,
+    "local_tentativas_rejeitadas": 17
+  },
+  "seg_total_soma": 4887,
+  "cid_motivos": {
+    "tamanho": 6,
+    "copiou": 12,
+    "dúvida": 8
+  },
+  "cid_rodadas_retentativa": {
+    "distopia": 8,
+    "utopia": 7
+  },
+  "cid_rejeitadas_final": {
+    "distopia": 1,
+    "utopia": 0
+  },
+  "cid_sim_duvida_media": {
+    "distopia": 0.33,
+    "utopia": 0.29
+  },
+  "cid_sim_duvida_e4": 0.78,
+  "sim_componentes": {
+    "distopia": {
+      "Juiz: análise": 0.116,
+      "Juiz: pergunta": 0.112,
+      "Construtor": 0.083,
+      "Contraponto": 0.09,
+      "Cidadão (local)": 0.199,
+      "Dossiê": 0.085
+    },
+    "utopia": {
+      "Juiz: análise": 0.148,
+      "Juiz: pergunta": 0.111,
+      "Construtor": 0.086,
+      "Contraponto": 0.127,
+      "Cidadão (local)": 0.204,
+      "Dossiê": 0.087
+    }
+  },
+  "e1_notas": [
+    [
+      6,
+      5,
+      "empate",
+      6
+    ],
+    [
+      6,
+      7,
+      "distopia",
+      5
+    ]
+  ],
+  "e6_sem_fonte_media": 4.08
+}

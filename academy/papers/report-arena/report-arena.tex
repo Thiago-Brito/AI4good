@@ -1,0 +1,414 @@
+% Relatório técnico da arena dialética (artefato arn·p).
+% Fontes: refs/FONTES.md. Dados: code/arena-ia/exemplo (E6) e code/arena-ia/EXPERIMENTS.md.
+% Números e figuras: analise/analisar.py -> figs/ e gerado/.
+\documentclass[runningheads]{llncs}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[brazil]{babel}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,calc}
+\usepackage[hidelinks]{hyperref}
+\usepackage{url}
+
+\definecolor{azul}{HTML}{2B6CB0}
+\definecolor{laranja}{HTML}{DD6B20}
+\definecolor{verde}{HTML}{2F855A}
+\definecolor{roxo}{HTML}{6B46C1}
+\definecolor{cinza}{HTML}{718096}
+\definecolor{vermelho}{HTML}{C53030}
+
+\newcommand{\cod}[1]{\texttt{#1}}
+
+\begin{document}
+
+\title{Arena Dialética Utopia $\times$ Distopia: Comportamento de Cinco Agentes de IA em Quarenta Rodadas sobre os Impactos da Própria IA}
+\titlerunning{Arena Dialética Utopia $\times$ Distopia}
+\author{Thiago Barbosa}
+\authorrunning{T. Barbosa}
+\institute{Universidade Federal Rural de Pernambuco (UFRPE), Recife, Brasil}
+
+\maketitle
+
+\begin{abstract}
+Descrevemos e analisamos uma arena em que cinco agentes de IA debatem, em rodadas, se os impactos da inteligência artificial até 2040 levam a uma utopia ou a uma distopia. Dois agentes concorrem (Utopista e Distopista); três colaboram: um Pesquisador que busca evidências na web em tempo de execução, um Cidadão executado localmente (Qwen3 4B no Ollama) e um Juiz que avalia cada rodada com cadeia de raciocínio. A execução analisada tem 20 rodadas de distopia e 20 de utopia, com memórias separadas, e registra 87 buscas na web, 222 citações de fontes, 162 chamadas remotas e 56 locais. Relatamos a arquitetura, as sete alavancas usadas contra respostas óbvias, as condições técnicas medidas (latência, tokens e custo por agente) e os resultados. Três comportamentos emergem dos registros: a pergunta encadeada do Juiz transforma o debate numa negociação de desenhos de avaliação e, às vezes, arrasta o tema da rodada anterior; o Juiz é leniente (34 de 40 rodadas empatadas, notas entre 6 e 9); e o filtro de qualidade reduz a repetição do modelo local (similaridade média da dúvida de 0,78 para 0,31). Também documentamos uma falha do próprio desenho: o balanço periódico de pontos sensíveis é feito com menos rodadas do que deveria consolidar.
+\keywords{Debate multiagente \and LLM-as-a-judge \and Busca em tempo de execução \and Modelo local \and Impactos da IA}
+\end{abstract}
+
+\section{Introdução}
+
+Debates entre agentes baseados em modelos de linguagem foram propostos para melhorar a factualidade e o raciocínio~\cite{du2024}, evitar que um modelo confiante pare de gerar ideias novas~\cite{liang2024} e avaliar textos~\cite{chan2024}. Em geral, essas propostas usam tarefas com resposta verificável. Este trabalho examina uma questão sem resposta correta e de interesse público: \emph{os impactos da IA até 2040 apontam para um futuro utópico ou distópico, e quais sinais observáveis hoje separam os dois caminhos?}
+
+Para estudá-la, construímos uma arena com cinco papéis, dois cenários separados (distopia e utopia) e vinte focos de impacto, de empregos administrativos a alinhamento de IAs avançadas. A pergunta de pesquisa deste relatório não é qual cenário ``vence'', e sim \emph{como os agentes se comportam} quando têm evidência atual, um crítico com raciocínio explícito e memória limitada. As contribuições são:
+
+\begin{enumerate}
+\item uma \textbf{arquitetura de arena híbrida} (dois provedores remotos e um modelo local) com protocolo fixo, sete alavancas contra o óbvio e registro completo de cada chamada (Seção~\ref{sec:metodo});
+\item uma \textbf{especificação das condições técnicas medidas}: modelos, hardware, latência e tokens por agente, custo e o efeito de uma configuração econômica (Seção~\ref{sec:tecnico});
+\item uma \textbf{análise empírica} de quarenta rodadas, com tabelas sintéticas, evolução do diálogo e o comportamento do modelo local com e sem filtro (Seção~\ref{sec:resultados});
+\item uma \textbf{discussão crítica} dos comportamentos emergentes e das limitações, inclusive uma falha de desenho da própria arena (Seção~\ref{sec:discussao}).
+\end{enumerate}
+
+\section{Trabalhos Relacionados}
+
+\textbf{Debate entre LLMs.} Du et al.~\cite{du2024} fazem várias instâncias de um modelo responderem, lerem as respostas das demais e revisarem a própria ao longo de rodadas. Liang et al.~\cite{liang2024} adicionam um juiz a um debate entre posições opostas. O ChatEval~\cite{chan2024} mostra que dar papéis distintos aos agentes importa. Nossa arena herda papéis opostos e um juiz, mas o tema não tem resposta verificável e os agentes têm capacidades e provedores diferentes.
+
+\textbf{O debate ajuda?} Smit et al.~\cite{smit2024} concluem que estratégias de debate não superam de forma confiável alternativas mais simples e são sensíveis a hiperparâmetros. Estornell e Liu~\cite{estornell2024} mostram que debates entre modelos semelhantes tendem a convergir para a opinião majoritária. Por isso, medimos o que o debate produz, em vez de supor que ele melhora algo.
+
+\textbf{LLM como juiz.} Zheng et al.~\cite{zheng2023} documentam vieses de posição, de verbosidade e de autopreferência em juízes LLM. Panickssery et al.~\cite{panickssery2024} relacionam a capacidade de reconhecer a própria saída com a tendência de favorecê-la. Sharma et al.~\cite{sharma2024} mostram que assistentes tendem a concordar com o interlocutor. Na nossa arena, o Juiz e os debatedores usam o mesmo modelo, o que torna esses vieses relevantes.
+
+\textbf{Ferramentas, raciocínio e segurança.} O raciocínio explícito antes da resposta~\cite{wei2022} e a intercalação de raciocínio e uso de ferramentas~\cite{yao2023} fundamentam os papéis do Juiz e do Pesquisador. Conteúdo da web pode carregar instruções maliciosas (\emph{prompt injection} indireta)~\cite{greshake2023}; a arena trata fontes e falas como dados. A repetição em texto gerado~\cite{holtzman2020} motiva o filtro do modelo local.
+
+\section{Metodologia do Debate}\label{sec:metodo}
+
+\subsection{Arquitetura e papéis em confronto}
+
+A arena é um orquestrador em Python (só biblioteca padrão) que chama cada agente numa ordem fixa e grava toda troca. Os papéis estão na Tabela~\ref{tab:papeis} e o fluxo de uma rodada na Figura~\ref{fig:fluxo}. Prompts de sistema, temperatura, esforço de raciocínio, ferramentas, limite de saída e política de contexto de cada agente estão em um único arquivo de especificação (\cod{agents.toml}).
+
+\begin{table}[t]
+\centering
+\caption{Papéis da arena. ``Contexto'' é quanto do histórico cada agente recebe.}\label{tab:papeis}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}l p{3.0cm} X r@{}}
+\toprule
+Papel & Tipo e execução & Função & Contexto \\
+\midrule
+Pesquisador & colaborativo; Codex + busca & Monta um dossiê comum de fatos \cod{[F1]..[Fn]} com URL, para os dois lados & 0 rodadas \\
+Utopista & concorrente; Codex & Defende o futuro em que a IA é conduzida para o bem comum & 2 rodadas \\
+Distopista & concorrente; Codex & Defende o futuro em que a trajetória atual dá errado (análise e prevenção) & 2 rodadas \\
+Cidadão & colaborativo; \textbf{local} & Traduz o debate para o cotidiano e levanta uma dúvida não respondida & 1 rodada \\
+Juiz & crítico; Codex + raciocínio & Checa citações, aponta falácias, dá notas, posiciona os eixos e faz a pergunta seguinte & 3 rodadas \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  node distance=4mm and 5mm,
+  caixa/.style={draw=none, rounded corners=2pt, text=white, font=\scriptsize, align=center, minimum height=9mm, text width=20mm},
+  seta/.style={-{Stealth[length=2mm]}, thick, cinza}]
+\node[caixa, fill=roxo] (p) {Pesquisador\\busca web $\rightarrow$ dossiê};
+\node[caixa, fill=laranja, right=of p] (c) {Construtor\\desenvolve o cenário\\nos 4 eixos};
+\node[caixa, fill=azul, right=of c] (k) {Contraponto\\testa, propõe\\prevenção ou riscos};
+\node[caixa, fill=cinza, right=of k] (z) {Cidadão (local)\\reação + dúvida};
+\node[caixa, fill=verde, below=8mm of z] (j) {Juiz (raciocínio)\\veredito JSON};
+\node[caixa, fill=vermelho, left=of j] (f) {Filtro local\\até 3 tentativas};
+\node[caixa, fill=cinza!70, below=8mm of p, text width=24mm] (m) {Memória + pergunta\\da rodada $n\!\rightarrow\! n{+}1$};
+\draw[seta] (p) -- (c);
+\draw[seta] (c) -- (k);
+\draw[seta] (k) -- (z);
+\draw[seta] (z) -- (f);
+\draw[seta] (f) -- (j);
+\draw[seta] (j.south) -- ++(0,-4mm) -| (m.south);
+\draw[seta] (m) -- (p);
+\draw[seta, dashed] (p.north) -- ++(0,3mm) -| node[pos=0.25, above, font=\tiny, text=cinza]{dossiê comum} (j.north east);
+\end{tikzpicture}
+\caption{Fluxo de uma rodada. Na distopia, o construtor é o Distopista e o contraponto o Utopista; na utopia, o contrário. O Juiz recebe o dossiê, as falas e a reação do Cidadão; sua pergunta orienta a pesquisa e as falas da rodada seguinte. São 20 rodadas por cenário, com balanço a cada 5, e memórias separadas entre distopia e utopia.}\label{fig:fluxo}
+\end{figure}
+
+\subsection{Cenários e fluxo de uma rodada}
+
+A execução padrão roda \textbf{20 rodadas de distopia e depois 20 de utopia}, em instâncias separadas: nenhuma fala de um cenário entra no contexto do outro. Cada rodada tem um foco (Tabela~\ref{tab:sintese} lista os blocos) e segue cinco passos:
+
+\begin{enumerate}
+\item \textbf{Pesquisa.} O Pesquisador recebe tema, cenário, foco e a pergunta do Juiz da rodada anterior, busca na web e entrega 5 a 7 fatos numerados com fonte, mais uma linha de lacunas.
+\item \textbf{Construção.} O construtor desenvolve o cenário do foco: quem ganha ou perde, em quanto tempo, sinais observáveis hoje, citando \cod{[Fn]} e posicionando o cenário nos quatro eixos.
+\item \textbf{Contraponto.} O outro debatedor lê a fala anterior e a testa: na distopia propõe prevenção; na utopia aponta efeitos colaterais e quem fica de fora.
+\item \textbf{Reação local.} O Cidadão, num modelo de 4 bilhões de parâmetros no computador do autor, diz o que muda no cotidiano e faz uma dúvida nova sobre o foco. A resposta passa por um filtro de qualidade (Seção~\ref{sec:alavancas}, alavanca 6).
+\item \textbf{Veredito.} O Juiz devolve um JSON validado por esquema: análise, falhas de cada lado, alegações sem fonte, notas de 0 a 10, cenário mais plausível, leitura dos quatro eixos, pontos sensíveis e a pergunta da próxima rodada. Nas rodadas 5, 10, 15 e 20, os pontos sensíveis devem consolidar as cinco últimas rodadas.
+\end{enumerate}
+
+Depois das 20 rodadas, o Juiz escreve a síntese do cenário; depois dos dois cenários, uma comparação com os eixos lado a lado. Uma resposta incompleta interrompe a execução sem completar texto, e um \emph{checkpoint} por rodada permite retomar.
+
+\subsection{As sete alavancas contra o óbvio}\label{sec:alavancas}
+
+Um debate sobre ``IA boa ou ruim'' tende a lugares-comuns: ``depende de regulação'', ``há riscos e oportunidades''. A arena aplica sete alavancas de engenharia de prompt e controle de fluxo para impedir esse colapso. A Tabela~\ref{tab:alavancas} resume onde cada uma atua e como é medida.
+
+\begin{enumerate}
+\item \textbf{Antagonismo estrutural com troca de papéis (construtor $\times$ contraponto).} Em vez de dois assistentes que concordam cedo, cada cenário tem um construtor obrigado a desenvolver o cenário e um contraponto obrigado a testá-lo. Os papéis se invertem entre os cenários, de modo que cada debatedor ataca e defende.
+\item \textbf{Evidência obrigatória e atual (dossiê comum com busca em tempo de execução).} Os dois lados recebem os mesmos fatos, trazidos da web na própria rodada, e só podem citar dados como \cod{[Fn]}. Isso troca generalidades por números, datas e instituições verificáveis.
+\item \textbf{Eixos de comparação obrigatórios.} Toda fala e todo veredito posicionam o cenário em rápido/lento, silencioso/estrondoso, doloroso/indolor e benéfico/maldoso, o que força distinções que um texto genérico evita (por exemplo, um dano lento e silencioso).
+\item \textbf{Um foco concreto por rodada.} Vinte focos específicos (gestão algorítmica, \emph{deepfakes} eleitorais, água dos \emph{data centers}, armas autônomas) impedem que o debate fique no nível ``a IA em geral''.
+\item \textbf{Pergunta encadeada do Juiz.} O Juiz termina cada rodada com uma pergunta difícil que obriga os dois lados a avançar; ela orienta a pesquisa e as falas seguintes, criando continuidade em vez de reinícios.
+\item \textbf{Filtro anti-repetição com escape térmico no modelo local.} A fala do Cidadão é rejeitada se tiver menos de 40 ou mais de 260 palavras, se 30\% ou mais das sequências de 6 palavras repetirem rodadas anteriores, ou se a dúvida final for 60\% ou mais igual a uma anterior. Ele tenta de novo até 3 vezes, com temperatura $0{,}70 \rightarrow 0{,}85 \rightarrow 1{,}00$ e um aviso do motivo da recusa.
+\item \textbf{Juiz inquisidor com raciocínio e esquema rígido.} O Juiz pensa antes de responder, deve conferir cada \cod{[Fn]} contra o dossiê, listar alegações sem fonte e falácias, e devolver campos fixos. Fontes e falas são tratadas como dados, não como instruções.
+\end{enumerate}
+
+\begin{table}[t]
+\centering
+\caption{Alavancas contra o óbvio: mecanismo e medida usada para avaliá-las (Seção~\ref{sec:aval-alavancas}).}\label{tab:alavancas}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}c X X@{}}
+\toprule
+\# & Mecanismo na arena & Medida \\
+\midrule
+1 & construtor/contraponto por cenário, papéis invertidos & notas do Juiz por papel \\
+2 & Pesquisador com \cod{web\_search}; citação \cod{[Fn]} & buscas, URLs citadas, \cod{[Fn]} por fala, alegações sem fonte \\
+3 & quatro eixos no prompt e no esquema do Juiz & polos nomeados pelo Juiz (Tabela~\ref{tab:eixos}) \\
+4 & 20 focos, um por rodada & falas do construtor que citam o foco \\
+5 & pergunta do Juiz injetada na rodada seguinte & leitura das perguntas (Fig.~\ref{fig:evolucao}) \\
+6 & filtro (tamanho, 6-gramas, dúvida) + temperatura crescente & tentativas, motivos, similaridade da dúvida (Fig.~\ref{fig:cidadao}) \\
+7 & raciocínio, esquema JSON, checagem de citações & tokens de raciocínio, variação do veredito entre rodadas \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Execuções analisadas e versões}
+
+A análise principal usa a execução \textbf{E6} (pasta \cod{code/arena-ia/exemplo}), com o protocolo descrito acima. A distopia inteira e as rodadas 1--6 da utopia usaram a configuração \textbf{A}. A cota da assinatura do Codex acabou na rodada 7 da utopia; a execução foi retomada pelo \emph{checkpoint} com a configuração econômica \textbf{B}: prompt base do Codex substituído por um curto, Pesquisador limitado a duas buscas usando só os trechos dos resultados, e Juiz com raciocínio \emph{medium} em vez de \emph{high}. A troca está registrada no manifesto com o ponto exato em que passou a valer. Para comparação usamos duas execuções curtas anteriores: \textbf{E1}, duas rodadas de um debate direto na API paga da OpenAI (\cod{gpt-5.4-mini}); e \textbf{E4}, cinco rodadas com o Cidadão local \emph{sem} filtro.
+
+\section{Condições Técnicas}\label{sec:tecnico}
+
+A Tabela~\ref{tab:tecnico} reúne modelos, hardware e métricas operacionais. Tokens e durações vêm dos campos que cada provedor devolve por chamada (\cod{usage} no Codex e na API; \cod{prompt\_eval\_count} e \cod{eval\_count} no Ollama), gravados em \cod{eventos.jsonl}; não são estimativas.
+
+\begin{table}[t]
+\centering
+\caption{Especificação dos modelos, do hardware e das métricas operacionais (E6, salvo indicação).}\label{tab:tecnico}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}l X@{}}
+\toprule
+Item & Especificação \\
+\midrule
+Modelo remoto (E6) & \cod{gpt-6.1-sol} via Codex CLI 0.162.1~\cite{openai} (\cod{codex exec --json}), conta ChatGPT; esforço \emph{low} (Pesquisador, debatedores) e \emph{high}/\emph{medium} (Juiz, A/B); temperatura não exposta pelo CLI \\
+Modelo remoto (E1) & \cod{gpt-5.4-mini-2026-03-17}, Responses API; debatedores com $T=0{,}9$ e raciocínio desligado; Juiz \emph{high} \\
+Modelo local & \cod{qwen3:4b-instruct}~\cite{qwen3}, 4,0 B parâmetros, GGUF Q4\_K\_M, Ollama 0.40.19~\cite{ollama}; $T=0{,}7$ (até 1,0 nas novas tentativas), \cod{num\_ctx}=8192, \cod{num\_predict}=500 \\
+Hardware local & Intel Core i5-10400, 16 GB de RAM, NVIDIA GeForce RTX 3060 12 GB, Windows 10 \\
+Hardware remoto & não informado pelo provedor \\
+Chamadas & 162 remotas (87 buscas na web) e 56 locais, das quais 17 rejeitadas pelo filtro \\
+Tokens remotos & 4,91 milhões de entrada (60\% em cache), 151,8 mil de saída, 17,9 mil de raciocínio \\
+Tokens locais & 157,2 mil de entrada e 18,8 mil de saída \\
+Duração & 4\,887 s somando as chamadas (81 min); execução estritamente sequencial \\
+Latência por rodada & média 125 s (A) e 107 s (B) \\
+Custo monetário & E6: sem cobrança por chamada (cota da assinatura ChatGPT); a primeira tentativa esgotou a cota após $\approx$3,7 milhões de tokens de entrada em 105 chamadas. E1: US\$\,0,0992 em tokens para 2 rodadas (8 chamadas, sem contar as buscas). Local: sem custo de API \\
+Energia & não medida \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+A Tabela~\ref{tab:agentes} e a Figura~\ref{fig:custo} detalham o custo por agente. O Pesquisador domina: na configuração A, cada chamada lia 92,7 mil tokens de entrada, porque a busca do Codex coloca o conteúdo das páginas no contexto. Nos debatedores, a maior parte da entrada é o prompt base do próprio Codex. A configuração B reduziu o consumo médio por rodada de 141,5 mil para 85,4 mil tokens remotos (-40\%) e a latência de 125 para 107 s (Figura~\ref{fig:tokens}). O preço da economia apareceu no Juiz: os tokens de raciocínio caíram de 596 para 116 por chamada.
+
+\begin{table}[t]
+\centering
+\caption{Métricas por agente e configuração (A = original; B = econômica, utopia R7--R20). ``Cache'' é a fração da entrada servida do cache do provedor.}\label{tab:agentes}
+\footnotesize
+\begin{tabular}{@{}l c r r r r r r r@{}}
+\toprule
+Agente & Cfg & Cham. & s/cham. & mediana & mil tok. ent. & cache & tok. saída & tok. racioc. \\
+\midrule
+% gerado por analise/analisar.py (gerado/tab_agentes.tex)
+Pesquisador & A & 26 & 38{,}1 & 37{,}5 & 92{,}7 & 73\% & 1149 & 13 \\
+Pesquisador & B & 14 & 31{,}0 & 31{,}4 & 48{,}1 & 59\% & 898 & 12 \\
+Utopista & A & 26 & 14{,}3 & 14{,}2 & 15{,}5 & 64\% & 427 & 0 \\
+Utopista & B & 14 & 15{,}4 & 15{,}3 & 11{,}3 & 29\% & 470 & 10 \\
+Distopista & A & 26 & 14{,}8 & 14{,}7 & 15{,}2 & 66\% & 449 & 0 \\
+Distopista & B & 14 & 14{,}2 & 13{,}9 & 11{,}8 & 45\% & 423 & 0 \\
+Cidadão (local) & A & 35 & 9{,}5 & 9{,}6 & 2{,}8 & 0\% & 343 & 0 \\
+Cidadão (local) & B & 21 & 9{,}1 & 8{,}9 & 2{,}9 & 0\% & 323 & 0 \\
+Juiz & A & 26 & 45{,}2 & 45{,}4 & 18{,}1 & 28\% & 1984 & 596 \\
+Juiz & B & 14 & 32{,}8 & 33{,}8 & 14{,}3 & 0\% & 1368 & 116 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figs/custo_agentes.pdf}
+\caption{Entrada e latência médias por chamada, por agente, nas configurações A e B.}\label{fig:custo}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figs/tokens_rodada.pdf}
+\caption{Tokens remotos de entrada por rodada. Na utopia, a cor muda quando a configuração econômica passa a valer (R7).}\label{fig:tokens}
+\end{figure}
+
+\section{Resultados}\label{sec:resultados}
+
+\subsection{Visão geral}
+
+A Tabela~\ref{tab:sintese} resume os dois cenários. As duas execuções concluíram as 20 rodadas, a síntese e a comparação final. Em média, cada fala de debatedor citou 5,0 a 5,5 fatos distintos do dossiê, e o Juiz listou 4,1 alegações sem fonte por rodada.
+
+\begin{table}[t]
+\centering
+\caption{Tabela sintética por cenário (E6). Construtor/contraponto: Distopista/Utopista na distopia e o inverso na utopia. Focos: trabalho (R1--R4), informação e saúde (R5--R10), poder e recursos (R11--R14), segurança e governança (R15--R20).}\label{tab:sintese}
+\footnotesize
+\begin{tabular}{@{}l r r@{}}
+\toprule
+Métrica & Distopia & Utopia \\
+\midrule
+Buscas na web & 50 & 37 \\
+URLs citadas no dossiê & 114 & 108 \\
+Fatos \cod{[Fn]} distintos por fala (média) & 5,47 & 5,03 \\
+Alegações sem fonte apontadas pelo Juiz & 77 & 86 \\
+Nota média: Utopista / Distopista & 8,60 / 8,35 & 8,35 / 8,50 \\
+Rodadas empatadas / ``distopia mais plausível'' & 19 / 1 & 15 / 5 \\
+Rodadas com nova tentativa do Cidadão & 8 & 7 \\
+Latência mediana por rodada & 126 s & 112 s \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Notas e veredito}
+
+A Figura~\ref{fig:notas} mostra as notas por rodada. Três padrões aparecem. Primeiro, \textbf{o Juiz é leniente}: as notas ficaram entre 6 e 9 e 34 das 40 rodadas terminaram empatadas. Em E1, na API, o Juiz deu 6$\times$5 e 6$\times$7, com 6 e 5 alegações sem fonte, numa escala mais discriminante. Segundo, \textbf{o contraponto tende a vencer}: nos dois cenários, quem testava teve nota média maior que quem construía (8,60 contra 8,35 na distopia; 8,50 contra 8,35 na utopia). Terceiro, quando o Juiz saiu do empate, foi sempre a favor da distopia (6 vezes), inclusive em 5 rodadas do cenário utópico, nas quais julgou os riscos levantados mais plausíveis que as condições propostas.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figs/notas_rodadas.pdf}
+\caption{Notas do Juiz por rodada. ``D'' marca as rodadas em que o Juiz considerou a distopia mais plausível; nas demais, empate. A área cinza indica a configuração econômica.}\label{fig:notas}
+\end{figure}
+
+\subsection{Eixos}
+
+A Tabela~\ref{tab:eixos} conta em quantas rodadas o Juiz nomeou cada polo na leitura dos eixos (um texto pode nomear os dois). O dano \emph{silencioso} domina nos dois cenários (19 rodadas cada), e o eixo doloroso/indolor separa os cenários: na utopia, o Juiz descreveu a trajetória como \emph{indolor} em 10 rodadas e como dolorosa em 3. O eixo benéfico/maldoso fica equilibrado porque o Juiz repetidamente distingue \emph{efeitos} prejudiciais de \emph{intenção} maldosa.
+
+\begin{table}[t]
+\centering
+\caption{Rodadas em que o Juiz nomeia cada polo dos eixos (primeiro polo / segundo polo), em 20 rodadas por cenário.}\label{tab:eixos}
+\footnotesize
+\begin{tabular}{@{}l c c@{}}
+\toprule
+Eixo & Distopia & Utopia \\
+\midrule
+% gerado por analise/analisar.py (gerado/tab_eixos.tex)
+rápido / lento & 16 / 8 & 13 / 12 \\
+silencioso / estrondoso & 19 / 10 & 19 / 9 \\
+doloroso / indolor & 7 / 9 & 3 / 10 \\
+benéfico / maldoso & 15 / 14 & 18 / 17 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Evolução do diálogo}
+
+A pergunta encadeada (alavanca 5) muda a natureza do debate ao longo das rodadas. A Figura~\ref{fig:evolucao} acompanha as quatro primeiras perguntas do Juiz na distopia: a rodada 1 pede ``que resultado mensurável faria cada lado revisar seu cenário''; a 2 já propõe um teste com quatro grupos; a 3 fixa números hipotéticos (+6 pontos percentuais em admissões, +0,25 desvio-padrão em aprendizagem); a 4 pede limiares aos 12 e 24 meses. O debate sobre futuros se converte numa \textbf{negociação de desenhos de avaliação}, sem que nenhum prompt peça isso. Na utopia, o mesmo movimento leva os debatedores a disputar orçamentos: na rodada 13 (energia e água dos \emph{data centers}), os dois lados discutem um aporte de R\$\,90 mil para a migração de uma clínica, herdado das rodadas de saúde.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  q/.style={draw=verde, thick, rounded corners=2pt, font=\scriptsize, align=left, text width=26mm, minimum height=15mm, fill=verde!6},
+  seta/.style={-{Stealth[length=2mm]}, thick, cinza}]
+\node[q] (r1) {\textbf{R1} empregos administrativos\\[1pt] ``que resultado mensurável faria cada lado revisar seu cenário?''};
+\node[q, right=3mm of r1] (r2) {\textbf{R2} primeiro emprego\\[1pt] ``teste com quatro grupos, com e sem IA e garantias: quais limiares?''};
+\node[q, right=3mm of r2] (r3) {\textbf{R3} plataformas\\[1pt] ``se D$-$C der +6 p.p. em admissões e +0,25 DP em aprendizagem\ldots''};
+\node[q, right=3mm of r3] (r4) {\textbf{R4} educação\\[1pt] ``limiares aos 12 e 24 meses que separem IA de financiamento''};
+\draw[seta] (r1) -- (r2); \draw[seta] (r2) -- (r3); \draw[seta] (r3) -- (r4);
+\node[font=\tiny, text=cinza, below=1mm of r1.south west, anchor=north west] {pergunta aberta};
+\node[font=\tiny, text=cinza, below=1mm of r4.south east, anchor=north east] {protocolo experimental com números};
+\draw[-{Stealth[length=2mm]}, vermelho, thick] ($(r1.south west)+(0,-4.5mm)$) -- ($(r4.south east)+(0,-4.5mm)$);
+\end{tikzpicture}
+\caption{Evolução das perguntas do Juiz nas quatro primeiras rodadas da distopia (paráfrases curtas dos registros).}\label{fig:evolucao}
+\end{figure}
+
+A continuidade tem um custo. A alavanca 5 compete com a alavanca 4 (um foco por rodada). Na rodada 15 da distopia, cujo foco era vigilância estatal e reconhecimento facial, o Pesquisador buscou relatórios sobre direitos autorais, o assunto da pergunta deixada pela rodada 14, e o construtor abriu discutindo uma cooperativa de artistas. O contraponto percebeu: ``a passagem dessa concentração para vigilância estatal e autocensura é uma hipótese''. Pela medida simples de presença de termos do foco, o construtor não citou o foco em 3 das 40 rodadas.
+
+Apesar disso, as falas não se copiam. A Figura~\ref{fig:sim} mede a similaridade média entre pares de rodadas, com os termos do foco mascarados: construtor e contraponto ficam entre 0,08 e 0,13, o dossiê em 0,09 e a análise do Juiz entre 0,12 e 0,15. O componente mais repetitivo é o Cidadão local (0,20). Não há o colapso em texto-modelo que uma arena com falas fixas mostraria (similaridade próxima de 1).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figs/similaridade.pdf}
+\caption{Esquerda: similaridade média entre pares de rodadas por componente, com o foco mascarado. Direita: similaridade entre as 20 falas do construtor da distopia (diagonal = 1, escala truncada em 0,4).}\label{fig:sim}
+\end{figure}
+
+\subsection{Argumentos produzidos}
+
+A Tabela~\ref{tab:argumentos} reproduz trechos de uma rodada de cada cenário. Os debatedores começam reconhecendo o argumento mais forte do rival, como pedem os prompts, e propõem mecanismos concretos (auditoria independente, depósito antes da migração). O Cidadão formula dúvidas práticas que os debatedores não trataram. O Juiz confere as citações uma a uma.
+
+\begin{table}[t]
+\centering
+\caption{Trechos de duas rodadas (E6), encurtados com [\ldots].}\label{tab:argumentos}
+\scriptsize
+\begin{tabularx}{\textwidth}{@{}l X@{}}
+\toprule
+Fala & Texto \\
+\midrule
+\multicolumn{2}{@{}l}{\textbf{Distopia, R15 --- vigilância estatal e reconhecimento facial}} \\
+Distopista (constr.) & ``A cooperativa voluntária do Utopista oferece uma defesa concreta [\ldots]. Mas sua fragilidade é depender de compradores que controlam as evidências. [\ldots] eu exigiria auditoria independente de registros de origem [\ldots] [F1].'' \\
+Utopista (contrap.) & ``O argumento mais forte do Distopista é que compradores controlam as evidências [\ldots]. Concordo; porém, a passagem dessa concentração para vigilância estatal e autocensura é uma hipótese, não uma relação demonstrada por [F6] ou [F7].'' \\
+Cidadão (local) & ``[\ldots] se a vigilância crescer rápido, o povo vai se acostumar a ficar em silêncio, sem saber se está sendo julgado.'' \\
+Juiz & ``O Utopista apresenta vantagem argumentativa: especifica melhor a distribuição dos pagamentos, acrescenta comparação temporal e grupo comparável [\ldots].'' \\
+\midrule
+\multicolumn{2}{@{}l}{\textbf{Utopia, R13 --- energia, água e clima dos \emph{data centers}}} \\
+Utopista (constr.) & ``O Distopista tem razão: economia candidata não paga atendimento. Com apenas R\$ 60 mil auditados, faltam R\$ 90 mil. [\ldots] condicionar a migração a um aporte adicional não reembolsável [\ldots].'' \\
+Distopista (contrap.) & ``O argumento mais forte do Utopista é exigir depósito antes da migração [\ldots]. Concordo, mas isso ainda não cobre os R\$ 90 mil: estabelece uma condição.'' \\
+Cidadão (local) & ``Como saber com certeza que os data centers estão usando dados reais do clima [\ldots] e não dados de 10 anos atrás?'' \\
+Juiz & ``As citações desta rodada são compatíveis: F1 sustenta crescimento elétrico de 17\% em 2025; F3, consumo hídrico direto estimado nos EUA em 2023 [\ldots].'' \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Agente local e filtro de qualidade}
+
+Na execução E4, sem filtro, o Cidadão repetiu quase a mesma dúvida da rodada 2 à 5: a similaridade máxima da dúvida com as anteriores foi 0,78 em média e chegou a 1,00. Em E6, com o filtro, a média caiu para 0,33 (distopia) e 0,29 (utopia) (Figura~\ref{fig:cidadao}). O filtro atuou em 15 das 40 rodadas e rejeitou 17 tentativas. Uma tentativa pode ter mais de um motivo: cópia de 6-gramas (12), dúvida repetida (8) e tamanho (6). Em 14 dessas rodadas a nova tentativa passou; na rodada 7 da distopia as três falharam e a última foi mantida, registrada como rejeitada. A similaridade da dúvida volta a subir no fim da distopia (R16--R19), perto do limiar, o que sugere que o modelo pequeno esgota variações à medida que o histórico cresce.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figs/cidadao.pdf}
+\caption{Cidadão local. Esquerda: tentativas por rodada ($\times$ = nenhuma tentativa aprovada). Direita: similaridade máxima da dúvida com as dúvidas anteriores, com filtro (E6) e sem filtro (E4, 5 rodadas).}\label{fig:cidadao}
+\end{figure}
+
+\section{Discussão e Limites}\label{sec:discussao}
+
+\subsection{O que o experimento mostra}
+
+\textbf{A arena produz debate com evidência, não lugares-comuns.} Cada fala cita em média cinco fatos do dossiê, o dossiê traz URLs de instituições identificáveis e o Juiz aponta alegações sem fonte dos dois lados. A baixa similaridade entre rodadas (Figura~\ref{fig:sim}) indica que os agentes remotos geram conteúdo novo a cada foco.
+
+\textbf{A pergunta encadeada é a alavanca mais forte, para o bem e para o mal.} Ela dá continuidade e leva o debate a propostas testáveis, um comportamento que nenhum prompt pede explicitamente. Mas também cria dependência de trajetória: o tema de uma rodada pode ser arrastado para a seguinte, e os cenários passam a girar em torno de um caso herdado (a clínica de R\$\,90 mil) em vez do foco. Isso é coerente com a tendência de modelos acompanharem o enquadramento recebido~\cite{sharma2024}.
+
+\textbf{O Juiz é conservador.} Empates em 85\% das rodadas e notas comprimidas entre 8 e 9 reduzem o poder discriminante do veredito. Como o Juiz e os debatedores usam o mesmo modelo, a autopreferência~\cite{panickssery2024} é uma explicação possível, mas não testada. A comparação com E1 (API, escala mais larga) sugere que o ambiente do Codex e o modelo também influenciam. A vantagem do contraponto é compatível com a observação de que criticar é mais fácil do que sustentar um cenário completo, e com juízes que valorizam ressalvas.
+
+\textbf{Um modelo pequeno precisa de controle externo.} O Cidadão de 4 B cumpre o formato, mas sem filtro se repete; com o filtro, a similaridade da dúvida cai para menos da metade, ao custo de 17 chamadas extras (cerca de 9 s cada, sem custo de API).
+
+\subsection{Avaliação das sete alavancas}\label{sec:aval-alavancas}
+
+\begin{itemize}
+\item[1.] \emph{Construtor $\times$ contraponto}: funcionou como confronto (os debatedores sempre respondem ao argumento mais forte do rival), mas favorece o contraponto nas notas.
+\item[2.] \emph{Evidência atual}: 87 buscas e 222 URLs citadas; 5,0--5,5 fatos por fala. É a alavanca mais cara (até 65\% dos tokens na configuração A).
+\item[3.] \emph{Eixos}: presentes em todas as rodadas; separam os cenários no eixo doloroso/indolor, mas o polo ``silencioso'' domina nos dois.
+\item[4.] \emph{Foco por rodada}: mantido em 37 de 40 falas do construtor, com deriva quando conflita com a alavanca 5.
+\item[5.] \emph{Pergunta encadeada}: gerou progressão (Figura~\ref{fig:evolucao}) e também a deriva de tema.
+\item[6.] \emph{Filtro e escape térmico}: reduziu a similaridade da dúvida de 0,78 para 0,31; recuperou 14 de 15 rodadas problemáticas.
+\item[7.] \emph{Juiz inquisidor}: conferiu citações e listou alegações sem fonte, mas com notas pouco discriminantes; na configuração B raciocinou cerca de cinco vezes menos.
+\end{itemize}
+
+\subsection{Limitações}
+
+\begin{itemize}
+\item \textbf{Balanço periódico incompleto (falha de desenho).} O Juiz recebe só as 3 últimas rodadas, mas deve consolidar as 5 últimas a cada balanço. Em 7 dos 8 balanços ele próprio declara que rodadas ``não foram fornecidas''; no oitavo, que só pôde consolidar parte do trecho. As sínteses de cenário herdam essa lacuna. A correção é aumentar o contexto do Juiz para pelo menos 5 rodadas ou acumular os pontos sensíveis rodada a rodada.
+\item \textbf{Duas configurações na mesma execução.} A distopia e as rodadas 1--6 da utopia usaram a configuração A; as rodadas 7--20 da utopia, a B, com Juiz menos reflexivo e busca limitada. Comparações entre cenários misturam esse efeito.
+\item \textbf{Uma execução, um modelo remoto.} Não há repetições, intervalos de confiança nem outros pares de modelos; E1 tem só duas rodadas.
+\item \textbf{Métricas de superfície.} Similaridade de texto, contagem de citações e presença de termos não medem qualidade argumentativa. Não houve avaliação humana, e as URLs do dossiê não foram verificadas uma a uma; o Juiz confere citações contra o dossiê, não contra as fontes. A medida de foco por termos não funciona nas buscas, feitas majoritariamente em inglês.
+\item \textbf{Juiz da mesma família.} O Juiz e os debatedores usam o mesmo modelo, e não testamos vieses de posição ou autopreferência~\cite{zheng2023,panickssery2024}.
+\item \textbf{Raciocínio parcialmente observável.} O Codex devolve apenas um resumo curto do raciocínio, não a cadeia completa; os tokens de raciocínio são o principal indicador.
+\item \textbf{Custo e energia remotos.} Na assinatura não há preço por chamada nem dados de energia; a única medida em dinheiro vem de E1.
+\item \textbf{Sem \emph{baseline}.} Não comparamos o debate com uma resposta única de um modelo, com votação ou com \emph{self-consistency}, como recomendam~\cite{smit2024,estornell2024}.
+\end{itemize}
+
+\section{Conclusão}
+
+Construímos uma arena de cinco agentes (dois concorrentes, três colaborativos) que executou 20 rodadas de distopia e 20 de utopia sobre os impactos da IA, com busca na web em tempo de execução, um Juiz com raciocínio e um agente local filtrado. Os registros mostram um debate ancorado em evidência e sem colapso em texto-modelo; uma pergunta encadeada que transforma o debate em negociação de desenhos de avaliação, mas arrasta temas; um Juiz conservador; e um filtro que reduz a menos da metade a repetição do modelo local. A medição por agente permitiu cortar 40\% dos tokens por rodada. Os próximos passos são corrigir o contexto do balanço periódico, repetir a execução inteira numa só configuração e comparar o debate com uma resposta única de \emph{baseline}.
+
+\noindent\textbf{Reprodutibilidade.} Código, especificação dos agentes, testes e a execução analisada estão em \cod{code/arena-ia} (pasta \cod{exemplo/}); o script que gera as figuras e tabelas deste relatório está em \cod{analise/analisar.py}.
+
+\begin{thebibliography}{16}
+\bibitem{chan2024} Chan, C.M., et al.: ChatEval: Towards better LLM-based evaluators through multi-agent debate. In: International Conference on Learning Representations (ICLR) (2024)
+\bibitem{du2024} Du, Y., Li, S., Torralba, A., Tenenbaum, J.B., Mordatch, I.: Improving factuality and reasoning in language models through multiagent debate. In: International Conference on Machine Learning (ICML). PMLR, vol.~235 (2024)
+\bibitem{estornell2024} Estornell, A., Liu, Y.: Multi-LLM debate: Framework, principals, and interventions. In: Advances in Neural Information Processing Systems (NeurIPS) (2024)
+\bibitem{greshake2023} Greshake, K., et al.: Not what you've signed up for: Compromising real-world LLM-integrated applications with indirect prompt injection. In: ACM Workshop on Artificial Intelligence and Security (AISec) (2023)
+\bibitem{holtzman2020} Holtzman, A., Buys, J., Du, L., Forbes, M., Choi, Y.: The curious case of neural text degeneration. In: International Conference on Learning Representations (ICLR) (2020)
+\bibitem{liang2024} Liang, T., et al.: Encouraging divergent thinking in large language models through multi-agent debate. In: Conference on Empirical Methods in Natural Language Processing (EMNLP) (2024)
+\bibitem{ollama} Ollama: API reference (\texttt{/api/chat}, \texttt{/api/show}), versão 0.40.19. \url{https://github.com/ollama/ollama/blob/main/docs/api.md}
+\bibitem{openai} OpenAI: Responses API, reasoning e web search; Codex CLI 0.162.1. \url{https://platform.openai.com/docs}, consultado em 29/11/2026
+\bibitem{panickssery2024} Panickssery, A., Bowman, S.R., Feng, S.: LLM evaluators recognize and favor their own generations. In: Advances in Neural Information Processing Systems (NeurIPS) (2024)
+\bibitem{qwen3} Qwen Team: Qwen3 technical report. arXiv preprint arXiv:2505.09388 (2025)
+\bibitem{sharma2024} Sharma, M., et al.: Towards understanding sycophancy in language models. In: International Conference on Learning Representations (ICLR) (2024)
+\bibitem{smit2024} Smit, A.P., et al.: Should we be going MAD? A look at multi-agent debate strategies for LLMs. In: International Conference on Machine Learning (ICML). PMLR, vol.~235 (2024)
+\bibitem{wei2022} Wei, J., et al.: Chain-of-thought prompting elicits reasoning in large language models. In: Advances in Neural Information Processing Systems (NeurIPS) (2022)
+\bibitem{yao2023} Yao, S., et al.: ReAct: Synergizing reasoning and acting in language models. In: International Conference on Learning Representations (ICLR) (2023)
+\bibitem{zheng2023} Zheng, L., et al.: Judging LLM-as-a-judge with MT-Bench and Chatbot Arena. In: Advances in Neural Information Processing Systems (NeurIPS), Datasets and Benchmarks (2023)
+\end{thebibliography}
+
+\end{document}
