@@ -1,11 +1,14 @@
 # Plano — SlideDSL na feira (dezembro de 2026)
 
-Objetivo: preparar o aplicativo Android para uma demonstração ao vivo numa feira. Nada aqui muda o artigo: o código
+Objetivo: preparar o aplicativo Android e o editor do PC para uma demonstração ao vivo numa feira. Nada aqui muda o artigo: o código
 do artigo está congelado na tag `artigo-v2` (app 0.7.7) e os números do artigo não devem ser refeitos.
 
 Executor: Fable. Revisor: Claude. Fonte de verdade do app: `code/slidedsl/mobile/app`; núcleo: `packages/slidedsl-core`.
 
 ## Regras
+
+- **Tudo vale para o celular e para o PC** (app Android e editor web + API). Cada função só está pronta quando funciona nos
+  dois, com o mesmo comportamento. A única parte só do celular é a do llama.rn na etapa 3.
 
 - Trabalhar no branch `feat/feira`, criado a partir de `docs/flx`. Não mexer em `congelado/artigo-v2` nem na tag.
 - Ler `AGENTS.md` do slidedsl e os chamadores antes de editar (`App.tsx`, `src/screens/ResultScreen.tsx`, `src/pipeline/edit.ts`).
@@ -16,12 +19,13 @@ Executor: Fable. Revisor: Claude. Fonte de verdade do app: `code/slidedsl/mobile
 - Commits pequenos, um por etapa, **sem** linha `Co-Authored-By`. Não fazer push.
 - Ao fim de cada etapa, uma linha no `ROADMAP.md` (seção "Feira — dezembro de 2026").
 
-## Etapa 1 — Foto do próprio celular num slide
+## Etapa 1 — Foto do próprio aparelho num slide (celular **e** PC)
 
 Hoje o botão "Foto" só aparece em slides `imagem` e só busca no Openverse/NASA (precisa de internet).
 
+### Celular
 1. Dependência `expo-image-picker` (versão compatível com Expo 58). Registrar em `app.json` com o texto de permissão em português.
-   Pedir só a galeria e a câmera; nada de localização. Remover EXIF não é necessário porque a foto é reescrita (ver 3).
+   Pedir só a galeria e a câmera; nada de localização.
 2. Em `edit.ts`, nova função `setOwnPhoto(result, index, photo: {base64: string; mime; width; height})`:
    - se o slide já é `imagem`, troca `image_file`;
    - se não é, converte para `imagem` mantendo título e o primeiro texto/legenda que couber; usar `jsonToSlide` e
@@ -30,40 +34,82 @@ Hoje o botão "Foto" só aparece em slides `imagem` e só busca no Openverse/NAS
      conferir como `resolveImages` grava `metadata` para o crédito sair igual no slide e nas notas;
    - `image_query` = null; checar se o A002 aceita imagem com arquivo e sem busca (deve aceitar; se não, ajustar no núcleo
      **e** no Python `src/slidedsl/alto.py` para manter a paridade PC/celular, e rodar a paridade).
-3. Tamanho: reduzir a foto antes de embutir (lado maior ≤ 1600 px, JPEG qualidade ~0,8) com `expo-image-manipulator`
-   ou com as opções do próprio picker (`quality`, sem `allowsEditing` obrigatório). O .pptx não deve passar de ~5 MB por foto.
+3. Tamanho: reduzir a foto antes de embutir (lado maior ≤ 1600 px, JPEG qualidade ~0,8), com as opções do picker ou
+   `expo-image-manipulator`. O .pptx não deve crescer mais de ~5 MB por foto.
 4. Nova função `insertPhotoSlide(result, after, photo, title)`: cria um slide `imagem` depois do slide `after`
    (o roteiro `outline.slides` ganha um plano correspondente, `tipo: 'imagem'`).
-5. Tela (`ResultScreen.tsx`): em todo slide, botão "Foto" com três ações: "Da galeria", "Tirar foto", e, se for slide
-   `imagem`, as já existentes "Buscar na internet"/"Remover". No fim da lista de slides, botão "Novo slide com foto".
-6. Testes: foto em slide `topicos` vira `imagem` válido; foto em `imagem` mantém legenda; inserir aumenta o deck em 1 e o
-   roteiro em 1; desfazer volta ao deck anterior; foto grande é recusada ou reduzida.
+5. Tela (`ResultScreen.tsx`): em todo slide, botão "Foto" com "Da galeria", "Tirar foto" e, se for slide `imagem`, as já
+   existentes "Buscar na internet"/"Remover". No fim da lista, botão "Novo slide com foto".
 
-## Etapa 2 — Documento → gráfico
+### PC (editor web + API)
+O backend já tem quase tudo: `POST /api/images/local` (envio de imagem com autor/licença) e `foto_arquivo` em
+`AltoEditPayload` (`/api/criar/{id}/editar`), e `ContextPanel.tsx` já tem `uploadImage`.
+6. Em `editor/src/AltoSlideEdits.tsx`, ao lado de "Trocar foto"/"Remover foto", um botão "Enviar foto do computador"
+   (input `file` com `accept="image/*"`) que chama `/api/images/local` e depois `editar` com `acao: "ajustar"` e
+   `foto_arquivo`. Mostrar em **todos** os slides, não só nos de imagem.
+7. Conferir em `alto_jobs.edit_job`/`alto_edit.py` o que acontece com `foto_arquivo` num slide que não é `imagem`; fazer o
+   mesmo comportamento do celular (vira `imagem`, mantém título e legenda que couber). Acrescentar "Novo slide com foto"
+   (nova `acao: "inserir_foto"` com `slide` = posição depois da qual entra).
+8. Reduzir a imagem no servidor (Pillow, mesmo limite de 1600 px) se ainda não houver redução.
 
-Pedido do usuário: na edição, mandar um documento e pedir "faça um gráfico disso". O núcleo já tem o tipo `grafico`
-(`bars: {label, value}[]`, `unit`) e o A007 bloqueia número que não está nos fatos.
+### Testes
+Celular: foto em slide `topicos` vira `imagem` válido; foto em `imagem` mantém legenda; inserir aumenta deck e roteiro em 1;
+desfazer volta ao deck anterior; foto grande é reduzida. PC: pytest para `ajustar` + `foto_arquivo` em slide não-imagem e para
+`inserir_foto`; teste do editor (Playwright, se já houver padrão em `editor/tests`) para o botão de envio.
 
-1. Leitura determinística primeiro (sem IA), em `src/pipeline/chart.ts`:
-   - `tableFromDocument(doc: DocumentText)`: procura tabelas no texto (linhas `rótulo; número`, `rótulo: número`,
-     `rótulo | número`, tabelas Markdown, CSV). Aceitar também `.csv` em `documentKind` (tratar como texto).
-   - número no formato brasileiro (`1.300`, `6,5`, `20 mil`) com o mesmo critério de `numberTokens` em `generate.ts`.
-   - devolve candidatos `{titulo, unidade?, barras: {label, value}[]}` com 2–8 barras, mesma unidade.
-2. Se não achar tabela: usar a IA com a mesma gramática/JSON Schema do slide `grafico` (`writeSlide` com `plan.tipo = 'grafico'`),
-   passando como fatos só as frases do documento que têm número (`sentences.ts` + `numberTokens`). O A007 já impede número
-   inventado; se o modelo falhar, mensagem clara: "Não achei números comparáveis nesse documento".
-3. A instrução do usuário (ex.: "gráfico das vendas por mês") filtra qual tabela/frases usar: escolher a de maior
-   sobreposição de palavras com a instrução.
-4. `edit.ts`: `chartFromDocument(result, index | 'novo', doc, instruction, model?)` → substitui o slide `index` ou insere
-   um slide novo depois do atual. Os fatos usados entram em `result.facts` (ids novos, `F_doc_<n>`), para o A007 e para a citação.
-5. Tela: em cada slide, botão "Gráfico de documento" → `pickDocument()` (já existe em `storage/documents.ts`) + campo de
-   instrução opcional + "Substituir este slide" / "Inserir depois". Também receber documento compartilhado de outro app
-   enquanto está na tela de resultado (hoje `onIncomingDocument` sempre leva para a tela de pedido; na tela de resultado,
-   perguntar "Usar para gerar um gráfico?").
-6. Testes com fixtures: CSV simples, `.md` com tabela, `.txt` com frases ("Em 2022 foram 1.300 casos; em 2023, 1.800"),
-   documento sem números (erro amigável), número no formato `6,5` e `20 mil`.
+## Etapa 2 — Usar um documento na edição (celular e PC)
 
-## Etapa 3 — Velocidade no celular
+Pedido do usuário: na edição, mandar um documento e pedir o que quiser com ele ("resuma em tópicos", "compare os dois
+planos", "faça um gráfico das vendas"). **Não é sempre gráfico**: o tipo do slide sai da instrução.
+
+1. Tipo do slide pela instrução, com a regra que já existe no PC (`allowed_kinds` e `KIND_WORDS` em `src/slidedsl/alto_edit.py`):
+   o tipo atual fica, salvo pedido explícito ("em gráfico", "compare", "linha do tempo", "passo a passo"...). Portar essa
+   função para o celular (`src/pipeline/edit.ts`) com os mesmos casos de teste nos dois lados. Na tela, um seletor opcional
+   "Tipo: automático | tópicos | números | gráfico | comparação | etapas | linha do tempo" sobrepõe a regra.
+2. Leitura: reaproveitar `readDocument`/`readingPlan` (celular) e `documents.py` (PC). Os fatos do documento são extraídos com
+   o mesmo caminho da geração (frases literais nos modelos pequenos) e entram em `result.facts` com ids novos (`F_doc_<n>`),
+   para o A007 (número inventado) e a citação valerem.
+3. O slide é escrito com `writeSlide` (celular) / `refazer_slide` (PC), com o pedido do usuário e só esses fatos.
+4. **Atalho sem IA só para gráfico**: quando o tipo for `grafico` e o documento tiver tabela (CSV, tabela Markdown, linhas
+   `rótulo; número`/`rótulo: número`), montar as barras direto da tabela (2–8 barras, mesma unidade; número no formato
+   brasileiro com o critério de `numberTokens`). Aceitar `.csv` em `documentKind`/`documents.py` (tratar como texto).
+   Escolher a tabela com mais palavras em comum com a instrução. Sem tabela, segue pelo caminho da IA normal.
+5. Ação: "Substituir este slide" ou "Inserir depois". Celular: `editWithDocument(result, index | 'novo', doc, instruction, kind?, model)`
+   e botão "Usar documento" em cada slide (`pickDocument()`); documento compartilhado de outro app enquanto está na tela de
+   resultado pergunta "Usar neste slide?" em vez de voltar para a tela de pedido. PC: nova `acao: "documento"` em
+   `AltoEditPayload` (com o id devolvido por `POST /api/documents`) e botão no `AltoSlideEdits.tsx`.
+6. Testes com fixtures: `.md` pedindo tópicos (sai `topicos`, não gráfico); CSV pedindo gráfico (sem chamada à IA);
+   `.txt` com frases numéricas pedindo gráfico; pedido de comparação; documento sem números pedindo gráfico (erro amigável:
+   "Não achei números comparáveis nesse documento").
+
+## Etapa 2b — Editar os slides por voz (celular e PC)
+
+O celular já tem `src/VoiceInput.tsx` (expo-speech-recognition, usado só no pedido inicial).
+
+1. **Ditado nos campos**: microfone no campo "Refazer com IA", no campo de instrução do documento e no editor de texto do slide.
+2. **Comando de voz por slide**: cada slide tem o seu botão de microfone ("Falar uma edição"), no celular (`ResultScreen.tsx`)
+   e no PC (`AltoSlideEdits.tsx`). O comando vale **só para aquele slide**, sem precisar dizer o número. O texto reconhecido
+   passa por um interpretador determinístico, sem IA (`voiceCommands.ts`, o mesmo arquivo TypeScript usado pelo app e pelo
+   editor web: colocar em `packages/slidedsl-core` ou copiar com teste de igualdade):
+   - "apaga/exclui este slide" → excluir;
+   - "sobe"/"desce"/"move para a posição 2"/"coloca no começo/no fim" → mover;
+   - "o título é ..." / "muda o título para ..." / "troca o subtítulo para ..." → editar o texto do campo;
+   - "põe uma foto" → abre a galeria (celular) / o seletor de arquivo (PC) para este slide; "busca uma foto de ..." → busca na internet;
+   - "usa um documento" → abre o seletor de documento para este slide;
+   - "transforma em gráfico/tópicos/comparação..." ou qualquer outra frase ("deixa mais curto", "põe um exemplo do dia a dia")
+     → Refazer com IA deste slide com essa instrução (o tipo sai da regra da etapa 2).
+   Números por extenso ("posição três") também. Sempre mostrar o que foi entendido ("Excluir este slide?") e pedir
+   confirmação com um toque antes de aplicar. Testes com uma lista de frases → ação esperada, iguais nas duas plataformas.
+   Ações que não são de um slide (estilo, desfazer) continuam nos botões de cima; não precisam de voz.
+3. **PC**: Web Speech API do navegador (`SpeechRecognition`/`webkitSpeechRecognition`, `lang = 'pt-BR'`) no editor web,
+   com os mesmos usos de 1 e 2. Se o navegador não tiver, esconder o botão. Avisar na tela que o Chrome/Edge envia o áudio
+   para o serviço de reconhecimento do navegador (precisa de internet). Não adicionar Whisper agora.
+
+## Etapa 3 — Velocidade (celular e PC)
+
+PC: conferir que o modelo local continua carregado entre a geração e as edições (Ollama `keep_alive` longo, ou o
+`llama-server` já aberto) e que o "Refazer com IA", o documento e a voz do editor não recarregam nada. Medir o tempo de uma
+edição no PC antes/depois.
 
 Medir antes de mudar. Referência: `docs/RESULTADOS_T4.md` (velocidades do moto g(8) power lite) e `bench/app_bench.mjs`.
 
@@ -91,8 +137,8 @@ Medir antes de mudar. Referência: `docs/RESULTADOS_T4.md` (velocidades do moto 
 
 1. Versão do app 0.8.0 (`app.json`: `version`, `versionCode` + 1). Build do APK release.
 2. No emulador (ou aparelho), roteiro de demonstração gravado em `docs/RESULTADOS_FEIRA.md`:
-   gerar 5 slides a partir de um pedido curto → trocar estilo → foto da galeria num slide → gráfico de um CSV → refazer um
-   slide com IA → compartilhar o .pptx. Anotar o tempo de cada passo.
+   gerar 5 slides a partir de um pedido curto → trocar estilo → foto da galeria num slide → documento em tópicos num slide →
+   gráfico de um CSV → "no slide 3, deixa mais curto" por voz → compartilhar o .pptx. Repetir foto, documento e voz no editor do PC. Anotar o tempo de cada passo.
 3. Deixar 2 apresentações prontas salvas no aparelho como plano B (se a geração demorar demais ao vivo).
 4. `npm test`, núcleo e paridade PC/celular passando; contratos mobile em sincronia.
 
