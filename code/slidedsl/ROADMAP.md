@@ -3,6 +3,7 @@
 ## Feira — dezembro de 2026
 Plano: [docs/PLANO_FEIRA.md](docs/PLANO_FEIRA.md). Medições e roteiro: [docs/RESULTADOS_FEIRA.md](docs/RESULTADOS_FEIRA.md). Branch `feat/feira`; o artigo (tag `artigo-v2`) não muda.
 - [x] Etapa 1 — foto do próprio aparelho num slide, no celular e no PC. Celular: `setOwnPhoto`/`insertPhotoSlide` em `edit.ts`, galeria e câmera (`expo-image-picker` 58.0.10, redução para 1600 px com `expo-image-manipulator`), botão "Foto" em todo slide e "Novo slide com foto". PC: `foto_arquivo` em qualquer slide (`foto_em_slide`), ação `inserir_foto`, redução no servidor (`reduce_photo`) e envio pelo editor. Slide que não é de imagem vira `imagem` com título e itens que cabem; crédito "Foto do usuário · Própria". 114 testes do app e 7 pytest novos passaram; **não testado em aparelho nem no navegador** nesta etapa.
+- [x] Etapa 3.1/3.2 — modelo carregado entre a geração e as edições no celular (`modelKeeper.ts`: libera ao trocar de modelo, após 5 min sem uso ou 1 min em segundo plano; pré-carga na tela de pedido). PC: `keep_alive` de 30 min no Ollama (carga fria medida: 2,8 s no `qwen3:4b-instruct`, 0 s com o modelo carregado); o `llama-server` já ficava aberto. Tempo de carga no celular **não medido**. 120 testes do app.
 
 ## Comparação com o AutoPresent (SlidesBench) — 29/11/2026
 - [x] AutoPresent (CVPR 2025) rodando localmente: Llama-3.1-8B + LoRA dos autores, 4 bits na RTX 3060; 195 slides × 2 modos. Fontes em [refs/COMPARACAO_AUTOPRESENT_FONTES.md](refs/COMPARACAO_AUTOPRESENT_FONTES.md).

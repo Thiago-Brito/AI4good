@@ -48,6 +48,15 @@ async function markVerified(model: ModelSpec): Promise<void> {
   await FS.writeAsStringAsync(modelUri(model) + '.verified.json',
     JSON.stringify({sha256: model.sha256, size: info.size, mtime: info.modificationTime}));
 }
+/** Baixado e já conferido (sem recalcular o SHA-256): condição para pré-carregar o modelo na tela de pedido. */
+export async function isVerified(model: ModelSpec): Promise<boolean> {
+  try {
+    const path = modelUri(model), info = await FS.getInfoAsync(path);
+    if (!info.exists || info.size !== model.bytes) return false;
+    const mark = JSON.parse(await FS.readAsStringAsync(path + '.verified.json'));
+    return mark.sha256 === model.sha256 && mark.size === info.size && mark.mtime === info.modificationTime;
+  } catch { return false; }
+}
 export async function ensureVerified(model: ModelSpec, onSlowCheck?: () => void): Promise<void> {
   const path = modelUri(model);
   const info = await FS.getInfoAsync(path);

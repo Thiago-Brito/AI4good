@@ -117,6 +117,9 @@ class OllamaTextModel:
                 {"role": "user", "content": user_prompt},
             ],
             "options": options,
+            # O padrão do Ollama descarrega o modelo após 5 min; uma edição feita depois disso pagava a carga de novo
+            # (plano da feira, etapa 3). Com 30 min o modelo fica carregado entre a geração e as edições.
+            "keep_alive": os.environ.get("SLIDEDSL_OLLAMA_KEEP_ALIVE", "30m"),
         }
         if response_schema is not None:
             payload["format"] = response_schema

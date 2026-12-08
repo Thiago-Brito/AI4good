@@ -33,6 +33,7 @@ def test_ollama_adapter_contract_and_probe():
         data = json.loads(requests[-1].content)
         assert data["think"] is False and data["stream"] is False and data["options"]["seed"] == 42
         assert data["options"]["num_ctx"] == 16384
+        assert data["keep_alive"] == "30m"  # o modelo fica carregado entre a geração e as edições
         assert data["options"]["num_predict"] == 8192
         assert m.metadata["num_ctx"] == 16384 and m.metadata["num_predict"] == 8192
         assert m.metadata["model_digest"] == "test-digest"

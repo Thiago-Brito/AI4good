@@ -1,14 +1,15 @@
 import {StatusBar} from 'expo-status-bar';
 import {useEffect, useRef, useState} from 'react';
-import {ActivityIndicator, ScrollView, Text, View} from 'react-native';
+import {ActivityIndicator, AppState, ScrollView, Text, View} from 'react-native';
 import * as Device from 'expo-device';
 import {ExpoSpeechRecognitionModule} from 'expo-speech-recognition';
 import RequestScreen from './src/screens/RequestScreen';
 import ModelScreen from './src/screens/ModelScreen';
 import ResultScreen from './src/screens/ResultScreen';
 import {Button, styles} from './src/ui';
-import {suggestedModel, modelAllowed} from './src/models';
-import {ensureVerified, isDownloaded, modelUri} from './src/storage/models';
+import {models, suggestedModel, modelAllowed} from './src/models';
+import {ensureVerified, isDownloaded, isVerified, modelUri} from './src/storage/models';
+import {ModelKeeper} from './src/pipeline/modelKeeper';
 import {exportTestData, PPTX_MIME, savePptx, shareFile, storePptx} from './src/storage/exports';
 import {loadModel, type LocalModel} from './src/llm/llamaRn';
 import {generate, GenerationError, type GenerationResult, type Progress} from './src/pipeline/generate';
@@ -51,6 +52,37 @@ export default function App() {
   const [data, setData] = useState<ReturnType<typeof testData> | null>(null);
   const [calls, setCalls] = useState(0);
   const active = useRef<AbortController | null>(null);
+  // Modelo carregado entre a geração e as edições (etapa 3.1 da feira): liberado ao trocar de modelo, após 5 min sem
+  // uso ou com o app mais de 1 min em segundo plano (galeria, câmera e compartilhar deixam o app em segundo plano por
+  // alguns segundos; liberar na hora faria cada foto custar uma carga nova).
+  const keeper = useRef(new ModelKeeper<LocalModel>((key, onProgress) => {
+    const [id, device] = key.split('|'), spec = models.find(m => m.id === id);
+    if (!spec) throw Error('Modelo desconhecido.');
+    return loadModel(modelUri(spec), device === 'gpu', onProgress);
+  })).current;
+  const modelKey = `${selected.id}|${gpu ? 'gpu' : 'cpu'}`;
+  const loadStats = useRef({ms: 0, reused: false});
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | null = null, left = 0;
+    const subscription = AppState.addEventListener('change', state => {
+      if (timer) { clearTimeout(timer); timer = null; }
+      if (state === 'background') { left = Date.now(); timer = setTimeout(() => void keeper.releaseSoon().catch(() => {}), 60_000); }
+      else if (state === 'active' && left && Date.now() - left > 60_000) void keeper.releaseSoon().catch(() => {});
+      if (state === 'active') left = 0;
+    });
+    return () => { if (timer) clearTimeout(timer); subscription.remove(); void keeper.release().catch(() => {}); };
+  }, [keeper]);
+  // Trocar de modelo (ou de GPU) libera o anterior; na tela de pedido, o modelo já baixado e conferido é carregado
+  // enquanto o usuário escreve (etapa 3.2).
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      if (keeper.loadedKey && keeper.loadedKey !== modelKey) await keeper.releaseSoon().catch(() => {});
+      if (cancelled || screen !== 'request' || busy || !modelAllowed(selected, Device.totalMemory)) return;
+      if (await isVerified(selected) && !cancelled) keeper.preload(modelKey);
+    })();
+    return () => { cancelled = true; };
+  }, [keeper, modelKey, screen, busy, selected]);
   const queuedDocument = useRef<DocumentFile | null>(null);
   const [documentInfo, setDocumentInfo] = useState<DocumentUsage | null>(null);
   function acceptDocument(document: DocumentFile) {
@@ -88,7 +120,7 @@ export default function App() {
     setBusy(true); setMessage(''); setResult(null); setHistory([]); setFile(''); setData(null); setCalls(0); setDocumentInfo(null); setScreen('progress');
     setProgress({stage: 'Preparando modelo', total: slides});
     const started = Date.now();
-    let llm: LocalModel | null = null, records: CallRecord[] = [], status = 'failed', diagnostics: unknown = [], error = '';
+    let records: CallRecord[] = [], status = 'failed', diagnostics: unknown = [], error = '';
     let snapshot: unknown = null;
     let documentData: unknown = source.mode === 'document' ? {name: source.document.name, type: documentKind(source.document.name, source.document.mime), bytes: source.document.bytes, mime: source.document.mime} : undefined;
     try {
@@ -107,8 +139,10 @@ export default function App() {
       if (abort.signal.aborted) throw Error('Operação cancelada.');
       setProgress({stage: 'Carregando modelo', total: slides});
       const grammar = grammarSlides || !!selected.grammarOnly;  // o LoRA só conhece o modo gramática
-      llm = await loadModel(modelUri(selected), gpu, n => setProgress({stage: `Carregando modelo · ${Math.round(n)}%`, total: slides}));
-      const generated = await generate({request, slides, source, model: llm, signal: abort.signal,
+      const loadStart = Date.now(), loadsBefore = keeper.loads;
+      const generated = await keeper.use(modelKey, llm => {
+        loadStats.current = {ms: Date.now() - loadStart, reused: keeper.loads === loadsBefore};
+        return generate({request, slides, source, model: llm, signal: abort.signal,
         slideMode: grammar ? 'gramatica_limites' : 'json',
         // Bancada de 24/11 (RESULTADOS_T6.md): frases numeradas reduzem a leitura do documento em 56%.
         extractMode: grammar ? 'frases' : 'json',
@@ -123,6 +157,7 @@ export default function App() {
           if (!response.ok) throw Error(`Wikipedia: HTTP ${response.status}.`);
           return response.json();
         }});
+      }, n => setProgress({stage: `Carregando modelo · ${Math.round(n)}%`, total: slides}));
       if (abort.signal.aborted) throw Error('Operação cancelada.');
       const uri = await storePptx(generated.pptx);
       setResult(generated); setFile(uri); diagnostics = generated.diagnostics; status = 'success'; setScreen('result');
@@ -132,10 +167,9 @@ export default function App() {
       if (e instanceof GenerationError) diagnostics = e.diagnostics;
       setMessage(error); setScreen('request');
     } finally {
-      if (llm) {try {await llm.release();} catch (e) {setMessage(`Falha ao liberar modelo: ${String(e)}`);}}
       const end = await deviceSnapshot();
       setData(testData({calls: records, device_start: snapshot, device_end: end,
-        model: {...selected, quantization: 'Q4_K_M', n_ctx: 4096, gpu}, status,
+        model: {...selected, quantization: 'Q4_K_M', n_ctx: 4096, gpu, load_ms: loadStats.current.ms, already_loaded: loadStats.current.reused}, status,
         wall_ms: Date.now() - started, slides, diagnostics, error: error || undefined, source_mode: source.mode, document: documentData,
         slide_mode: grammarSlides || selected.grammarOnly ? 'gramatica_limites' : 'json', extract_mode: grammarSlides || selected.grammarOnly ? 'frases' : 'json'}));
       active.current = null; setBusy(false);
@@ -155,16 +189,13 @@ export default function App() {
     } catch (e) {setMessage(e instanceof Error ? e.message : String(e));}
     finally {setBusy(false);}
   }
-  /** Refazer com IA: carrega o modelo selecionado só para esse slide e o libera em seguida. */
+  /** Refazer com IA: usa o modelo que ficou carregado da geração (ou o carrega, se já foi liberado). */
   async function redo(index: number, instruction: string) {
     await applyEdit(async current => {
       if (!await isDownloaded(selected)) throw Error('Baixe o modelo na tela Modelo antes de refazer.');
       await ensureVerified(selected, () => setMessage('Conferindo SHA-256 do modelo'));
-      setMessage(`Carregando modelo para refazer o slide ${index + 1}`);
-      const llm = await loadModel(modelUri(selected), gpu, () => {});
-      try {
-        return await redoSlide(current, index, instruction, llm, {onProgress: stage => setMessage(stage)});
-      } finally {await llm.release();}
+      if (keeper.loadedKey !== modelKey) setMessage(`Carregando modelo para refazer o slide ${index + 1}`);
+      return keeper.use(modelKey, llm => redoSlide(current, index, instruction, llm, {onProgress: stage => setMessage(stage)}));
     }, `Slide ${index + 1} refeito.`);
   }
   const editor = {busy, canUndo: history.length > 0,

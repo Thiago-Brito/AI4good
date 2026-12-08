@@ -60,7 +60,7 @@ function SlideCard({result, slide, index, editor}: {result: GenerationResult; sl
     {mode === 'ai' ? <>
       <TextInput accessibilityLabel={`Instrução para refazer o slide ${slide.number}`} style={[styles.input, {minHeight: 80}]} multiline maxLength={300}
         placeholder="Ex.: use um exemplo do dia a dia; deixe mais curto" value={instruction} onChangeText={setInstruction}/>
-      <Text style={styles.text}>Carrega o modelo e reescreve só este slide (1 chamada + 1 reparo), com as mesmas regras da geração.</Text>
+      <Text style={styles.text}>Reescreve só este slide (1 chamada + 1 reparo), com as mesmas regras da geração. O modelo fica carregado por 5 minutos depois do último uso.</Text>
       <Button disabled={editor.busy} onPress={() => {editor.redo(index, instruction); setMode('view');}}>Refazer este slide</Button>
     </> : null}
   </View>;
