@@ -229,7 +229,7 @@ export async function redoSlide(result: GenerationResult, index: number, instruc
     mode: ids.length ? 'with_facts' : 'without_facts', slideMode: result.slideMode, recorder, repairTruncated: false,
     summary: result.outline.slides.map((s, i) => `${i + 1}. ${s.tipo}: ${s.mensagem}`).join('\n'),
     progress: stage => options.onProgress?.(stage), before: slides.slice(0, index), after: slides.slice(index + 1),
-    n: slides.length, signal: options.signal, literalDetails: result.literalDetails};
+    n: slides.length, signal: options.signal, literalDetails: result.literalDetails, fast: result.fast};
   const text = visibleText(current);
   const ask = instruction.trim()
     ? `Pedido do usuário para este slide: ${instruction.trim()}. Reescreva o slide atendendo ao pedido.`
@@ -389,7 +389,7 @@ export async function editWithDocument(result: GenerationResult, index: number, 
   const ctx: SlideContext = {request: result.request, deck: result.deck, facts, ids, mode: 'with_facts', slideMode: result.slideMode,
     recorder, repairTruncated: false, summary: outline.map((s, i) => `${i + 1}. ${s.tipo}: ${s.mensagem}`).join('\n'),
     progress: stage => options.onProgress?.(stage), before, after, n: before.length + after.length + 1, signal: options.signal,
-    literalDetails: result.literalDetails};
+    literalDetails: result.literalDetails, fast: result.fast};
   const extra = `\nEste slide usa o documento "${doc.name}". Use somente os fatos deste slide.${ask ? `\nPedido do usuário para este slide: ${ask}` : ''}`;
   const {accepted, diagnostics} = await writeSlide(ctx, plan, at, extra);
   if (!accepted) {

@@ -22,6 +22,8 @@ export interface GenerationResult {
   images: DeckImages;
   /** Detalhes literais (modelo pequeno), para refazer um slide do mesmo jeito. */
   literalDetails?: boolean;
+  /** Modo rápido (modo feira): reparo só com erro e notas curtas; as edições herdam. */
+  fast?: boolean;
 }
 export class GenerationError extends Error {
   constructor(message: string, readonly diagnostics: Diagnostic[]) { super(message); }
@@ -373,6 +375,10 @@ export interface GenerateOptions {
   /** Modelo pequeno (0.6B, 1.7B): o detalhe de cada item, marco e valor passa a ser a frase do fato que mais combina
    * com ele; o modelo fica só com o rótulo. Bancada de 26/11: o 0.6B invertia números ao reescrever os detalhes. */
   literalDetails?: boolean;
+  /** Modo rápido (modo feira): reparo só quando há ERRO (aviso não repara) e notas do apresentador até FAST_NOTES
+   * caracteres. Medido no PC em 08/12/2026: o 0.6B devolvia no reparo o mesmo texto (temperatura 0,2, semente fixa),
+   * e as notas eram cerca de 40% dos tokens escritos. */
+  fast?: boolean;
 }
 /** O que writeSlide precisa da geração em curso (ou de uma apresentação pronta, ao refazer um slide). */
 export interface SlideContext {
@@ -382,7 +388,9 @@ export interface SlideContext {
   before: AltoSlide[]; after: AltoSlide[]; n: number; signal?: AbortSignal;
   /** Modelo pequeno: o detalhe de cada item vem da frase do fato citado (ver literalDetails). */
   literalDetails?: boolean;
+  fast?: boolean;
 }
+export const FAST_NOTES = 160;
 /** Chamada do teste de velocidade: um slide de tópicos como a geração escreve (mesmo sistema, mesmo formato e a
  * mesma gramática com os limites do compilador). No emulador, em 08/12/2026, escrever sob essa gramática foi cerca de
  * 10 vezes mais lento que escrever texto livre (1,3 contra 14 tokens/s): medir sem ela não diz o tempo real. */
@@ -405,6 +413,8 @@ export async function writeSlide(ctx: SlideContext, plan: PlanSlide, i: number, 
   const schema: JsonSchema = schemaWithFacts((prompts.slide_schemas as Record<string, any>)[kind][mode], ids);
   const base = `Pedido original: ${request}\nApresentação: ${deck.title}\nRoteiro:\n${summary}\nEscreva o slide ${i + 1} (tipo ${kind}).\nMensagem: ${plan.mensagem}\nObjetivo: ${plan.objetivo}\nRegras do tipo: ${(prompts.kind_rules as Record<string, string>)[kind]}\nFatos para este slide:\n${factsBlock(plan.fatos?.length ? plan.fatos : ids)}\nTítulos já escritos (não repetir): ${[...ctx.before, ...ctx.after].map(s => s.title).join('; ')}${(() => { const w = writtenItems([...ctx.before, ...ctx.after]); return w ? `\nItens já escritos em outros slides (não repita estas ideias; use os fatos deste slide): ${w}` : ''; })()}${extra}`;
   const limited = slideMode === 'gramatica_limites' ? withCompilerLimits(schema) : null;
+  const notes = (limited?.properties as Record<string, JsonSchema> | undefined)?.notas;
+  if (ctx.fast && notes) notes.maxLength = Math.min(Number(notes.maxLength ?? FAST_NOTES), FAST_NOTES);
   const grammar = slideMode === 'json' ? '' : slideGrammar(kind, limited ?? schema);
   const slideBase = grammar ? `${base}\n${altoFormatHint(kind, schema)}` : base;
   let accepted: AltoSlide | null = null, previous = '', diagnostics: Diagnostic[] = [], lastData: unknown = null;
@@ -469,7 +479,7 @@ export async function writeSlide(ctx: SlideContext, plan: PlanSlide, i: number, 
       accepted = null;
       diagnostics = [{code: 'P002', severity: 'ERRO', slide: i + 1, message: e instanceof Error ? e.message : String(e)}];
     }
-    const actionable = diagnostics.filter(d => d.severity === 'ERRO' || (d.severity === 'AVISO' && d.code !== 'A009'));
+    const actionable = diagnostics.filter(d => blocking(d) || (!ctx.fast && d.severity === 'AVISO' && d.code !== 'A009'));
     if (accepted && !actionable.length) break;
     if (attempt === 1 && (!accepted || diagnostics.some(blocking))) { accepted = null; break; }
   }
@@ -543,7 +553,7 @@ export async function generate(options: GenerateOptions): Promise<GenerationResu
   const fallbackNotes: Diagnostic[] = [];
   for (let i = 0; i < n; i++) {
     const plan = outline.slides[i], kind = plan.tipo;
-    const ctx: SlideContext = {request, deck, facts, ids, mode, summary, slideMode, recorder, repairTruncated: options.repairTruncated ?? false, literalDetails: options.literalDetails,
+    const ctx: SlideContext = {request, deck, facts, ids, mode, summary, slideMode, recorder, repairTruncated: options.repairTruncated ?? false, literalDetails: options.literalDetails, fast: options.fast,
       progress: (stage, slide) => progress(stage, slide), before: deck.slides, after: [], n, signal};
     let {accepted, diagnostics} = await writeSlide(ctx, plan, i);
     fallbackNotes.push(...diagnostics.filter(d => d.code === 'F002'));
@@ -568,7 +578,7 @@ export async function generate(options: GenerateOptions): Promise<GenerationResu
   checkCancelled(signal);
   progress('Concluído');
   return {deck, ir: built.ir, pptx, calls: recorder.calls, diagnostics: [...built.diagnostics, ...fallbackNotes], source, facts,
-    wall_ms: Date.now() - start, max_calls: maxCalls, request, outline, slideMode, images, literalDetails: options.literalDetails};
+    wall_ms: Date.now() - start, max_calls: maxCalls, request, outline, slideMode, images, literalDetails: options.literalDetails, fast: options.fast};
 }
 /** Frase cortada não termina com parêntese aberto: "escreve só a intenção (tipo de slide, título" → "escreve só a intenção". */
 export function closeParens(text: string): string {
