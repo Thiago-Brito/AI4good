@@ -18,7 +18,8 @@
       "permissions": [
         "android.permission.RECORD_AUDIO",
         "android.permission.ACCESS_NETWORK_STATE",
-        "android.permission.INTERNET"
+        "android.permission.INTERNET",
+        "android.permission.CAMERA"
       ],
       "predictiveBackGestureEnabled": false
     },
@@ -34,6 +35,13 @@
             "com.google.android.googlequicksearchbox",
             "com.google.android.as"
           ]
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "O SlideDSL usa suas fotos para você colocar uma imagem em um slide.",
+          "cameraPermission": "O SlideDSL usa a câmera para você tirar uma foto e colocá-la em um slide."
         }
       ],
       [

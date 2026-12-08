@@ -217,6 +217,12 @@ def edit_job(id, payload):
                 outline = json.loads((out / "roteiro.json").read_text("utf-8")) if (out / "roteiro.json").exists() else None
                 source = refazer_slide(source, payload["slide"], payload.get("instrucao") or "",
                                        facts, tracked, roteiro=outline)
+            elif action == "inserir_foto":
+                from .alto_edit import inserir_foto
+                from .media import resolve_asset
+
+                source = inserir_foto(source, resolve_asset(payload.get("foto_arquivo") or "")["asset"],
+                                      payload.get("titulo") or "", payload.get("depois"))
             else:
                 source = ajustar_alto(source, numero=payload["slide"],
                     tema=payload.get("tema"), foto_buscar=payload.get("foto_buscar"),

@@ -12,6 +12,10 @@ export interface SlideEditor {
   redo: (index: number, instruction: string) => void;
   setTheme: (theme: (typeof THEMES)[number]) => void;
   removePhoto: (index: number) => void; changePhoto: (index: number, query: string) => void;
+  /** Foto do aparelho (galeria ou câmera) no slide; slide que não é de imagem vira slide de imagem. */
+  ownPhoto: (index: number, origin: 'gallery' | 'camera') => void;
+  /** Slide novo de imagem, com a foto do aparelho, depois do slide `after`. */
+  newPhotoSlide: (after: number, origin: 'gallery' | 'camera', title: string) => void;
 }
 function SlideCard({result, slide, index, editor}: {result: GenerationResult; slide: Slide; index: number; editor: SlideEditor}) {
   const [mode, setMode] = useState<'view' | 'text' | 'ai' | 'photo'>('view'), [instruction, setInstruction] = useState('');
@@ -27,16 +31,23 @@ function SlideCard({result, slide, index, editor}: {result: GenerationResult; sl
       <Button secondary={mode !== 'text'} disabled={editor.busy} onPress={() => {setDraft({}); setMode(mode === 'text' ? 'view' : 'text');}}>Editar texto</Button>
       <Button secondary={mode !== 'ai'} disabled={editor.busy} onPress={() => setMode(mode === 'ai' ? 'view' : 'ai')}>Refazer com IA</Button>
       <Button secondary disabled={editor.busy || n <= 2} onPress={() => editor.remove(index)}>Excluir</Button>
-      {kind === 'imagem' ? <Button secondary={mode !== 'photo'} disabled={editor.busy} onPress={() => setMode(mode === 'photo' ? 'view' : 'photo')}>Foto</Button> : null}
+      <Button secondary={mode !== 'photo'} disabled={editor.busy} onPress={() => setMode(mode === 'photo' ? 'view' : 'photo')}>Foto</Button>
     </View>
     {mode === 'photo' ? <>
+      <View style={styles.row}>
+        <Button disabled={editor.busy} onPress={() => {editor.ownPhoto(index, 'gallery'); setMode('view');}}>Da galeria</Button>
+        <Button disabled={editor.busy} onPress={() => {editor.ownPhoto(index, 'camera'); setMode('view');}}>Tirar foto</Button>
+      </View>
+      <Text style={styles.text}>{kind === 'imagem' ? 'A foto do aparelho substitui a atual; o texto do slide fica.' : 'Este slide vira um slide de imagem: ficam o título e os itens que couberem ao lado da foto.'} A foto é reduzida e fica só no aparelho e no .pptx.</Text>
+    </> : null}
+    {mode === 'photo' && kind === 'imagem' ? <>
       <TextInput accessibilityLabel={`Busca da foto do slide ${slide.number}`} style={styles.input} maxLength={120}
         placeholder="O que a foto mostra, em inglês (ex.: solar panels roof)" value={photoQuery} onChangeText={setPhotoQuery}/>
       <View style={styles.row}>
-        <Button disabled={editor.busy || !photoQuery.trim()} onPress={() => {editor.changePhoto(index, photoQuery); setMode('view');}}>Trocar foto</Button>
+        <Button secondary disabled={editor.busy || !photoQuery.trim()} onPress={() => {editor.changePhoto(index, photoQuery); setMode('view');}}>Buscar na internet</Button>
         <Button secondary disabled={editor.busy || !current.image_file} onPress={() => {editor.removePhoto(index); setMode('view');}}>Remover foto</Button>
       </View>
-      <Text style={styles.text}>Foto livre do Openverse/NASA com crédito; precisa de internet.</Text>
+      <Text style={styles.text}>A busca traz foto livre do Openverse/NASA com crédito; precisa de internet.</Text>
     </> : null}
     {mode === 'text' ? <>
       {fields.map(f => <View key={f.path} style={{gap: 4}}>
@@ -67,6 +78,22 @@ function Thumbnail({slide}: {slide: Slide}) {
     })}
   </View>;
 }
+/** Slide novo de imagem com foto do aparelho; entra antes da conclusão (ou no fim, se não houver conclusão). */
+function NewPhotoSlide({result, editor}: {result: GenerationResult; editor: SlideEditor}) {
+  const [title, setTitle] = useState(''), slides = result.deck.slides, n = slides.length;
+  const after = slides[n - 1]?.kind === 'conclusao' ? n - 2 : n - 1;
+  const add = (origin: 'gallery' | 'camera') => {editor.newPhotoSlide(after, origin, title); setTitle('');};
+  return <View style={styles.card}>
+    <Text style={styles.label}>Novo slide com foto</Text>
+    <TextInput accessibilityLabel="Título do novo slide com foto" style={styles.input} maxLength={60}
+      placeholder="Título do slide (ex.: Nossa equipe no laboratório)" value={title} onChangeText={setTitle}/>
+    <View style={styles.row}>
+      <Button disabled={editor.busy || !title.trim()} onPress={() => add('gallery')}>Da galeria</Button>
+      <Button disabled={editor.busy || !title.trim()} onPress={() => add('camera')}>Tirar foto</Button>
+    </View>
+    <Text style={styles.text}>O slide entra {after === n - 1 ? 'no fim' : 'antes da conclusão'}; depois use ↑ e ↓ para mudar de lugar.</Text>
+  </View>;
+}
 export default function ResultScreen({result, file, onSave, onShare, editor}: {result: GenerationResult; file: string; onSave: () => void; onShare: () => void; editor: SlideEditor}) {
   return <>
     <Text style={styles.heading}>{result.deck.title}</Text>
@@ -79,6 +106,7 @@ export default function ResultScreen({result, file, onSave, onShare, editor}: {r
     <View style={styles.row}>{THEMES.map(t => <Button key={t} secondary={(result.deck.theme ?? 'claro') !== t} disabled={editor.busy} onPress={() => editor.setTheme(t)}>{t}</Button>)}</View>
     {editor.canUndo ? <Button secondary disabled={editor.busy} onPress={editor.undo}>Desfazer última edição</Button> : null}
     {result.ir.slides.map((slide, index) => <SlideCard key={`${slide.number}-${result.deck.slides[index]?.title}`} result={result} slide={slide} index={index} editor={editor}/>)}
+    <NewPhotoSlide result={result} editor={editor}/>
     <Button onPress={onSave}>Salvar .pptx em uma pasta</Button>
     <Button secondary onPress={onShare}>Compartilhar .pptx</Button>
     <Text style={{fontSize: 12, color: '#475467'}} selectable>Arquivo local: {file}</Text>

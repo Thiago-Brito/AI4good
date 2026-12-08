@@ -467,16 +467,46 @@ def relevant_image(item):
     return bool(last_present and subject and subject & found and len(subject & found) / len(subject) >= 0.5)
 
 
+MAX_PHOTO_SIDE = 1600  # mesmo limite do celular (MAX_PHOTO_SIDE em mobile/app/src/pipeline/edit.ts)
+
+
+def reduce_photo(data: bytes, side: int = MAX_PHOTO_SIDE) -> tuple[bytes, bool]:
+    """Foto com lado maior acima de `side`, ou acima de 2 MiB, é reduzida e reescrita em JPEG (qualidade 80,
+    sem EXIF). Devolve (bytes, reduziu). Arquivo que não abre como imagem segue intacto para a validação."""
+    if len(data) > MAX_BYTES:
+        raise ValueError("Imagem excede o limite de bytes.")
+    try:
+        with Image.open(BytesIO(data)) as image:
+            if max(image.size) <= side and len(data) <= 2 * 1024 * 1024:
+                return data, False
+            if image.width * image.height > 4 * MAX_PIXELS:
+                raise ValueError("Dimensões fora dos limites.")
+            from PIL import ImageOps
+
+            image = ImageOps.exif_transpose(image).convert("RGB")
+            image.thumbnail((side, side))
+            out = BytesIO()
+            image.save(out, "JPEG", quality=80)
+            return out.getvalue(), True
+    except ValueError:
+        raise
+    except Exception:
+        return data, False
+
+
 def local_image(name, data, *, author="", license_note="", rights_confirmed=False):
     """Import an authorized local file without contacting an external service."""
     if not rights_confirmed or not license_note.strip():
         raise ValueError("Declare a permissão ou licença e confirme os direitos de uso.")
-    if len(data) > 2 * 1024 * 1024:
-        raise ValueError("Imagem local deve ter até 2 MiB.")
     name = name.replace("\\", "/").split("/")[-1]
     suffix = name.rsplit(".", 1)[-1].lower()
     if suffix not in {"png", "jpg", "jpeg"}:
         raise ValueError("Imagem local deve ser PNG ou JPEG.")
+    data, reduced = reduce_photo(data)
+    if reduced:
+        suffix = "jpg"
+    if len(data) > 2 * 1024 * 1024:
+        raise ValueError("Imagem local deve ter até 2 MiB.")
     metadata = {"title": clean(name), "author": clean(author), "license": clean(license_note)}
     id = hashlib.sha256(data + json.dumps(metadata, sort_keys=True).encode()).hexdigest()
     candidate = {

@@ -1,6 +1,23 @@
 import { useState } from "react";
 import type { Deck, Slide } from "./types";
 import { Preview } from "./Preview";
+import { uploadOwnPhoto } from "./photo";
+
+/** Envia a foto escolhida e aplica a edição; erros de envio aparecem como os erros de edição. */
+async function withPhoto(
+  file: File | undefined,
+  edit: (payload: Record<string, unknown>) => Promise<void>,
+  payload: Record<string, unknown>,
+  fail: (message: string) => void,
+) {
+  if (!file) return;
+  try {
+    fail("");
+    await edit({ ...payload, foto_arquivo: await uploadOwnPhoto(file) });
+  } catch (e) {
+    fail(e instanceof Error ? e.message : String(e));
+  }
+}
 
 function SlideEdit({
   deck,
@@ -15,6 +32,7 @@ function SlideEdit({
 }) {
   const [instruction, setInstruction] = useState("");
   const [photo, setPhoto] = useState("");
+  const [photoError, setPhotoError] = useState("");
   const number = slide.number;
   return (
     <article aria-label={`Editar slide ${number}`}>
@@ -67,6 +85,30 @@ function SlideEdit({
       >
         Remover foto
       </button>
+      <label>
+        Enviar foto do computador para o slide {number}
+        <input
+          type="file"
+          accept="image/*"
+          aria-label={`Enviar foto do computador para o slide ${number}`}
+          disabled={disabled}
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = "";
+            void withPhoto(
+              file,
+              edit,
+              { acao: "ajustar", slide: number },
+              setPhotoError,
+            );
+          }}
+        />
+      </label>
+      <small>
+        Foto sua, reduzida para até 1600 px. Slide que não é de imagem vira
+        slide de imagem, com o título e os itens que couberem.
+      </small>
+      {photoError && <p role="alert">{photoError}</p>}
       <button
         disabled={disabled || number === 1}
         onClick={() =>
@@ -89,6 +131,57 @@ function SlideEdit({
       >
         Excluir slide
       </button>
+    </article>
+  );
+}
+
+/** Slide novo de imagem com uma foto do computador; entra antes da conclusão (ou no fim). */
+function NewPhotoSlide({
+  disabled,
+  edit,
+}: {
+  disabled: boolean;
+  edit: (payload: Record<string, unknown>) => Promise<void>;
+}) {
+  const [title, setTitle] = useState("");
+  const [error, setError] = useState("");
+  return (
+    <article aria-label="Novo slide com foto">
+      <h4>Novo slide com foto</h4>
+      <label>
+        Título do novo slide
+        <input
+          value={title}
+          disabled={disabled}
+          maxLength={60}
+          placeholder="Ex.: Nossa equipe no laboratório"
+          onChange={(e) => setTitle(e.target.value)}
+        />
+      </label>
+      <label>
+        Foto do novo slide
+        <input
+          type="file"
+          accept="image/*"
+          aria-label="Foto do novo slide"
+          disabled={disabled || !title.trim()}
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = "";
+            void withPhoto(
+              file,
+              edit,
+              { acao: "inserir_foto", titulo: title.trim() },
+              setError,
+            ).then(() => setTitle(""));
+          }}
+        />
+      </label>
+      <small>
+        O slide entra antes da conclusão; depois use “Mover antes” e “Mover
+        depois”.
+      </small>
+      {error && <p role="alert">{error}</p>}
     </article>
   );
 }
@@ -149,6 +242,7 @@ export function AltoSlideEdits({
             edit={edit}
           />
         ))}
+        <NewPhotoSlide disabled={disabled} edit={edit} />
       </div>
     </section>
   );

@@ -3,7 +3,7 @@
 // resultado for inválido, a edição é recusada e a versão anterior continua.
 import {buildAlto, renderPptx, type AltoDeck, type AltoSlide, type Diagnostic} from '@slidedsl/core';
 import {resolveImages, type ImageSource} from './images.js';
-import {writeSlide, type GenerationResult, type SlideContext} from './generate.js';
+import {jsonToSlide, shortTitle, writeSlide, type GenerationResult, type PlanSlide, type SlideContext} from './generate.js';
 import {Recorder} from './usage.js';
 import type {TextModel} from './types.js';
 
@@ -41,7 +41,8 @@ export function setTheme(result: GenerationResult, theme: NonNullable<AltoDeck['
 export function removePhoto(result: GenerationResult, index: number): Promise<GenerationResult> {
   const slides = [...result.deck.slides];
   if (!slides[index]?.image_file) throw new EditError('Este slide não tem foto.');
-  slides[index] = {...slides[index], image_file: null};  // a busca fica: imagem exige arquivo ou buscar (A002)
+  // A busca fica: imagem exige arquivo ou buscar (A002). Foto do aparelho não tem busca: o título serve de busca.
+  slides[index] = {...slides[index], image_file: null, image_query: slides[index].image_query || slides[index].title || 'foto'};
   return rebuild(result, slides);
 }
 
@@ -61,6 +62,97 @@ export async function changePhoto(result: GenerationResult, index: number, query
     log: [...result.images.log, ...found.log]};
   const slides = result.deck.slides.map((s, i) => (i === index ? {...s, image_file: name, image_query: query.trim()} : s));
   return rebuild({...result, images}, slides);
+}
+
+/** Foto do próprio aparelho (galeria ou câmera), já reduzida e reescrita em JPEG/PNG (sem EXIF) pela tela. */
+export interface OwnPhoto {base64: string; mime: 'image/jpeg' | 'image/png'; width: number; height: number}
+/** Lado maior da foto embutida e teto do arquivo: o .pptx não deve crescer mais de ~5 MB por foto. */
+export const MAX_PHOTO_SIDE = 1600, MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+
+/** Tamanho para reduzir a foto antes de embutir (lado maior ≤ 1600 px); null se ela já cabe. */
+export function photoResize(width: number, height: number, max = MAX_PHOTO_SIDE): {width: number; height: number} | null {
+  const side = Math.max(width, height);
+  if (!(side > max)) return null;
+  const k = max / side;
+  return {width: Math.max(1, Math.round(width * k)), height: Math.max(1, Math.round(height * k))};
+}
+
+/** Confere a foto e a registra em `images` com nome novo (o desfazer volta à anterior) e crédito de foto própria. */
+function addOwnPhoto(result: GenerationResult, photo: OwnPhoto, n: number): {images: GenerationResult['images']; name: string} {
+  const data = (photo?.base64 ?? '').replace(/\s+/g, '');
+  const magic = photo?.mime === 'image/jpeg' ? '/9j/' : photo?.mime === 'image/png' ? 'iVBORw0KGgo' : null;
+  if (!magic || !data.startsWith(magic)) throw new EditError('A foto precisa ser JPEG ou PNG.');
+  if (!(photo.width > 0 && photo.height > 0)) throw new EditError('Foto sem dimensões.');
+  if (Math.max(photo.width, photo.height) > MAX_PHOTO_SIDE) throw new EditError(`Foto grande demais: reduza o lado maior para até ${MAX_PHOTO_SIDE} px.`);
+  if (data.length * 3 / 4 > MAX_PHOTO_BYTES) throw new EditError('Foto grande demais: o arquivo passa de 5 MB mesmo reduzido.');
+  let name = '';
+  for (let k = 0; !name || name in result.images.data; k++) {
+    name = `foto_usuario_${n}_${(Date.now() + k).toString(36)}.${photo.mime === 'image/png' ? 'png' : 'jpg'}`;
+  }
+  // Mesmo formato de metadata de resolveImages (images.ts): o compilador escreve "autor · licença" no slide e a
+  // atribuição nas notas.
+  const info = {width: Math.round(photo.width), height: Math.round(photo.height),
+    metadata: {author: 'Foto do usuário', license: 'Própria', attribution: 'Foto do usuário', page: '', license_url: ''}};
+  return {name, images: {info: {...result.images.info, [name]: info},
+    data: {...result.images.data, [name]: `data:${photo.mime};base64,${data}`}, log: result.images.log}};
+}
+
+const PHOTO_TEXT = 70;  // limite de detalhe/legenda no slide de imagem (kind_rules.imagem)
+/** Itens que o slide já tem, de qualquer tipo, no formato do slide de imagem. */
+function photoItems(slide: AltoSlide): {rotulo: string; detalhe?: string}[] {
+  const all = [...(slide.items ?? []).map(i => ({label: i.label, detail: i.detail})),
+    ...(slide.sides ?? []).flatMap(side => side.items.map(i => ({label: i.label, detail: i.detail}))),
+    ...(slide.milestones ?? []).map(m => ({label: `${m.date} · ${m.label}`, detail: m.detail})),
+    ...(slide.values ?? []).map(v => ({label: v.value, detail: v.label})),
+    ...(slide.bars ?? []).map(b => ({label: b.label, detail: `${String(b.value).replace('.', ',')}${slide.unit ? ` ${slide.unit}` : ''}`}))];
+  return all.filter(i => i.label?.trim()).map(i => {
+    const detail = i.detail?.trim() ? (Array.from(i.detail).length > PHOTO_TEXT ? shortTitle(i.detail, PHOTO_TEXT) : i.detail.trim()) : '';
+    return detail ? {rotulo: shortTitle(i.label, 48), detalhe: detail} : {rotulo: shortTitle(i.label, 48)};
+  });
+}
+
+/** Põe uma foto do aparelho no slide `index`. Slide de imagem: troca a foto e mantém o texto. Outro tipo: vira
+ * slide de imagem com o título e os primeiros itens/legenda que couberem; o compilador valida cada tentativa e, se
+ * nenhuma couber, a edição é recusada. */
+export async function setOwnPhoto(result: GenerationResult, index: number, photo: OwnPhoto): Promise<GenerationResult> {
+  const current = result.deck.slides[index];
+  if (!current) throw new EditError('Slide fora da apresentação.');
+  const {images, name} = addOwnPhoto(result, photo, index + 1);
+  const withPhoto = {...result, images};
+  const put = (slide: AltoSlide) => result.deck.slides.map((s, i) => (i === index ? slide : s));
+  if (current.kind === 'imagem') return rebuild(withPhoto, put({...current, image_file: name, image_query: null}));
+  const title = current.title?.trim() || current.text?.trim() || result.outline.slides[index]?.mensagem || 'Foto';
+  const items = photoItems(current);
+  // A legenda só aparece se a foto for removida depois; os itens ficam ao lado da foto.
+  const caption = [current.caption, current.subtitle, current.text]
+    .map(t => t?.trim()).find(t => t && Array.from(t).length <= PHOTO_TEXT) ?? '';
+  const base = {legenda: caption, fontes: current.sources ?? [], notas: current.notes ?? ''};
+  // Da versão mais completa à mais simples; fica a primeira que o compilador aceita.
+  const tries = [
+    {...base, titulo: title, itens: items.slice(0, 3)}, {...base, titulo: title, itens: items.slice(0, 2)},
+    {...base, titulo: title, itens: items.slice(0, 2).map(i => ({rotulo: i.rotulo}))}, {...base, titulo: title, itens: []},
+    {...base, titulo: shortTitle(title, 32), itens: []}];
+  const plans = result.outline.slides.map((p, i) => (i === index ? {...p, tipo: 'imagem' as const} : p));
+  let last: unknown;
+  for (const data of tries) {
+    const slide = {...jsonToSlide('imagem', data), image_file: name, image_query: null};
+    try { return await rebuild(withPhoto, put(slide), plans); } catch (e) { if (!(e instanceof EditError)) throw e; last = e; }
+  }
+  throw last;
+}
+
+/** Cria um slide de imagem com a foto depois do slide `after` (−1 = no começo); o roteiro ganha o plano dele. */
+export function insertPhotoSlide(result: GenerationResult, after: number, photo: OwnPhoto, title: string): Promise<GenerationResult> {
+  const n = result.deck.slides.length;
+  if (!Number.isInteger(after) || after < -1 || after >= n) throw new EditError('Posição fora da apresentação.');
+  const text = title.trim();
+  if (!text) throw new EditError('Escreva um título para o slide da foto.');
+  const {images, name} = addOwnPhoto(result, photo, after + 2);
+  const slide = {...jsonToSlide('imagem', {titulo: text, legenda: '', itens: [], fontes: [], notas: ''}), image_file: name, image_query: null};
+  const plan: PlanSlide = {tipo: 'imagem', mensagem: text, objetivo: 'Mostrar a foto.', fatos: []};
+  const slides = [...result.deck.slides], plans = [...result.outline.slides];
+  slides.splice(after + 1, 0, slide); plans.splice(after + 1, 0, plan);
+  return rebuild({...result, images}, slides, plans);
 }
 
 export function moveSlide(result: GenerationResult, from: number, to: number): Promise<GenerationResult> {

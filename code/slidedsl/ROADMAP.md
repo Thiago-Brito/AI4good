@@ -1,5 +1,9 @@
 # Roadmap — SlideDSL
 
+## Feira — dezembro de 2026
+Plano: [docs/PLANO_FEIRA.md](docs/PLANO_FEIRA.md). Medições e roteiro: [docs/RESULTADOS_FEIRA.md](docs/RESULTADOS_FEIRA.md). Branch `feat/feira`; o artigo (tag `artigo-v2`) não muda.
+- [x] Etapa 1 — foto do próprio aparelho num slide, no celular e no PC. Celular: `setOwnPhoto`/`insertPhotoSlide` em `edit.ts`, galeria e câmera (`expo-image-picker` 58.0.10, redução para 1600 px com `expo-image-manipulator`), botão "Foto" em todo slide e "Novo slide com foto". PC: `foto_arquivo` em qualquer slide (`foto_em_slide`), ação `inserir_foto`, redução no servidor (`reduce_photo`) e envio pelo editor. Slide que não é de imagem vira `imagem` com título e itens que cabem; crédito "Foto do usuário · Própria". 114 testes do app e 7 pytest novos passaram; **não testado em aparelho nem no navegador** nesta etapa.
+
 ## Comparação com o AutoPresent (SlidesBench) — 29/11/2026
 - [x] AutoPresent (CVPR 2025) rodando localmente: Llama-3.1-8B + LoRA dos autores, 4 bits na RTX 3060; 195 slides × 2 modos. Fontes em [refs/COMPARACAO_AUTOPRESENT_FONTES.md](refs/COMPARACAO_AUTOPRESENT_FONTES.md).
 - [x] SlideDSL nos mesmos 195 × 2 casos, nas variantes padrao e unico (adaptação de slide único em tempo de execução).

@@ -12,7 +12,8 @@ import {ensureVerified, isDownloaded, modelUri} from './src/storage/models';
 import {exportTestData, PPTX_MIME, savePptx, shareFile, storePptx} from './src/storage/exports';
 import {loadModel, type LocalModel} from './src/llm/llamaRn';
 import {generate, GenerationError, type GenerationResult, type Progress} from './src/pipeline/generate';
-import {changePhoto, deleteSlide, editTexts, moveSlide, redoSlide, removePhoto, setTheme} from './src/pipeline/edit';
+import {changePhoto, deleteSlide, editTexts, insertPhotoSlide, moveSlide, redoSlide, removePhoto, setOwnPhoto, setTheme} from './src/pipeline/edit';
+import {pickPhoto, type PhotoOrigin} from './src/storage/photos';
 import type {ImageSource} from './src/pipeline/images';
 
 /** Busca e download de fotos livres (Openverse/NASA) pelo fetch do aparelho. */
@@ -141,12 +142,14 @@ export default function App() {
       if (queuedDocument.current) {const document = queuedDocument.current; queuedDocument.current = null; acceptDocument(document);}
     }
   }
-  /** Aplica uma edição: recompila (em edit.ts), grava o novo .pptx e guarda a versão atual para o desfazer. */
-  async function applyEdit(change: (current: GenerationResult) => Promise<GenerationResult>, done: string) {
+  /** Aplica uma edição: recompila (em edit.ts), grava o novo .pptx e guarda a versão atual para o desfazer.
+   * `change` devolve null quando o usuário desiste (ex.: fecha a galeria sem escolher): nada muda. */
+  async function applyEdit(change: (current: GenerationResult) => Promise<GenerationResult | null>, done: string) {
     if (!result || busy) return;
     setBusy(true); setMessage('');
     try {
       const next = await change(result);
+      if (!next) return;
       const uri = await storePptx(next.pptx);
       setHistory(h => [...h.slice(-9), result]); setResult(next); setFile(uri); setMessage(done);
     } catch (e) {setMessage(e instanceof Error ? e.message : String(e));}
@@ -176,6 +179,14 @@ export default function App() {
     editTexts: (index: number, changes: Record<string, string>) => void applyEdit(r => editTexts(r, index, changes), `Texto do slide ${index + 1} salvo.`),
     redo: (index: number, instruction: string) => void redo(index, instruction),
     setTheme: (theme: Parameters<typeof setTheme>[1]) => void applyEdit(r => setTheme(r, theme), `Estilo ${theme} aplicado.`),
+    ownPhoto: (index: number, origin: PhotoOrigin) => void applyEdit(async r => {
+      const photo = await pickPhoto(origin);
+      return photo ? setOwnPhoto(r, index, photo) : null;
+    }, `Foto colocada no slide ${index + 1}.`),
+    newPhotoSlide: (after: number, origin: PhotoOrigin, title: string) => void applyEdit(async r => {
+      const photo = await pickPhoto(origin);
+      return photo ? insertPhotoSlide(r, after, photo, title) : null;
+    }, `Slide ${after + 2} criado com a foto.`),
     removePhoto: (index: number) => void applyEdit(r => removePhoto(r, index), `Foto do slide ${index + 1} removida.`),
     changePhoto: (index: number, query: string) => void applyEdit(r => changePhoto(r, index, query, photoSource), `Foto do slide ${index + 1} trocada.`)};
   return <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">

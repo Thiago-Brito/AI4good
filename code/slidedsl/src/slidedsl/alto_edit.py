@@ -5,7 +5,7 @@ from pathlib import Path
 
 from lark import Tree
 
-from .alto import SLIDE_KINDS, AltoDeck, alto_parser, parse_alto, print_slide
+from .alto import SLIDE_KINDS, AltoDeck, AltoSlide, alto_parser, parse_alto, print_slide
 from .alto_generation import (CONTENT_SYSTEM, KIND_RULES, check_slide, clean_visible,
                               diagnostics_feedback, facts_block, json_to_slide, slide_schema)
 from .diagnostics import DSLException
@@ -167,18 +167,15 @@ def ajustar_alto(source, *, numero=1, tema=None, foto_buscar=None, foto_arquivo=
         return "".join(result) + source[cursor:]
     slide = deck.slides[numero - 1]
     if slide.kind not in {"capa", "imagem"}:
-        raise ValueError("Este tipo de slide não possui foto; refaça como imagem primeiro.")
+        if not foto_arquivo:
+            raise ValueError("Este tipo de slide não possui foto; refaça como imagem primeiro.")
+        # Foto do aparelho em slide de outro tipo: vira slide de imagem, como no celular (setOwnPhoto em edit.ts).
+        return foto_em_slide(source, numero, _asset(foto_arquivo))
     slide.image_file = None
     if foto_arquivo:
-        from .media import local_image, resolve_asset
-
-        try:
-            slide.image_file = resolve_asset(foto_arquivo)["asset"]
-        except ValueError:
-            path = Path(foto_arquivo)
-            slide.image_file = local_image(path.name, path.read_bytes(),
-                license_note="Arquivo fornecido para esta apresentação pelo usuário",
-                rights_confirmed=True)["asset"]
+        slide.image_file = _asset(foto_arquivo)
+        if slide.kind == "imagem":
+            slide.image_query = None
     elif foto_buscar:
         from .alto_generation import resolve_images
 
@@ -187,6 +184,112 @@ def ajustar_alto(source, *, numero=1, tema=None, foto_buscar=None, foto_arquivo=
     if slide.kind == "imagem" and not slide.image_file:
         slide.image_query = slide.image_query or slide.title or "foto"
     return replace_slide(source, numero, slide)
+
+
+def _asset(foto_arquivo):
+    """Asset já enviado (/api/images/local) ou caminho de arquivo local (CLI)."""
+    from .media import local_image, resolve_asset
+
+    try:
+        return resolve_asset(foto_arquivo)["asset"]
+    except ValueError:
+        path = Path(foto_arquivo)
+        return local_image(path.name, path.read_bytes(), author="Foto do usuário",
+                           license_note="Própria", rights_confirmed=True)["asset"]
+
+
+PHOTO_TEXT = 70  # limite de detalhe/legenda no slide de imagem (KIND_RULES["imagem"]); igual ao celular
+_TRAILING = {"a", "o", "as", "os", "um", "uma", "de", "do", "da", "dos", "das", "em", "no", "na", "nos", "nas",
+             "para", "por", "pelo", "pela", "com", "sem", "e", "ou", "que", "se", "ao", "aos", "à", "às", "é",
+             "sobre", "entre", "até", "sob"}
+
+
+def short_title(text: str, limit: int) -> str:
+    """Corta na palavra inteira, sem terminar em artigo/preposição (porte de shortTitle do app)."""
+    out = ""
+    for word in text.strip().split():
+        nxt = f"{out} {word}" if out else word
+        if len(nxt) > limit:
+            break
+        out = nxt
+    words = out.split(" ")
+    while len(words) > 2 and words[-1].lower().rstrip(",.;:") in _TRAILING:
+        words.pop()
+    out = " ".join(words).rstrip(",;:")
+    return out or text.strip()[:limit]
+
+
+def photo_candidates(current: AltoSlide, asset: str, fallback_title: str = "Foto") -> list[AltoSlide]:
+    """Versões do slide como slide de imagem, da mais completa à mais simples (mesma ordem do celular)."""
+    from .alto import Item
+
+    def br(value):
+        return (str(int(value)) if float(value).is_integer() else str(value)).replace(".", ",")
+
+    raw = [(i.label, i.detail) for i in current.items]
+    raw += [(i.label, i.detail) for side in current.sides for i in side.items]
+    raw += [(f"{m.date} · {m.label}", m.detail) for m in current.milestones]
+    raw += [(v.value, v.label) for v in current.values]
+    raw += [(b.label, br(b.value) + (f" {current.unit}" if current.unit else "")) for b in current.bars]
+    items = []
+    for label, detail in raw:
+        if not (label or "").strip():
+            continue
+        detail = (detail or "").strip()
+        detail = short_title(detail, PHOTO_TEXT) if len(detail) > PHOTO_TEXT else detail
+        items.append(Item(label=short_title(label, 48), detail=detail or None))
+    title = ((current.title or "").strip() or (current.text or "").strip() or fallback_title)
+    caption = next((t.strip() for t in (current.caption, current.subtitle, current.text)
+                    if t and t.strip() and len(t.strip()) <= PHOTO_TEXT), None)
+
+    def make(title, items):
+        return AltoSlide(kind="imagem", title=title, caption=caption, items=items, image_file=asset,
+                         sources=list(current.sources), notes=current.notes)
+
+    return [make(title, items[:3]), make(title, items[:2]),
+            make(title, [Item(label=i.label) for i in items[:2]]), make(title, []),
+            make(short_title(title, 32), [])]
+
+
+def foto_em_slide(source, numero, asset, facts=None, root=None):
+    """Põe a foto num slide que não é de imagem: fica a primeira versão que o compilador aceita."""
+    from .alto_compile import build_alto
+
+    deck = parse_alto(source)
+    if not 1 <= numero <= len(deck.slides):
+        raise ValueError("Número de slide fora do deck.")
+    last = None
+    for slide in photo_candidates(deck.slides[numero - 1], asset):
+        candidate = replace_slide(source, numero, slide)
+        built = build_alto(candidate, facts, root)
+        if built.success():
+            return candidate
+        last = built.all_diagnostics
+    raise DSLException(last)
+
+
+def inserir_foto(source, asset, titulo, depois=None):
+    """Slide novo de imagem com a foto depois do slide `depois` (0 = no começo). Sem `depois`: antes da conclusão,
+    ou no fim se o deck não termina em conclusão (como o botão "Novo slide com foto" do celular)."""
+    deck = parse_alto(source)
+    spans = slide_spans(source)
+    titulo = (titulo or "").strip()
+    if not titulo:
+        raise ValueError("Escreva um título para o slide da foto.")
+    if depois is None:
+        depois = len(spans) - 1 if deck.slides[-1].kind == "conclusao" else len(spans)
+    if not 0 <= depois <= len(spans):
+        raise ValueError("Posição fora da apresentação.")
+    slide = AltoSlide(kind="imagem", title=titulo, image_file=asset)
+    start = spans[0][0]
+    indent = source[source.rfind("\n", 0, start) + 1:start]
+    indent = indent if not indent.strip() else "  "
+    newline = "\r\n" if "\r\n" in source else "\n"
+    block = print_slide(slide, indent=indent).replace("\n", newline)
+    if depois == 0:
+        return source[:start] + block[len(indent):] + newline + indent + source[start:]
+    end = spans[depois - 1][1]
+    return source[:end] + newline + block + source[end:]
 
 
 def export_edit(source, out, facts=None):
