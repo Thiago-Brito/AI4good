@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { Deck, Slide } from "./types";
 import { Preview } from "./Preview";
 import { uploadOwnPhoto } from "./photo";
+import { DOCUMENT_KINDS, editWithDocument } from "./documentEdit";
 
 /** Envia a foto escolhida e aplica a edição; erros de envio aparecem como os erros de edição. */
 async function withPhoto(
@@ -17,6 +18,87 @@ async function withPhoto(
   } catch (e) {
     fail(e instanceof Error ? e.message : String(e));
   }
+}
+
+/** Usar um documento neste slide: o tipo sai do pedido ("faça um gráfico", "compare", "resuma em tópicos") ou do
+ * seletor; gráfico de tabela (CSV, tabela do documento) é montado sem IA. Igual ao botão do celular. */
+function DocumentEdit({
+  number,
+  disabled,
+  edit,
+}: {
+  number: number;
+  disabled: boolean;
+  edit: (payload: Record<string, unknown>) => Promise<void>;
+}) {
+  const [instruction, setInstruction] = useState("");
+  const [kind, setKind] = useState("");
+  const [error, setError] = useState("");
+  const insert = useRef(false);
+  const input = useRef<HTMLInputElement>(null);
+  const choose = (inserting: boolean) => {
+    insert.current = inserting;
+    input.current?.click();
+  };
+  return (
+    <fieldset className="document-edit" disabled={disabled}>
+      <legend>Usar documento no slide {number}</legend>
+      <label>
+        O que fazer com o documento no slide {number}
+        <input
+          value={instruction}
+          maxLength={300}
+          placeholder="Ex.: resuma em tópicos; faça um gráfico das vendas"
+          onChange={(e) => setInstruction(e.target.value)}
+        />
+      </label>
+      <label>
+        Tipo do slide
+        <select
+          aria-label={`Tipo do slide ${number} com o documento`}
+          value={kind}
+          onChange={(e) => setKind(e.target.value)}
+        >
+          <option value="">automático</option>
+          {DOCUMENT_KINDS.map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <input
+        ref={input}
+        type="file"
+        hidden
+        accept=".txt,.md,.csv,.pdf,.docx"
+        aria-label={`Documento para o slide ${number}`}
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = "";
+          if (!file) return;
+          setError("");
+          editWithDocument(file, edit, {
+            slide: number,
+            instrucao: instruction,
+            tipo: kind,
+            inserir: insert.current,
+          }).catch((x) => setError(x instanceof Error ? x.message : String(x)));
+        }}
+      />
+      <button onClick={() => choose(false)}>
+        Usar documento: substituir este slide
+      </button>
+      <button onClick={() => choose(true)}>
+        Usar documento: inserir depois
+      </button>
+      <small>
+        PDF, DOCX, TXT, MD ou CSV. No automático o tipo sai do pedido (sem
+        pedido de tipo, fica o atual). Gráfico de tabela é montado sem IA.
+      </small>
+      {error && <p role="alert">{error}</p>}
+    </fieldset>
+  );
 }
 
 function SlideEdit({
@@ -109,6 +191,7 @@ function SlideEdit({
         slide de imagem, com o título e os itens que couberem.
       </small>
       {photoError && <p role="alert">{photoError}</p>}
+      <DocumentEdit number={number} disabled={disabled} edit={edit} />
       <button
         disabled={disabled || number === 1}
         onClick={() =>

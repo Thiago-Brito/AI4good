@@ -73,7 +73,7 @@ export function BaseDocuments({
         aria-label="Arquivos de base"
         type="file"
         multiple
-        accept=".txt,.md,.pdf,.docx"
+        accept=".txt,.md,.csv,.pdf,.docx"
         onChange={(e) => {
           void upload(e.target.files);
           e.target.value = "";

@@ -50,7 +50,11 @@ KIND_WORDS = {
     "conclusao": ("conclusao",),
 }
 CHANGE_VERBS = ("transform", "vire", "virar", "mude", "mudar", "converta", "converter", "troque",
-                "trocar", "refaca como", "faca como", "em forma de", "use o tipo", "como um slide de")
+                "trocar", "refaca como", "faca como", "em forma de", "use o tipo", "como um slide de",
+                # Pedidos de quem manda um documento ("faça um gráfico das vendas", "resuma em tópicos"); a mesma
+                # lista está em mobile/app/src/pipeline/edit.ts (casos comuns: test/fixtures/feira_tipos.json).
+                "faca um", "faca uma", "monte um", "monte uma", "crie um", "crie uma", "gere um", "gere uma",
+                "resuma em", "em um grafico", "em grafico", "em topicos", "em etapas", "em numeros")
 
 
 def _plain(text):
@@ -280,7 +284,14 @@ def inserir_foto(source, asset, titulo, depois=None):
         depois = len(spans) - 1 if deck.slides[-1].kind == "conclusao" else len(spans)
     if not 0 <= depois <= len(spans):
         raise ValueError("Posição fora da apresentação.")
-    slide = AltoSlide(kind="imagem", title=titulo, image_file=asset)
+    return _inserir_slide(source, AltoSlide(kind="imagem", title=titulo, image_file=asset), depois)
+
+
+def _inserir_slide(source, slide, depois):
+    """Põe `slide` depois do slide `depois` (0 = no começo), sem tocar no resto do texto."""
+    spans = slide_spans(source)
+    if not 0 <= depois <= len(spans):
+        raise ValueError("Posição fora da apresentação.")
     start = spans[0][0]
     indent = source[source.rfind("\n", 0, start) + 1:start]
     indent = indent if not indent.strip() else "  "
@@ -290,6 +301,152 @@ def inserir_foto(source, asset, titulo, depois=None):
         return source[:start] + block[len(indent):] + newline + indent + source[start:]
     end = spans[depois - 1][1]
     return source[:end] + newline + block + source[end:]
+
+
+# ---- Documento na edição (plano da feira, etapa 2): o mesmo comportamento de editWithDocument (edit.ts) ----
+NO_NUMBERS = "Não achei números comparáveis nesse documento."
+DOCUMENT_KINDS = ("topicos", "numeros", "grafico", "comparacao", "etapas", "linha_do_tempo")
+DOCUMENT_READS = 2  # leituras do documento com a IA (1 chamada cada); um slide usa poucos fatos
+
+
+def documento_para_edicao(document_id):
+    """Nome, texto original (TXT/MD/CSV; nos outros formatos, os trechos) e trechos de um documento enviado."""
+    from .documents import document_path
+
+    folder = document_path(document_id)
+    record = json.loads((folder / "index.json").read_text("utf-8"))
+    original = next(folder.glob("document.*"), None)
+    if original is not None and original.suffix in {".txt", ".md", ".csv"}:
+        raw = original.read_bytes().decode("utf-8-sig")
+    else:
+        raw = "\n\n".join((f"# {c['heading']}\n" if c.get("heading") else "") + c["text"] for c in record["chunks"])
+    return record["name"], raw, record["chunks"]
+
+
+def frases_com_numero(chunks, name, instrucao, limit=6):
+    """Frases do documento que têm número, como fatos (sem IA): a citação é a própria frase. As que mais combinam
+    com a instrução vêm primeiro; a saída fica na ordem do documento."""
+    import re
+
+    from .alto import number_tokens
+    from .frases import split_sentences
+
+    def words(text):
+        return set(re.findall(r"[a-z0-9]{3,}", _plain(text)))
+
+    wanted, seen, rows = words(instrucao), set(), []
+    for chunk in chunks:
+        for sentence in split_sentences(chunk["text"]):
+            numbers = number_tokens(sentence)
+            if not numbers or sentence in seen:
+                continue
+            seen.add(sentence)
+            passage = chunk.get("passage") or 1
+            score = len(wanted & words(f"{chunk.get('heading') or ''} {sentence}")) * 2 + min(len(numbers), 4)
+            rows.append((score, len(rows), {
+                "claim": sentence, "quote": sentence, "kind": "numero", "value": "", "author": "", "relevance": "alta",
+                "source_id": f"S{passage}", "source_title": name, "url": f"documento:{name}#trecho-{passage}"}))
+    best = sorted(rows, key=lambda r: (-r[0], r[1]))[:limit]
+    return [r[2] for r in sorted(best, key=lambda r: r[1])]
+
+
+def _next_fact_id(*maps):
+    import re
+
+    used = [int(m.group(1)) for facts in maps for k in facts if (m := re.fullmatch(r"F(\d+)", k))]
+    return f"F{max(used, default=0) + 1}"
+
+
+def usar_documento(source, numero, document_id, instrucao, facts, modelo=None, *, tipo=None, inserir=False,
+                   leituras=DOCUMENT_READS):
+    """Usa um documento para escrever o slide `numero` (ou um slide novo depois dele, com `inserir`). O tipo sai
+    da instrução ou de `tipo`. Gráfico com tabela no documento é montado sem IA; o resto lê o documento e escreve
+    o slide só com os fatos novos. `modelo` pode ser uma função que devolve o modelo: só é chamada se a IA for
+    necessária. Devolve (novo .slda, fatos novos)."""
+    from .alto import number_tokens
+    from .tabelas import chart_from_table, pick_table, tables_from_text
+
+    deck = parse_alto(source)
+    if not 1 <= numero <= len(deck.slides):
+        raise ValueError("Número de slide fora do deck.")
+    ask = (instrucao or "").strip()
+    if len(ask) > 300:
+        raise ValueError("Escreva uma instrução de até 300 caracteres.")
+    facts = facts or {}
+    current = deck.slides[numero - 1]
+    base = "topicos" if inserir else "ciclo" if current.cycle else current.kind
+    # Capa, divisória e imagem não mostram o conteúdo de um documento: sem pedido de tipo, o documento vira tópicos.
+    fallback = "topicos" if base in {"capa", "secao", "imagem", "citacao"} else base
+    kind = tipo or allowed_kinds(ask, fallback)[0]
+    name, raw, chunks = documento_para_edicao(document_id)
+
+    def place(slide):
+        return _inserir_slide(source, slide, numero) if inserir else replace_slide(source, numero, slide)
+
+    if kind == "grafico":
+        table = pick_table(tables_from_text(raw), ask)
+        if table:
+            fid = _next_fact_id(facts)
+            data, fact = chart_from_table(table, name, fid)
+            return place(json_to_slide("grafico", data)), {fid: fact}
+    numeric = kind in {"grafico", "numeros"}
+    found = frases_com_numero(chunks, name, ask) if kind == "grafico" else []
+    if kind == "grafico" and len(found) < 2 and len({n for f in found for n in number_tokens(f["quote"])}) < 2:
+        raise ValueError(NO_NUMBERS)
+    model = modelo() if callable(modelo) else modelo
+    if model is None:
+        raise ValueError("Escolha um modelo para usar este documento.")
+    if kind != "grafico":
+        from .documents import dossier_from_documents
+
+        dossier = dossier_from_documents([document_id], ask or f"Apresente os pontos principais do documento {name}",
+                                         model, max_passages=leituras)
+        found = [{k: v for k, v in f.items() if k != "id"} for f in dossier.fact_map().values()]
+        if numeric:
+            found = [f for f in found if number_tokens(f"{f['claim']} {f['quote']}")]
+        if not found:
+            raise ValueError(NO_NUMBERS if numeric else "Não achei no documento fatos para este pedido.")
+    added = {}
+    for fact in found[:6]:
+        added[_next_fact_id(facts, added)] = fact
+    schema = {"type": "object", "properties": {"slide": {"type": "object", "properties": {
+        "tipo": {"type": "string", "enum": [kind]}, "conteudo": slide_schema(kind, list(added))},
+        "required": ["tipo", "conteudo"]}}, "required": ["slide"]}
+    at = numero if inserir else numero - 1
+    neighbors = [print_slide(s) for s in (deck.slides[at - 1:at] + deck.slides[at + (0 if inserir else 1):][:1])]
+    user = (f"Deck: {deck.title}\nEscreva o slide {at + 1}, do tipo {kind}, com o documento \"{name}\".\n"
+            "Vizinhos (não repetir):\n" + "\n".join(neighbors)
+            + (f"\nPedido do usuário para este slide: {ask}" if ask else "")
+            + "\nUse somente os fatos abaixo; cada número do slide precisa estar num fato citado em fontes.\n"
+            + "Regras do tipo: " + json.dumps({kind: KIND_RULES.get(kind, "")}, ensure_ascii=False)
+            + "\nFatos: " + facts_block(list(added), added, all_facts=True))
+    all_facts = {**facts, **added}
+    for attempt in range(2):
+        raw_answer = generate_text(model, CONTENT_SYSTEM, user, response_schema=schema, temperature=.2,
+                                   seed=42 + attempt, context={"stage": "documento_slide", "slide": at + 1,
+                                                               "attempt": attempt})
+        try:
+            data = json.loads(raw_answer)["slide"]
+            slide = clean_visible(json_to_slide(data["tipo"], data["conteudo"]), all_facts)
+            parsed = parse_alto('deck "edição" {\n' + print_slide(slide) + '\n}')
+            ds = check_slide(parsed.slides[0], all_facts, deck.theme)
+            repair = [d for d in ds if d.severity == "ERRO" or d.code in {"A007", "A012", "A018"}]
+            if not repair:
+                return place(slide), added
+            if attempt == 1:
+                # Número que não está no documento não entra em slide de números ou gráfico.
+                if any(d.severity == "ERRO" or (numeric and d.code == "A007") for d in ds):
+                    raise DSLException(ds)
+                return place(slide), added
+            feedback = diagnostics_feedback(repair)
+        except (ValueError, KeyError, TypeError, DSLException) as exc:
+            if attempt == 1:
+                if kind == "grafico":
+                    raise ValueError(NO_NUMBERS) from exc
+                raise
+            feedback = str(exc)
+        user += f"\nResposta anterior:\n{raw_answer}\nRepare somente os problemas:\n{feedback}"
+    raise ValueError("Slide não produzido.")
 
 
 def export_edit(source, out, facts=None):

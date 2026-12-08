@@ -1,0 +1,305 @@
+[
+ {
+  "nome": "vendas.csv",
+  "instrucao": "gráfico das vendas por mês",
+  "texto": "mês,vendas\njaneiro,1300\nfevereiro,1800\nmarço,2100\n",
+  "candidatos": [
+   {
+    "titulo": "Vendas por mês",
+    "unidade": "",
+    "barras": [
+     {
+      "label": "janeiro",
+      "value": 1300
+     },
+     {
+      "label": "fevereiro",
+      "value": 1800
+     },
+     {
+      "label": "março",
+      "value": 2100
+     }
+    ],
+    "total": 3,
+    "linhas": [
+     "mês,vendas",
+     "janeiro,1300",
+     "fevereiro,1800",
+     "março,2100"
+    ]
+   }
+  ],
+  "escolhido": 0
+ },
+ {
+  "nome": "vendas_br.csv",
+  "instrucao": "",
+  "texto": "Região;Vendas (R$ mil);Clientes\nNorte;6,5;120\nSul;20;340\nSudeste;1.300,5;2.100\n",
+  "candidatos": [
+   {
+    "titulo": "Vendas por região",
+    "unidade": "R$ mil",
+    "barras": [
+     {
+      "label": "Norte",
+      "value": 6.5
+     },
+     {
+      "label": "Sul",
+      "value": 20
+     },
+     {
+      "label": "Sudeste",
+      "value": 1300.5
+     }
+    ],
+    "total": 3,
+    "linhas": [
+     "Região;Vendas (R$ mil);Clientes",
+     "Norte;6,5;120",
+     "Sul;20;340",
+     "Sudeste;1.300,5;2.100"
+    ]
+   },
+   {
+    "titulo": "Clientes por região",
+    "unidade": "",
+    "barras": [
+     {
+      "label": "Norte",
+      "value": 120
+     },
+     {
+      "label": "Sul",
+      "value": 340
+     },
+     {
+      "label": "Sudeste",
+      "value": 2100
+     }
+    ],
+    "total": 3,
+    "linhas": [
+     "Região;Vendas (R$ mil);Clientes",
+     "Norte;6,5;120",
+     "Sul;20;340",
+     "Sudeste;1.300,5;2.100"
+    ]
+   }
+  ],
+  "escolhido": 0
+ },
+ {
+  "nome": "relatorio.md",
+  "instrucao": "faça um gráfico dos casos por ano",
+  "texto": "# Relatório\n\nTexto de abertura sem números.\n\n## Casos por ano\n\n| Ano | Casos |\n|-----|-------|\n| 2021 | 900 |\n| 2022 | 1.300 |\n| 2023 | 1.800 |\n\n## Custo por unidade\n\n| Unidade | Custo |\n|---|---|\n| Centro | R$ 20 mil |\n| Norte | R$ 35 mil |\n",
+  "candidatos": [
+   {
+    "titulo": "Casos por ano",
+    "unidade": "",
+    "barras": [
+     {
+      "label": "2021",
+      "value": 900
+     },
+     {
+      "label": "2022",
+      "value": 1300
+     },
+     {
+      "label": "2023",
+      "value": 1800
+     }
+    ],
+    "total": 3,
+    "linhas": [
+     "| Ano | Casos |",
+     "| 2021 | 900 |",
+     "| 2022 | 1.300 |",
+     "| 2023 | 1.800 |"
+    ]
+   },
+   {
+    "titulo": "Custo por unidade",
+    "unidade": "R$",
+    "barras": [
+     {
+      "label": "Centro",
+      "value": 20000
+     },
+     {
+      "label": "Norte",
+      "value": 35000
+     }
+    ],
+    "total": 2,
+    "linhas": [
+     "| Unidade | Custo |",
+     "| Centro | R$ 20 mil |",
+     "| Norte | R$ 35 mil |"
+    ]
+   }
+  ],
+  "escolhido": 0
+ },
+ {
+  "nome": "notas.txt",
+  "instrucao": "",
+  "texto": "Participação por turma:\n- Turma A: 35%\n- Turma B: 42%\n- Turma C: 23%\n\nObservação: a turma B teve mais alunos.\n",
+  "candidatos": [
+   {
+    "titulo": "Participação por turma",
+    "unidade": "%",
+    "barras": [
+     {
+      "label": "Turma A",
+      "value": 35
+     },
+     {
+      "label": "Turma B",
+      "value": 42
+     },
+     {
+      "label": "Turma C",
+      "value": 23
+     }
+    ],
+    "total": 3,
+    "linhas": [
+     "- Turma A: 35%",
+     "- Turma B: 42%",
+     "- Turma C: 23%"
+    ]
+   }
+  ],
+  "escolhido": 0
+ },
+ {
+  "nome": "muitas.csv",
+  "instrucao": "",
+  "texto": "dia;visitas\n1;10\n2;20\n3;30\n4;40\n5;50\n6;60\n7;70\n8;80\n9;90\n",
+  "candidatos": [
+   {
+    "titulo": "Visitas por dia",
+    "unidade": "",
+    "barras": [
+     {
+      "label": "1",
+      "value": 10
+     },
+     {
+      "label": "2",
+      "value": 20
+     },
+     {
+      "label": "3",
+      "value": 30
+     },
+     {
+      "label": "4",
+      "value": 40
+     },
+     {
+      "label": "5",
+      "value": 50
+     },
+     {
+      "label": "6",
+      "value": 60
+     },
+     {
+      "label": "7",
+      "value": 70
+     }
+    ],
+    "total": 9,
+    "linhas": [
+     "dia;visitas",
+     "1;10",
+     "2;20",
+     "3;30",
+     "4;40",
+     "5;50",
+     "6;60",
+     "7;70"
+    ]
+   }
+  ],
+  "escolhido": 0
+ },
+ {
+  "nome": "sem_tabela.txt",
+  "instrucao": "gráfico",
+  "texto": "Em 2022 foram 1.300 casos; em 2023, 1.800. O aumento preocupou a equipe.\nNada aqui é tabela, e esta frase tem vírgula.\n",
+  "candidatos": [],
+  "escolhido": null
+ },
+ {
+  "nome": "unidades_mistas.txt",
+  "instrucao": "",
+  "texto": "Altura: 10 m\nPeso: 20 kg\nIdade: 30 anos\n",
+  "candidatos": [],
+  "escolhido": null
+ },
+ {
+  "nome": "decimais.txt",
+  "instrucao": "",
+  "texto": "Notas médias\na: 1,5\nb: 2,5\nc: 20 mil\n",
+  "candidatos": [
+   {
+    "titulo": "Notas médias",
+    "unidade": "",
+    "barras": [
+     {
+      "label": "a",
+      "value": 1.5
+     },
+     {
+      "label": "b",
+      "value": 2.5
+     },
+     {
+      "label": "c",
+      "value": 20000
+     }
+    ],
+    "total": 3,
+    "linhas": [
+     "a: 1,5",
+     "b: 2,5",
+     "c: 20 mil"
+    ]
+   }
+  ],
+  "escolhido": 0
+ },
+ {
+  "nome": "tab.tsv",
+  "instrucao": "",
+  "texto": "Produto\tPreço\nCafé\t12,50\nChá\t8,00\n",
+  "candidatos": [
+   {
+    "titulo": "Preço por produto",
+    "unidade": "",
+    "barras": [
+     {
+      "label": "Café",
+      "value": 12.5
+     },
+     {
+      "label": "Chá",
+      "value": 8
+     }
+    ],
+    "total": 2,
+    "linhas": [
+     "Produto\tPreço",
+     "Café\t12,50",
+     "Chá\t8,00"
+    ]
+   }
+  ],
+  "escolhido": 0
+ }
+]

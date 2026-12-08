@@ -260,7 +260,7 @@ def creation_progress(id: str):
 
 class AltoEditPayload(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    acao: Literal["refazer", "ajustar", "sem_foto", "excluir", "desfazer", "inserir_foto"]
+    acao: Literal["refazer", "ajustar", "sem_foto", "excluir", "desfazer", "inserir_foto", "documento"]
     slide: int = Field(default=1, ge=1)
     instrucao: str | None = Field(default=None, max_length=2000)
     tema: Literal["auto", "claro", "escuro", "editorial", "vibrante", "natural", "noturno"] | None = None
@@ -270,6 +270,11 @@ class AltoEditPayload(BaseModel):
     # inserir_foto: título do slide novo e posição (depois de qual slide; 0 = começo; ausente = antes da conclusão).
     titulo: str | None = Field(default=None, max_length=80)
     depois: int | None = Field(default=None, ge=0)
+    # documento: id devolvido por POST /api/documents; o tipo sai da instrução, salvo `tipo`; `inserir` cria um
+    # slide novo depois do slide `slide` em vez de substituí-lo.
+    documento: str | None = Field(default=None, pattern=r"^[a-f0-9]{32}$")
+    tipo: Literal["topicos", "numeros", "grafico", "comparacao", "etapas", "linha_do_tempo"] | None = None
+    inserir: bool = False
 
 
 @app.post("/api/criar/{id}/editar")

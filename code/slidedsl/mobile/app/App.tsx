@@ -13,7 +13,7 @@ import {ModelKeeper} from './src/pipeline/modelKeeper';
 import {exportTestData, PPTX_MIME, savePptx, shareFile, storePptx} from './src/storage/exports';
 import {loadModel, type LocalModel} from './src/llm/llamaRn';
 import {generate, GenerationError, type GenerationResult, type Progress} from './src/pipeline/generate';
-import {changePhoto, deleteSlide, editTexts, insertPhotoSlide, moveSlide, redoSlide, removePhoto, setOwnPhoto, setTheme} from './src/pipeline/edit';
+import {changePhoto, deleteSlide, editTexts, editWithDocument, insertPhotoSlide, moveSlide, NEEDS_MODEL, redoSlide, removePhoto, setOwnPhoto, setTheme, type EditKind} from './src/pipeline/edit';
 import {pickPhoto, type PhotoOrigin} from './src/storage/photos';
 import type {ImageSource} from './src/pipeline/images';
 
@@ -31,7 +31,7 @@ const photoSource: ImageSource = {
   },
 };
 import type {SourceChoice, DocumentUsage} from './src/pipeline/sources';
-import {deleteDocument, onIncomingDocument, pendingDocument, readDocument} from './src/storage/documents';
+import {deleteDocument, onIncomingDocument, pendingDocument, pickDocument, readDocument} from './src/storage/documents';
 import {documentKind, documentMetadata, type DocumentFile, type DocumentText} from './src/pipeline/documents';
 import type {CallRecord} from './src/pipeline/types';
 import {testData} from './src/pipeline/testData';
@@ -85,6 +85,10 @@ export default function App() {
   }, [keeper, modelKey, screen, busy, selected]);
   const queuedDocument = useRef<DocumentFile | null>(null);
   const [documentInfo, setDocumentInfo] = useState<DocumentUsage | null>(null);
+  // Documento compartilhado por outro app com a tela de resultado aberta: espera o usuário escolher o slide.
+  const [sharedDocument, setSharedDocument] = useState<DocumentFile | null>(null);
+  const onResult = useRef(false);
+  onResult.current = screen === 'result' && !!result;
   function acceptDocument(document: DocumentFile) {
     setSource({mode: 'document', document}); setDocumentInfo(null); setScreen('request');
     setMessage(`Documento selecionado: ${document.name}`);
@@ -100,6 +104,9 @@ export default function App() {
           if (queuedDocument.current) await deleteDocument(queuedDocument.current);
           queuedDocument.current = document;
           setMessage(`Documento recebido: ${document.name}. Será selecionado ao encerrar a geração atual.`);
+        } else if (onResult.current) {
+          setSharedDocument(previous => { if (previous) void deleteDocument(previous).catch(() => {}); return document; });
+          setMessage(`Documento recebido: ${document.name}. Usar neste slide? Abra “Usar documento” no slide desejado, ou vá em Pedido para criar outra apresentação com ele.`);
         } else acceptDocument(document);
       } catch (e) {if (mounted) setMessage(e instanceof Error ? e.message : String(e));}
     }
@@ -198,7 +205,29 @@ export default function App() {
       return keeper.use(modelKey, llm => redoSlide(current, index, instruction, llm, {onProgress: stage => setMessage(stage)}));
     }, `Slide ${index + 1} refeito.`);
   }
-  const editor = {busy, canUndo: history.length > 0,
+  /** Documento na edição: gráfico de tabela sai sem IA (e sem carregar o modelo); o resto usa o modelo carregado. */
+  async function useDocument(index: number, instruction: string, kind: EditKind | undefined, insert: boolean) {
+    await applyEdit(async current => {
+      const file = sharedDocument ?? await pickDocument();
+      if (!file) return null;
+      try {
+        setMessage(`Lendo ${file.name}`);
+        const document = await readDocument(file);
+        const options = {insert, kind, onProgress: (stage: string) => setMessage(stage)};
+        try { return await editWithDocument(current, index, document, instruction, options); }
+        catch (e) { if (!(e instanceof Error) || e.message !== NEEDS_MODEL) throw e; }
+        if (!await isDownloaded(selected)) throw Error(NEEDS_MODEL);
+        await ensureVerified(selected, () => setMessage('Conferindo SHA-256 do modelo'));
+        if (keeper.loadedKey !== modelKey) setMessage('Carregando modelo para ler o documento');
+        return await keeper.use(modelKey, llm => editWithDocument(current, index, document, instruction, {...options, model: llm}));
+      } finally {
+        await deleteDocument(file).catch(() => {});
+        if (file === sharedDocument) setSharedDocument(null);
+      }
+    }, insert ? `Slide ${index + 2} criado com o documento.` : `Slide ${index + 1} refeito com o documento.`);
+  }
+  const editor = {busy, canUndo: history.length > 0, sharedDocument: sharedDocument?.name ?? null,
+    useDocument: (index: number, instruction: string, kind: EditKind | undefined, insert: boolean) => void useDocument(index, instruction, kind, insert),
     undo: () => void act(async () => {
       const previous = history[history.length - 1];
       if (!previous) return;

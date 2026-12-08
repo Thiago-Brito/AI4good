@@ -39,3 +39,34 @@ pagava a carga fria da tabela. Agora envia `keep_alive` de 30 min (`SLIDEDSL_OLL
 Reuso de prefixo (item 3.4), conferido no código do llama.rn 0.13.0-rc.12 (`cpp/rn-completion.cpp`): cada `completion`
 compara o prompt novo com os tokens já avaliados e só processa o que vem depois do prefixo comum. O prompt do app já
 começa pela parte fixa (sistema, pedido, roteiro) e termina na parte que muda por slide; a ordem não foi alterada.
+
+## Etapa 2 — Usar um documento na edição
+
+Vale no celular (`editWithDocument`, botão "Usar documento" em cada slide) e no PC (`acao: "documento"`, botões
+"Usar documento: substituir este slide" e "inserir depois"). O tipo sai do pedido ou do seletor; os casos de tipo
+(`feira_tipos.json`, 18) e de tabela (`feira_tabelas.json`, 9 documentos) são os mesmos arquivos nos testes dos dois lados.
+
+Medido no PC em 08/12/2026 (i5-10400 + RTX 3060, Ollama `qwen3:4b-instruct`, `usar_documento` direto, 1 execução cada,
+script descartável; o slide de cada linha compilou sem erro):
+
+| Documento e pedido | Tipo que saiu | Tempo | Chamadas à IA |
+| --- | --- | --- | --- |
+| `vendas.csv` (3 linhas), "faça um gráfico das vendas por mês" | grafico | 0,27 s | 0 |
+| `clinica.md` (2 trechos), "Resuma em tópicos", modelo ainda não carregado | topicos | 16,6 s | 3 (2 leituras + 1 slide) |
+| `clinica.md`, "Resuma em tópicos", modelo já carregado | topicos | 9,5 s | 3 |
+| `clinica.md`, "compare os dois planos" | comparacao | 14,8 s | 4 (2 leituras + slide + 1 reparo) |
+| `casos.txt` (3 frases com número), "transforme em gráfico dos casos por ano" | grafico | 4,3 s | 1 |
+
+As duas linhas de "Resuma em tópicos" são a mesma edição antes e depois de o modelo estar na memória: 16,6 s contra 9,5 s
+(uma execução de cada; a diferença inclui a carga do modelo e o cache do prompt, não só a carga).
+
+No celular os tempos não foram medidos nesta etapa (só a lógica, com modelo simulado, em `test/document-edit.test.mjs`).
+
+Diferenças em relação ao plano:
+- Os fatos novos recebem o próximo id numérico (`F7`, `F8`...), não `F_doc_<n>`: a gramática da linguagem só aceita `F` + dígitos.
+- O gráfico mostra no máximo 7 barras (limite do tipo `grafico`); tabela maior usa as 7 primeiras linhas e as notas dizem isso.
+- Para pedidos como "faça um gráfico das vendas" mudarem o tipo, a lista de verbos de troca ganhou "faça um/uma",
+  "monte", "crie", "gere", "resuma em", "em gráfico/tópicos/etapas/números", nos dois lados.
+- No PC a leitura do documento usa os 2 trechos que mais combinam com o pedido (ou os 2 primeiros, se o pedido não
+  tem palavra do documento).
+

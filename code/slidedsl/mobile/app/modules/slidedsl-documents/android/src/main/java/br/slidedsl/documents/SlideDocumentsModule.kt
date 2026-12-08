@@ -107,7 +107,7 @@ class SlideDocumentsModule : Module() {
     name = name.replace('\\', '/').substringAfterLast('/').take(180)
     val mime = context.contentResolver.getType(uri) ?: suggestedMime
     val suffix = name.substringAfterLast('.', "").lowercase()
-    require(suffix in listOf("pdf", "docx", "txt", "md") || mime in listOf("application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "text/plain", "text/markdown", "text/x-markdown")) { "Formato não suportado. Escolha PDF, DOCX, TXT ou MD." }
+    require(suffix in listOf("pdf", "docx", "txt", "md", "csv") || mime in listOf("application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "text/plain", "text/markdown", "text/x-markdown", "text/csv", "text/comma-separated-values")) { "Formato não suportado. Escolha PDF, DOCX, TXT, MD ou CSV." }
     require(size <= maxBytes) { "O documento deve ter no máximo 10 MB." }
     val out = File(root(), UUID.randomUUID().toString())
     try {

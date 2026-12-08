@@ -2,7 +2,7 @@ import type {Facts} from '@slidedsl/core';
 import {prompts, schemaErrors} from './contracts.js';
 import {Recorder} from './usage.js';
 import {checkCancelled} from './types.js';
-import {documentMetadata, genericDocumentRequest, readingPlan, type DocumentChunk, type DocumentFile, type DocumentText} from './documents.js';
+import {documentMetadata, genericDocumentRequest, MAX_EXTRACT_CALLS, readingPlan, type DocumentChunk, type DocumentFile, type DocumentText} from './documents.js';
 import {FRASES_LITERAL_SYSTEM, FRASES_SYSTEM, MAX_SENTENCES, factGrammar, numberedSentences, parseFactLines, splitSentences, type ExtractMode} from './sentences.js';
 export type SourceChoice = {mode: 'none'} | {mode: 'paste'; text: string} |
   {mode: 'wikipedia'; title: string; language: 'pt' | 'en'} | {mode: 'document'; document: DocumentFile};
@@ -82,8 +82,9 @@ export interface DocumentUsage extends ReturnType<typeof documentMetadata> {
 }
 export interface CollectedFacts {facts: Facts; rejected: {item: FactInput; reason: string}[]; source: Passage | null; warning: string | null; document?: DocumentUsage}
 export async function collectDocument(doc: DocumentText, request: string, recorder: Recorder, signal?: AbortSignal,
-  progress?: (stage: string) => void, onDocument?: (doc: DocumentUsage) => void, mode: ExtractMode = 'json'): Promise<CollectedFacts> {
-  const plan = readingPlan(doc, request), selected = plan.batches.flat();
+  progress?: (stage: string) => void, onDocument?: (doc: DocumentUsage) => void, mode: ExtractMode = 'json',
+  limit = MAX_EXTRACT_CALLS): Promise<CollectedFacts> {
+  const plan = readingPlan(doc, request, limit), selected = plan.batches.flat();
   if (!selected.length) throw Error('Nenhum trecho relevante para o pedido. Use um pedido geral ou palavras presentes no documento.');
   const facts: Facts = {}, rejected: CollectedFacts['rejected'] = [], seen = new Set<string>();
   const metadata: DocumentUsage = {...documentMetadata(doc), chunks_used: 0, facts_used: 0, passages: [], max_extract_calls: 6, sections: [], complete: plan.complete};

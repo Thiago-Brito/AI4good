@@ -178,6 +178,26 @@ def _total_usage(out):
     return result
 
 
+def _add_facts(out, added, topic):
+    """Fatos de um documento usado na edição entram no dossiê do trabalho (e em fatos.json, do motor do celular):
+    as próximas edições e a conferência dos números (A007) passam a vê-los."""
+    from .research import Dossier, Fact, Source
+
+    path = out / "dossie.json"
+    dossier = Dossier.load(path) if path.exists() else Dossier(topic=topic)
+    for fid, fact in added.items():
+        source = Source(id=f"S{len(dossier.sources) + 1}", title=fact["source_title"], url=fact["url"],
+                        provider="documentos", snippet=fact["quote"][:300])
+        dossier.sources.append(source)
+        dossier.facts.append(Fact(id=fid, **{**fact, "source_id": source.id}))
+    dossier.save(path)
+    mobile = out / "fatos.json"
+    if mobile.is_file():
+        data = json.loads(mobile.read_text("utf-8"))
+        data.update(added)
+        mobile.write_text(json.dumps(data, ensure_ascii=False, indent=1), "utf-8")
+
+
 def edit_job(id, payload):
     from .alto_edit import ajustar_alto, export_edit, refazer_slide
     from .model_usage import RecordedModel
@@ -206,6 +226,7 @@ def edit_job(id, payload):
         else:
             facts = Dossier.load(out / "dossie.json").fact_map() if (out / "dossie.json").exists() else {}
             source = job["result"]["alto"]
+            added = {}
             if action == "refazer" and job["payload"].get("motor") == "celular":
                 # Trabalho do motor do celular: refaz com o código do app (gramática com limites), como no celular.
                 from .motor_celular import refazer_celular
@@ -217,6 +238,25 @@ def edit_job(id, payload):
                 outline = json.loads((out / "roteiro.json").read_text("utf-8")) if (out / "roteiro.json").exists() else None
                 source = refazer_slide(source, payload["slide"], payload.get("instrucao") or "",
                                        facts, tracked, roteiro=outline)
+            elif action == "documento":
+                from .alto_edit import usar_documento
+
+                def edit_model():
+                    # Só é chamado quando a IA é necessária (gráfico de tabela não carrega modelo).
+                    if job["payload"].get("motor") == "celular":
+                        from .models.llamacpp_model import LlamaCppTextModel
+                        from .motor_celular import modelo_local, servidor
+
+                        base = LlamaCppTextModel("local", base_url=servidor.garantir(
+                            modelo_local(job["payload"]["modelo_local"])["arquivo"]))
+                    else:
+                        base = _model(job["payload"])
+                    return RecordedModel(base, revision, max_calls=6)
+
+                source, added = usar_documento(source, payload["slide"], payload.get("documento") or "",
+                                               payload.get("instrucao") or "", facts, edit_model,
+                                               tipo=payload.get("tipo"), inserir=bool(payload.get("inserir")))
+                facts = {**facts, **added}
             elif action == "inserir_foto":
                 from .alto_edit import inserir_foto
                 from .media import resolve_asset
@@ -232,7 +272,9 @@ def edit_job(id, payload):
             previous_path = revision / "anterior.json"
             previous_path.write_text(json.dumps(job["result"], ensure_ascii=False), "utf-8")
             job.setdefault("history", []).append(str(previous_path.relative_to(out)))
-            if facts:
+            if added:
+                _add_facts(out, added, job["payload"].get("request") or job["payload"].get("pedido") or "")
+            if (out / "dossie.json").exists():
                 Dossier.load(out / "dossie.json").save(revision / "dossie.json")
             result = deepcopy(job["result"])
             result.update(alto=source, source=built.dsl, ir=built.validation.ir.model_dump(mode="json"),

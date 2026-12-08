@@ -198,8 +198,8 @@ def extract_docx(path):
 
 def add_document(name, data):
     suffix = Path(name).suffix.casefold()
-    if suffix not in {".txt", ".md", ".pdf", ".docx"}:
-        raise ValueError("Formatos suportados: TXT, Markdown, PDF textual e DOCX (sem macros).")
+    if suffix not in {".txt", ".md", ".csv", ".pdf", ".docx"}:
+        raise ValueError("Formatos suportados: TXT, Markdown, CSV, PDF textual e DOCX (sem macros).")
     limit = MAX_DOCX_BYTES if suffix == ".docx" else MAX_DOCUMENT_BYTES
     if not 0 < len(data) <= limit:
         raise ValueError("Documento vazio ou maior que o limite: 2 MiB (DOCX: 5 MiB).")
@@ -311,8 +311,10 @@ MAX_PASSAGES = 12
 MAX_PASSAGES_SHORT = 32  # documento que cabe inteiro em max_chars: todos os trechos, até este teto de chamadas
 
 
-def dossier_from_documents(ids, query, model=None, *, max_chars=10800):
-    """Use the research schema and verifier with strictly literal document quotes."""
+def dossier_from_documents(ids, query, model=None, *, max_chars=10800, max_passages=None):
+    """Use the research schema and verifier with strictly literal document quotes.
+
+    `max_passages` (edição de um slide com documento): lê só os trechos que mais combinam com o pedido."""
     from .research import (Dossier, Source, Fact, EXTRACT_SYSTEM, _generate_json,
                            extract_schema, heuristic_facts, normalize, verify_fact)
 
@@ -334,7 +336,16 @@ def dossier_from_documents(ids, query, model=None, *, max_chars=10800):
             return min(chunk["score"], 2) + 3 * bool(narrative) - 4 * commands(chunk)
         pool.sort(key=lambda c: (-score(c), c.get("passage", 0)))
     total = sum(len(c["text"]) for pool in pools for c in pool)
-    if total <= max_chars:
+    if max_passages:
+        ranked = sorted((c for pool in pools for c in pool), key=lambda c: (-c["score"], int(c.get("passage") or 0)))
+        if not ranked:
+            # Pedido sem palavra do documento ("resuma em tópicos"): os primeiros trechos, na ordem do documento.
+            for id in ids:
+                doc = json.loads((document_path(id) / "index.json").read_text("utf-8"))
+                ranked += [{**c, "document_id": id, "document_name": doc["name"], "score": 0} for c in doc["chunks"]
+                           if re.sub(r"(?m)^#+ .*$", "", c["text"]).strip()]
+        selected = sorted(ranked[:max_passages], key=lambda c: int(c.get("passage") or 0))
+    elif total <= max_chars:
         # Documento curto (notas, roteiro escrito pelo autor): lê tudo, na ordem do documento. O limite de
         # 12 trechos por pontuação cortava a segunda metade de um .md dividido em muitos trechos pequenos.
         # Trechos de comandos (blocos de terminal) vão para o fim, como na escolha por pontuação.

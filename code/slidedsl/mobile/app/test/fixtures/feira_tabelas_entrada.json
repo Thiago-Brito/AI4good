@@ -1,0 +1,47 @@
+[
+ {
+  "nome": "vendas.csv",
+  "instrucao": "gráfico das vendas por mês",
+  "texto": "mês,vendas\njaneiro,1300\nfevereiro,1800\nmarço,2100\n"
+ },
+ {
+  "nome": "vendas_br.csv",
+  "instrucao": "",
+  "texto": "Região;Vendas (R$ mil);Clientes\nNorte;6,5;120\nSul;20;340\nSudeste;1.300,5;2.100\n"
+ },
+ {
+  "nome": "relatorio.md",
+  "instrucao": "faça um gráfico dos casos por ano",
+  "texto": "# Relatório\n\nTexto de abertura sem números.\n\n## Casos por ano\n\n| Ano | Casos |\n|-----|-------|\n| 2021 | 900 |\n| 2022 | 1.300 |\n| 2023 | 1.800 |\n\n## Custo por unidade\n\n| Unidade | Custo |\n|---|---|\n| Centro | R$ 20 mil |\n| Norte | R$ 35 mil |\n"
+ },
+ {
+  "nome": "notas.txt",
+  "instrucao": "",
+  "texto": "Participação por turma:\n- Turma A: 35%\n- Turma B: 42%\n- Turma C: 23%\n\nObservação: a turma B teve mais alunos.\n"
+ },
+ {
+  "nome": "muitas.csv",
+  "instrucao": "",
+  "texto": "dia;visitas\n1;10\n2;20\n3;30\n4;40\n5;50\n6;60\n7;70\n8;80\n9;90\n"
+ },
+ {
+  "nome": "sem_tabela.txt",
+  "instrucao": "gráfico",
+  "texto": "Em 2022 foram 1.300 casos; em 2023, 1.800. O aumento preocupou a equipe.\nNada aqui é tabela, e esta frase tem vírgula.\n"
+ },
+ {
+  "nome": "unidades_mistas.txt",
+  "instrucao": "",
+  "texto": "Altura: 10 m\nPeso: 20 kg\nIdade: 30 anos\n"
+ },
+ {
+  "nome": "decimais.txt",
+  "instrucao": "",
+  "texto": "Notas médias\na: 1,5\nb: 2,5\nc: 20 mil\n"
+ },
+ {
+  "nome": "tab.tsv",
+  "instrucao": "",
+  "texto": "Produto\tPreço\nCafé\t12,50\nChá\t8,00\n"
+ }
+]

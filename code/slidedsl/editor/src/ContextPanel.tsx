@@ -579,7 +579,7 @@ export function ContextPanel({
           aria-label="Materiais de referência"
           type="file"
           multiple
-          accept=".txt,.md,.pdf,.docx"
+          accept=".txt,.md,.csv,.pdf,.docx"
           disabled={disabled || working}
           onChange={(e) => void upload(e.target.files)}
         />

@@ -1,0 +1,128 @@
+[
+ {
+  "instrucao": "Reescreva com frases mais curtas e diretas.",
+  "atual": "topicos",
+  "esperado": [
+   "topicos"
+  ]
+ },
+ {
+  "instrucao": "Adapte a linguagem para alunos do ensino fundamental.",
+  "atual": "numeros",
+  "esperado": [
+   "numeros"
+  ]
+ },
+ {
+  "instrucao": "Cite a fonte da foto no texto.",
+  "atual": "topicos",
+  "esperado": [
+   "topicos"
+  ]
+ },
+ {
+  "instrucao": "Transforme este slide em uma comparação entre duas opções.",
+  "atual": "topicos",
+  "esperado": [
+   "comparacao"
+  ]
+ },
+ {
+  "instrucao": "Compare",
+  "atual": "topicos",
+  "esperado": [
+   "comparacao"
+  ]
+ },
+ {
+  "instrucao": "Vire etapas, passo a passo",
+  "atual": "topicos",
+  "esperado": [
+   "etapas"
+  ]
+ },
+ {
+  "instrucao": "Mude para uma linha do tempo",
+  "atual": "topicos",
+  "esperado": [
+   "linha_do_tempo"
+  ]
+ },
+ {
+  "instrucao": "Faça um gráfico das vendas por mês",
+  "atual": "topicos",
+  "esperado": [
+   "grafico"
+  ]
+ },
+ {
+  "instrucao": "faz um resumo em tópicos",
+  "atual": "numeros",
+  "esperado": [
+   "topicos"
+  ]
+ },
+ {
+  "instrucao": "Resuma em tópicos",
+  "atual": "grafico",
+  "esperado": [
+   "topicos"
+  ]
+ },
+ {
+  "instrucao": "compare os dois planos",
+  "atual": "topicos",
+  "esperado": [
+   "comparacao"
+  ]
+ },
+ {
+  "instrucao": "transforma em gráfico",
+  "atual": "topicos",
+  "esperado": [
+   "grafico"
+  ]
+ },
+ {
+  "instrucao": "deixa mais curto",
+  "atual": "etapas",
+  "esperado": [
+   "etapas"
+  ]
+ },
+ {
+  "instrucao": "põe um exemplo do dia a dia",
+  "atual": "ciclo",
+  "esperado": [
+   "ciclo"
+  ]
+ },
+ {
+  "instrucao": "mostre os números principais",
+  "atual": "topicos",
+  "esperado": [
+   "topicos"
+  ]
+ },
+ {
+  "instrucao": "Monte uma linha do tempo com as datas",
+  "atual": "topicos",
+  "esperado": [
+   "linha_do_tempo"
+  ]
+ },
+ {
+  "instrucao": "Converta em estatísticas",
+  "atual": "topicos",
+  "esperado": [
+   "numeros"
+  ]
+ },
+ {
+  "instrucao": "",
+  "atual": "conclusao",
+  "esperado": [
+   "conclusao"
+  ]
+ }
+]

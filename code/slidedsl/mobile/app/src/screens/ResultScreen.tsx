@@ -2,7 +2,7 @@ import {useState} from 'react';
 import {Text, TextInput, View} from 'react-native';
 import type {Slide} from '@slidedsl/core';
 import type {GenerationResult} from '../pipeline/generate';
-import {editableFields, THEMES} from '../pipeline/edit';
+import {DOCUMENT_KINDS, editableFields, THEMES, type EditKind} from '../pipeline/edit';
 import {Button, styles} from '../ui';
 /** Ações de edição; App aplica, recompila, salva o .pptx e guarda a versão anterior para o desfazer. */
 export interface SlideEditor {
@@ -16,9 +16,17 @@ export interface SlideEditor {
   ownPhoto: (index: number, origin: 'gallery' | 'camera') => void;
   /** Slide novo de imagem, com a foto do aparelho, depois do slide `after`. */
   newPhotoSlide: (after: number, origin: 'gallery' | 'camera', title: string) => void;
+  /** Usa um documento (escolhido agora, ou o que foi compartilhado com o app) para reescrever o slide ou inserir um
+   * novo depois dele. Sem `kind`, o tipo sai da instrução. */
+  useDocument: (index: number, instruction: string, kind: EditKind | undefined, insert: boolean) => void;
+  /** Nome do documento compartilhado por outro app que espera um slide (ou null). */
+  sharedDocument: string | null;
 }
+const KIND_LABELS: Record<string, string> = {topicos: 'tópicos', numeros: 'números', grafico: 'gráfico', comparacao: 'comparação',
+  etapas: 'etapas', linha_do_tempo: 'linha do tempo'};
 function SlideCard({result, slide, index, editor}: {result: GenerationResult; slide: Slide; index: number; editor: SlideEditor}) {
-  const [mode, setMode] = useState<'view' | 'text' | 'ai' | 'photo'>('view'), [instruction, setInstruction] = useState('');
+  const [mode, setMode] = useState<'view' | 'text' | 'ai' | 'photo' | 'doc'>('view'), [instruction, setInstruction] = useState('');
+  const [docInstruction, setDocInstruction] = useState(''), [docKind, setDocKind] = useState<EditKind | undefined>(undefined);
   const current = result.deck.slides[index], [photoQuery, setPhotoQuery] = useState(current.image_query ?? '');
   const fields = editableFields(result.deck.slides[index]), [draft, setDraft] = useState<Record<string, string>>({});
   const n = result.deck.slides.length, kind = result.deck.slides[index].kind;
@@ -32,7 +40,22 @@ function SlideCard({result, slide, index, editor}: {result: GenerationResult; sl
       <Button secondary={mode !== 'ai'} disabled={editor.busy} onPress={() => setMode(mode === 'ai' ? 'view' : 'ai')}>Refazer com IA</Button>
       <Button secondary disabled={editor.busy || n <= 2} onPress={() => editor.remove(index)}>Excluir</Button>
       <Button secondary={mode !== 'photo'} disabled={editor.busy} onPress={() => setMode(mode === 'photo' ? 'view' : 'photo')}>Foto</Button>
+      <Button secondary={mode !== 'doc'} disabled={editor.busy} onPress={() => setMode(mode === 'doc' ? 'view' : 'doc')}>Usar documento</Button>
     </View>
+    {mode === 'doc' ? <>
+      <TextInput accessibilityLabel={`O que fazer com o documento no slide ${slide.number}`} style={[styles.input, {minHeight: 80}]} multiline maxLength={300}
+        placeholder="Ex.: resuma em tópicos; compare os dois planos; faça um gráfico das vendas" value={docInstruction} onChangeText={setDocInstruction}/>
+      <Text style={styles.text}>Tipo do slide</Text>
+      <View style={styles.row}>
+        <Button secondary={docKind !== undefined} disabled={editor.busy} onPress={() => setDocKind(undefined)}>automático</Button>
+        {DOCUMENT_KINDS.map(k => <Button key={k} secondary={docKind !== k} disabled={editor.busy} onPress={() => setDocKind(k)}>{KIND_LABELS[k] ?? k}</Button>)}
+      </View>
+      <View style={styles.row}>
+        <Button disabled={editor.busy} onPress={() => {editor.useDocument(index, docInstruction, docKind, false); setMode('view');}}>Substituir este slide</Button>
+        <Button secondary disabled={editor.busy} onPress={() => {editor.useDocument(index, docInstruction, docKind, true); setMode('view');}}>Inserir depois</Button>
+      </View>
+      <Text style={styles.text}>{editor.sharedDocument ? `Usa o documento recebido: ${editor.sharedDocument}.` : 'Escolha um PDF, DOCX, TXT, MD ou CSV.'} No automático o tipo sai do pedido (sem pedido de tipo, fica o atual). Gráfico de tabela (CSV, tabela do documento) é montado sem IA; o resto lê o documento com o modelo.</Text>
+    </> : null}
     {mode === 'photo' ? <>
       <View style={styles.row}>
         <Button disabled={editor.busy} onPress={() => {editor.ownPhoto(index, 'gallery'); setMode('view');}}>Da galeria</Button>
@@ -104,6 +127,7 @@ export default function ResultScreen({result, file, onSave, onShare, editor}: {r
     <Text style={styles.text}>Prévia geométrica simples. Edite slide a slide; o PowerPoint é refeito a cada mudança.</Text>
     <Text style={styles.label}>Estilo</Text>
     <View style={styles.row}>{THEMES.map(t => <Button key={t} secondary={(result.deck.theme ?? 'claro') !== t} disabled={editor.busy} onPress={() => editor.setTheme(t)}>{t}</Button>)}</View>
+    {editor.sharedDocument ? <Text style={styles.warning}>Documento recebido: {editor.sharedDocument}. Usar neste slide? Abra “Usar documento” no slide desejado.</Text> : null}
     {editor.canUndo ? <Button secondary disabled={editor.busy} onPress={editor.undo}>Desfazer última edição</Button> : null}
     {result.ir.slides.map((slide, index) => <SlideCard key={`${slide.number}-${result.deck.slides[index]?.title}`} result={result} slide={slide} index={index} editor={editor}/>)}
     <NewPhotoSlide result={result} editor={editor}/>

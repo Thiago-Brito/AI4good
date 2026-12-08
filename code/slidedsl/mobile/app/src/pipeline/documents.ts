@@ -2,19 +2,21 @@ import JSZip from 'jszip';
 export const MAX_DOCUMENT_BYTES = 10 * 1024 * 1024;
 export const MAX_DOCUMENT_CHARS = 200_000;
 export const MAX_EXTRACT_CALLS = 6;
-export type DocumentKind = 'txt' | 'md' | 'docx' | 'pdf';
+export type DocumentKind = 'txt' | 'md' | 'docx' | 'pdf' | 'csv';
 export interface DocumentFile {uri: string; name: string; bytes: number; mime: string}
 export interface DocumentPart {text: string; heading?: string; headingOnly?: boolean; page?: number}
 /** `section`: seção de nível 1 detectada no PDF ("6 Resultados" para um trecho de "6.4 …"). */
 export interface DocumentChunk {id: string; passage: number; text: string; heading: string; page: number | null; section?: string}
-export interface DocumentText extends DocumentFile {kind: DocumentKind; characters: number; pages: number | null; encoding: string; chunks: DocumentChunk[]}
-export const DOCUMENT_MIMES = ['application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'text/plain', 'text/markdown', 'text/x-markdown'];
+/** `raw`: texto inteiro, com as quebras de linha originais (as tabelas para gráfico são lidas dele; os trechos de 900
+ * caracteres podem cortar uma tabela no meio). */
+export interface DocumentText extends DocumentFile {kind: DocumentKind; characters: number; pages: number | null; encoding: string; chunks: DocumentChunk[]; raw?: string}
+export const DOCUMENT_MIMES = ['application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'text/plain', 'text/markdown', 'text/x-markdown', 'text/csv', 'text/comma-separated-values'];
 export function documentKind(name: string, mime = ''): DocumentKind {
   const suffix = name.split('.').pop()?.toLowerCase();
-  if (['txt', 'md', 'docx', 'pdf'].includes(suffix ?? '')) return suffix as DocumentKind;
+  if (['txt', 'md', 'docx', 'pdf', 'csv'].includes(suffix ?? '')) return suffix as DocumentKind;
   const i = DOCUMENT_MIMES.indexOf(mime.toLowerCase());
-  if (i >= 0) return (['pdf', 'docx', 'txt', 'md', 'md'] as const)[i];
-  throw Error('Formato não suportado. Escolha PDF, DOCX, TXT ou MD.');
+  if (i >= 0) return (['pdf', 'docx', 'txt', 'md', 'md', 'csv', 'csv'] as const)[i];
+  throw Error('Formato não suportado. Escolha PDF, DOCX, TXT, MD ou CSV.');
 }
 export function validateDocument(file: DocumentFile): DocumentKind {
   if (!Number.isFinite(file.bytes) || file.bytes < 0 || file.bytes > MAX_DOCUMENT_BYTES) throw Error('O documento deve ter no máximo 10 MB.');
@@ -206,7 +208,7 @@ export function makeDocument(file: DocumentFile, parts: DocumentPart[], encoding
     }
   }
   if (!chunks.length) throw Error(kind === 'pdf' ? 'PDF sem texto selecionável' : 'Documento sem texto extraível.');
-  return {...file, kind, characters, pages, encoding, chunks};
+  return {...file, kind, characters, pages, encoding, chunks, raw: parts.map(p => p.text).join('\n\n')};
 }
 export async function extractBytes(file: DocumentFile, bytes: Uint8Array): Promise<DocumentText> {
   const kind = validateDocument({...file, bytes: Math.max(file.bytes, bytes.length)});

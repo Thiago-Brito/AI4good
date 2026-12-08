@@ -1,11 +1,15 @@
 // Edição slide a slide da apresentação pronta, no celular (como o editor do PC: refazer com instrução, editar
 // texto, mover, excluir, desfazer). Toda edição recompila o deck com o compilador e gera um PowerPoint novo; se o
 // resultado for inválido, a edição é recusada e a versão anterior continua.
-import {buildAlto, renderPptx, type AltoDeck, type AltoSlide, type Diagnostic} from '@slidedsl/core';
+import {buildAlto, renderPptx, type AltoDeck, type AltoSlide, type Diagnostic, type Facts, type SlideKind} from '@slidedsl/core';
 import {resolveImages, type ImageSource} from './images.js';
-import {jsonToSlide, shortTitle, writeSlide, type GenerationResult, type PlanSlide, type SlideContext} from './generate.js';
+import {factWeight, jsonToSlide, numberTokens, shortTitle, writeSlide, type GenerationResult, type PlanSlide, type SlideContext} from './generate.js';
+import {chartFromTable, pickTable, tablesFromDocument} from './chart.js';
+import {collectDocument} from './sources.js';
+import {splitSentences, literalClaim} from './sentences.js';
+import type {DocumentText} from './documents.js';
 import {Recorder} from './usage.js';
-import type {TextModel} from './types.js';
+import {checkCancelled, type TextModel} from './types.js';
 
 export class EditError extends Error {
   constructor(message: string, readonly diagnostics: Diagnostic[] = []) { super(message); }
@@ -233,9 +237,11 @@ export async function redoSlide(result: GenerationResult, index: number, instruc
   // Só o título da versão atual: com o texto inteiro no prompt, o 0.6B e o 1.7B o copiavam e ignoravam o pedido
   // (teste real pela API do PC, 24/11/2026). O slide é escrito de novo a partir do roteiro e do pedido.
   const base = `\nO slide atual tem o título "${current.title ?? ''}". Escreva uma versão NOVA deste slide, com frases diferentes.\n${ask}`;
-  const plan2 = {...plan, tipo: current.cycle ? 'ciclo' as const : current.kind};
+  const changed = (slide: AltoSlide) => (slide.cycle ? 'ciclo' : slide.kind) !== (current.cycle ? 'ciclo' : current.kind);
+  // O tipo atual fica, salvo pedido explícito de outro ("transforme em comparação"): a mesma regra do PC.
+  const plan2 = {...plan, tipo: allowedKinds(instruction, current.cycle ? 'ciclo' : current.kind)[0]};
   let {accepted, diagnostics} = await writeSlide(ctx, plan2, index, base);
-  if (accepted && visibleText(accepted) === text) {
+  if (accepted && !changed(accepted) && visibleText(accepted) === text) {
     ({accepted, diagnostics} = await writeSlide(ctx, plan2, index,
       `${base}\nSua resposta anterior repetiu a versão atual sem mudanças. Escreva frases novas.`));
     if (accepted && visibleText(accepted) === text) {
@@ -246,6 +252,150 @@ export async function redoSlide(result: GenerationResult, index: number, instruc
   if (!accepted) throw new EditError('A IA não conseguiu refazer o slide; a versão anterior foi mantida.', diagnostics);
   // Slide de imagem: a foto já baixada continua (a busca nova não é refeita aqui).
   if (current.image_file && accepted.kind === 'imagem') { accepted.image_file = current.image_file; accepted.image_query = current.image_query; }
-  const rebuilt = await rebuild(result, slides.map((s, i) => (i === index ? accepted : s)));
+  const plans = result.outline.slides.map((p, i) => (i === index ? {...p, tipo: plan2.tipo} : p));
+  const rebuilt = await rebuild(result, slides.map((s, i) => (i === index ? accepted : s)), plans);
   return {...rebuilt, calls};
+}
+
+// ---- Tipo do slide pela instrução (porte de allowed_kinds/KIND_WORDS de src/slidedsl/alto_edit.py) ----
+// Medido no PC em 23/11/2026: com todos os tipos liberados, o Qwen3 4B trocava 8 de 9 slides editados por `secao`.
+// Por isso o tipo só muda quando é pedido. Os mesmos casos valem nos dois lados (test/fixtures/feira_tipos.json).
+export type EditKind = SlideKind | 'ciclo';
+export const KIND_WORDS: [EditKind, string[]][] = [
+  ['comparacao', ['comparacao', 'comparar', 'compare', 'comparativo', 'versus']],
+  ['etapas', ['etapas', 'passo a passo', 'passos']],
+  ['ciclo', ['ciclo', 'circulo', 'que se repete']],
+  ['linha_do_tempo', ['linha do tempo', 'cronologia', 'cronologico']],
+  ['numeros', ['numeros', 'estatisticas', 'indicadores']],
+  ['citacao', ['citacao', 'frase de destaque']],
+  ['grafico', ['grafico']],
+  ['imagem', ['imagem', 'foto']],
+  ['topicos', ['topicos']],
+  ['secao', ['secao', 'divisoria']],
+  ['capa', ['capa']],
+  ['conclusao', ['conclusao']],
+];
+export const CHANGE_VERBS = ['transform', 'vire', 'virar', 'mude', 'mudar', 'converta', 'converter', 'troque',
+  'trocar', 'refaca como', 'faca como', 'em forma de', 'use o tipo', 'como um slide de',
+  // Pedidos de quem manda um documento ("faça um gráfico das vendas", "resuma em tópicos"), acrescentados nos dois lados.
+  'faca um', 'faca uma', 'monte um', 'monte uma', 'crie um', 'crie uma', 'gere um', 'gere uma', 'resuma em', 'em um grafico',
+  'em grafico', 'em topicos', 'em etapas', 'em numeros'];
+const plainText = (text: string) => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
+
+/** Tipos que a edição pode produzir: o atual, salvo pedido explícito de outro tipo. */
+export function allowedKinds(instruction: string, current: EditKind): EditKind[] {
+  const text = plainText(instruction);
+  const wantsChange = CHANGE_VERBS.some(v => text.includes(v));
+  const requested = KIND_WORDS.filter(([kind, words]) => words.some(w => text.includes(w)) && (wantsChange || kind === 'comparacao'))
+    .map(([kind]) => kind);
+  return requested.length ? requested : [current];
+}
+
+/** Tipos que a tela oferece no seletor "Tipo" ao usar um documento (automático = regra acima). */
+export const DOCUMENT_KINDS: EditKind[] = ['topicos', 'numeros', 'grafico', 'comparacao', 'etapas', 'linha_do_tempo'];
+
+const nextFactId = (facts: Facts, extra: Facts = {}) => {
+  const used = [...Object.keys(facts), ...Object.keys(extra)].map(id => Number(id.match(/^F(\d+)$/)?.[1] ?? 0));
+  return `F${Math.max(0, ...used) + 1}`;
+};
+const overlap = (a: string, b: string) => {
+  const words = (t: string) => new Set(plainText(t).match(/[a-z0-9]{3,}/g) ?? []);
+  const wb = words(b);
+  return [...words(a)].filter(w => wb.has(w)).length;
+};
+
+/** Frases do documento que têm número, como fatos (sem IA): a citação é a própria frase. As que mais combinam com a
+ * instrução vêm primeiro. */
+export function numericFacts(doc: DocumentText, instruction: string, limit = 6): Facts[string][] {
+  const seen = new Set<string>(), rows: {fact: Facts[string]; score: number; order: number}[] = [];
+  for (const chunk of doc.chunks) for (const sentence of splitSentences(chunk.text)) {
+    const tokens = numberTokens(sentence);
+    if (!tokens.size || seen.has(sentence)) continue;
+    seen.add(sentence);
+    rows.push({order: rows.length, score: overlap(instruction, `${chunk.heading} ${sentence}`) * 2 + Math.min(tokens.size, 4),
+      fact: {claim: literalClaim(sentence), quote: sentence, kind: 'numero', value: '', author: '', relevance: 'alta',
+        source_id: `S${chunk.passage}`, source_title: doc.name, url: `documento:${doc.name}#trecho-${chunk.passage}`}});
+  }
+  return rows.sort((a, b) => b.score - a.score || a.order - b.order).slice(0, limit).sort((a, b) => a.order - b.order).map(r => r.fact);
+}
+
+export interface DocumentEditOptions {
+  /** true: insere um slide novo depois do slide `index`; false (padrão): substitui o slide `index`. */
+  insert?: boolean;
+  /** Tipo escolhido na tela; sem ele, vale allowedKinds(instrução, tipo atual). */
+  kind?: EditKind;
+  model?: TextModel; signal?: AbortSignal; onProgress?: (stage: string) => void;
+  /** Leituras do documento com a IA (1 chamada cada). Um slide usa até 3 fatos: 2 leituras bastam. */
+  maxReads?: number;
+}
+export const NO_NUMBERS = 'Não achei números comparáveis nesse documento.';
+/** O pedido precisa da IA e nenhum modelo foi passado (gráfico de tabela não precisa). */
+export const NEEDS_MODEL = 'Baixe e selecione um modelo na tela Modelo para usar este documento.';
+
+/** Usa um documento para escrever um slide (substituir o slide `index` ou inserir depois dele). O tipo sai da
+ * instrução ("faça um gráfico", "compare", "resuma em tópicos") ou do seletor. Gráfico com tabela no documento é
+ * montado sem IA; o resto lê o documento como na geração e escreve o slide com writeSlide, só com os fatos novos,
+ * que entram em result.facts (o A007 e a citação valem). */
+export async function editWithDocument(result: GenerationResult, index: number, doc: DocumentText, instruction: string,
+    options: DocumentEditOptions = {}): Promise<GenerationResult> {
+  const slides = result.deck.slides, current = slides[index];
+  if (!current) throw new EditError('Slide fora da apresentação.');
+  const insert = !!options.insert, at = insert ? index + 1 : index;
+  const ask = instruction.trim();
+  if (ask.length > 300) throw new EditError('Escreva uma instrução de até 300 caracteres.');
+  const base: EditKind = insert ? 'topicos' : current.cycle ? 'ciclo' : current.kind;
+  // Capa, divisória e imagem não mostram o conteúdo de um documento: sem pedido de tipo, o documento vira tópicos.
+  const fallback: EditKind = ['capa', 'secao', 'imagem', 'citacao'].includes(base) ? 'topicos' : base;
+  const kind = options.kind ?? allowedKinds(ask, fallback)[0];
+  const place = (slide: AltoSlide, plan: PlanSlide) => {
+    const next = [...slides], plans = [...result.outline.slides];
+    if (insert) { next.splice(at, 0, slide); plans.splice(at, 0, plan); } else { next[at] = slide; plans[at] = plan; }
+    return {next, plans};
+  };
+  const message = ask || `Pontos principais de ${doc.name}`;
+  // Atalho sem IA: gráfico a partir de uma tabela do documento.
+  if (kind === 'grafico') {
+    const table = pickTable(tablesFromDocument(doc), ask);
+    if (table) {
+      const id = nextFactId(result.facts), {data, fact} = chartFromTable(table, doc.name, id);
+      const {next, plans} = place(jsonToSlide('grafico', data), {tipo: 'grafico', mensagem: message, objetivo: `Mostrar os números de ${doc.name}.`, fatos: [id]});
+      return rebuild({...result, facts: {...result.facts, [id]: fact}}, next, plans);
+    }
+  }
+  const numeric = kind === 'grafico' || kind === 'numeros';
+  // Frases com número de um documento sem números: nem adianta carregar o modelo.
+  const numbered = kind === 'grafico' ? numericFacts(doc, ask) : [];
+  if (kind === 'grafico' && numbered.length < 2 && new Set(numbered.flatMap(f => [...numberTokens(String(f.quote))])).size < 2) throw new EditError(NO_NUMBERS);
+  if (!options.model) throw new EditError(NEEDS_MODEL);
+  const recorder = new Recorder(options.model, (options.maxReads ?? 2) + 4, options.signal);
+  let found: Facts[string][] = numbered;  // gráfico sem tabela: as frases com número são os fatos; a IA só monta as barras
+  if (kind !== 'grafico') {
+    const collected = await collectDocument(doc, ask || `Apresente os pontos principais do documento ${doc.name}`, recorder, options.signal,
+      options.onProgress, undefined, result.slideMode === 'json' ? 'json' : 'frases', options.maxReads ?? 2);
+    found = Object.values(collected.facts);
+    if (numeric) found = found.filter(f => numberTokens(`${String(f.claim ?? '')} ${String(f.quote ?? '')}`).size);
+    if (!found.length) throw new EditError(numeric ? NO_NUMBERS : 'Não achei no documento fatos para este pedido.');
+  }
+  checkCancelled(options.signal);
+  const added: Facts = {};
+  for (const fact of found) added[nextFactId(result.facts, added)] = fact;
+  const facts = {...result.facts, ...added}, ids = Object.keys(added);
+  // O slide é escrito com os 3 primeiros fatos da lista: resultados e números na frente, depois a ordem do documento.
+  const ranked = [...ids].sort((a, b) => factWeight(added[b]) - factWeight(added[a]) || ids.indexOf(a) - ids.indexOf(b));
+  const plan: PlanSlide = {tipo: kind, mensagem: message, objetivo: `Usar o documento ${doc.name} neste slide.`, fatos: (numeric ? ranked : ids).slice(0, 6)};
+  const before = slides.slice(0, at), after = slides.slice(insert ? at : at + 1);
+  const outline = insert ? [...result.outline.slides.slice(0, at), plan, ...result.outline.slides.slice(at)]
+    : result.outline.slides.map((p, i) => (i === at ? plan : p));
+  const ctx: SlideContext = {request: result.request, deck: result.deck, facts, ids, mode: 'with_facts', slideMode: result.slideMode,
+    recorder, repairTruncated: false, summary: outline.map((s, i) => `${i + 1}. ${s.tipo}: ${s.mensagem}`).join('\n'),
+    progress: stage => options.onProgress?.(stage), before, after, n: before.length + after.length + 1, signal: options.signal,
+    literalDetails: result.literalDetails};
+  const extra = `\nEste slide usa o documento "${doc.name}". Use somente os fatos deste slide.${ask ? `\nPedido do usuário para este slide: ${ask}` : ''}`;
+  const {accepted, diagnostics} = await writeSlide(ctx, plan, at, extra);
+  if (!accepted) {
+    throw new EditError(kind === 'grafico' ? NO_NUMBERS : 'A IA não conseguiu escrever o slide com esse documento; a versão anterior foi mantida.', diagnostics);
+  }
+  const {next, plans} = place(accepted, plan);
+  const rebuilt = await rebuild({...result, facts}, next, plans);
+  return {...rebuilt, calls: [...result.calls, ...recorder.calls]};
 }

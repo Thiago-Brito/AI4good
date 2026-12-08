@@ -1,5 +1,5 @@
 const {withAndroidManifest} = require('expo/config-plugins');
-const mimes = ['application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'text/plain', 'text/markdown', 'text/x-markdown'];
+const mimes = ['application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'text/plain', 'text/markdown', 'text/x-markdown', 'text/csv', 'text/comma-separated-values'];
 module.exports = function withDocuments(config) {
   return withAndroidManifest(config, mod => {
     const activities = mod.modResults.manifest.application[0].activity;
