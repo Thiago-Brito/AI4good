@@ -268,7 +268,9 @@ class AltoEditPayload(BaseModel):
     foto_arquivo: str | None = Field(default=None, max_length=250)
     mover_para: int | None = Field(default=None, ge=1)
     # inserir_foto: título do slide novo e posição (depois de qual slide; 0 = começo; ausente = antes da conclusão).
-    titulo: str | None = Field(default=None, max_length=80)
+    # ajustar: `titulo` ou `subtitulo` troca o texto desse campo do slide (comando de voz "o título é ...").
+    titulo: str | None = Field(default=None, max_length=160)
+    subtitulo: str | None = Field(default=None, max_length=300)
     depois: int | None = Field(default=None, ge=0)
     # documento: id devolvido por POST /api/documents; o tipo sai da instrução, salvo `tipo`; `inserir` cria um
     # slide novo depois do slide `slide` em vez de substituí-lo.

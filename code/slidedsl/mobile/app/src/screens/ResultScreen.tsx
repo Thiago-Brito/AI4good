@@ -3,6 +3,8 @@ import {Text, TextInput, View} from 'react-native';
 import type {Slide} from '@slidedsl/core';
 import type {GenerationResult} from '../pipeline/generate';
 import {DOCUMENT_KINDS, editableFields, THEMES, type EditKind} from '../pipeline/edit';
+import {parseVoiceCommand, planVoiceAction, type VoiceAction} from '../pipeline/voiceCommands';
+import VoiceInput from '../VoiceInput';
 import {Button, styles} from '../ui';
 /** Ações de edição; App aplica, recompila, salva o .pptx e guarda a versão anterior para o desfazer. */
 export interface SlideEditor {
@@ -30,6 +32,32 @@ function SlideCard({result, slide, index, editor}: {result: GenerationResult; sl
   const current = result.deck.slides[index], [photoQuery, setPhotoQuery] = useState(current.image_query ?? '');
   const fields = editableFields(result.deck.slides[index]), [draft, setDraft] = useState<Record<string, string>>({});
   const n = result.deck.slides.length, kind = result.deck.slides[index].kind;
+  // Comando de voz deste slide: a fala vira uma ação (voiceCommands.ts, sem IA) e só é aplicada depois do toque em Confirmar.
+  const [heard, setHeard] = useState<{spoken: string; action?: VoiceAction; question?: string; target?: number; problem?: string} | null>(null);
+  const [focused, setFocused] = useState<string | null>(null);
+  const append = (current: string, spoken: string, max: number) => (current.trim() ? `${current.trim()} ${spoken}` : spoken).slice(0, max);
+  const onCommand = (spoken: string) => {
+    const action = parseVoiceCommand(spoken);
+    if (!action) return;
+    const plan = planVoiceAction(action, index, n);
+    const problem = !plan.ok ? plan.message
+      : action.type === 'text' && !fields.some(f => f.path === action.field) ? `Este slide não tem ${action.field === 'title' ? 'título' : 'subtítulo'}.`
+      : action.type === 'delete' && n <= 2 ? 'A apresentação precisa ficar com pelo menos 2 slides.' : undefined;
+    setHeard(problem ? {spoken, problem} : {spoken, action, question: plan.ok ? plan.question : '', target: plan.ok ? plan.target : undefined});
+  };
+  const applyCommand = () => {
+    const action = heard?.action;
+    setHeard(null);
+    if (!action) return;
+    if (action.type === 'delete') editor.remove(index);
+    else if (action.type === 'move') editor.move(index, heard!.target!);
+    else if (action.type === 'text') editor.editTexts(index, {[action.field]: action.value});
+    else if (action.type === 'photo') editor.ownPhoto(index, action.origin);
+    else if (action.type === 'photo_search') editor.changePhoto(index, action.query);
+    else if (action.type === 'photo_remove') editor.removePhoto(index);
+    else if (action.type === 'document') editor.useDocument(index, '', undefined, false);
+    else editor.redo(index, action.instruction.slice(0, 300));
+  };
   return <View style={styles.card}>
     <Text style={styles.label}>Slide {slide.number} · {kind}</Text>
     <Thumbnail slide={slide}/>
@@ -42,9 +70,21 @@ function SlideCard({result, slide, index, editor}: {result: GenerationResult; sl
       <Button secondary={mode !== 'photo'} disabled={editor.busy} onPress={() => setMode(mode === 'photo' ? 'view' : 'photo')}>Foto</Button>
       <Button secondary={mode !== 'doc'} disabled={editor.busy} onPress={() => setMode(mode === 'doc' ? 'view' : 'doc')}>Usar documento</Button>
     </View>
+    <VoiceInput compact disabled={editor.busy} label="🎤 Falar uma edição" accessibilityLabel={`Falar uma edição para o slide ${slide.number}`}
+      hint="Ouvindo… diga a edição deste slide (ex.: “sobe”, “o título é…”, “deixa mais curto”)." onFinalText={onCommand}/>
+    {heard ? <View style={{gap: 8, padding: 10, borderWidth: 1, borderColor: '#1F3A68', borderRadius: 8}}>
+      <Text style={styles.text}>Ouvi: “{heard.spoken}”</Text>
+      {heard.problem ? <Text style={styles.warning}>{heard.problem}</Text> : <Text style={styles.label}>{heard.question}</Text>}
+      <View style={styles.row}>
+        {heard.action ? <Button disabled={editor.busy} onPress={applyCommand}>Confirmar</Button> : null}
+        <Button secondary onPress={() => setHeard(null)}>{heard.action ? 'Cancelar' : 'Fechar'}</Button>
+      </View>
+    </View> : null}
     {mode === 'doc' ? <>
       <TextInput accessibilityLabel={`O que fazer com o documento no slide ${slide.number}`} style={[styles.input, {minHeight: 80}]} multiline maxLength={300}
         placeholder="Ex.: resuma em tópicos; compare os dois planos; faça um gráfico das vendas" value={docInstruction} onChangeText={setDocInstruction}/>
+      <VoiceInput compact label="🎤 Ditar" accessibilityLabel={`Ditar o pedido do documento do slide ${slide.number}`} hint="Ouvindo… diga o que fazer com o documento."
+        onFinalText={t => setDocInstruction(c => append(c, t, 300))}/>
       <Text style={styles.text}>Tipo do slide</Text>
       <View style={styles.row}>
         <Button secondary={docKind !== undefined} disabled={editor.busy} onPress={() => setDocKind(undefined)}>automático</Button>
@@ -76,13 +116,19 @@ function SlideCard({result, slide, index, editor}: {result: GenerationResult; sl
       {fields.map(f => <View key={f.path} style={{gap: 4}}>
         <Text style={styles.text}>{f.label}</Text>
         <TextInput accessibilityLabel={`${f.label} do slide ${slide.number}`} style={[styles.input, f.multiline && {minHeight: 80}]}
-          multiline={f.multiline} value={draft[f.path] ?? f.value} onChangeText={text => setDraft(d => ({...d, [f.path]: text}))}/>
+          multiline={f.multiline} value={draft[f.path] ?? f.value} onFocus={() => setFocused(f.path)} onChangeText={text => setDraft(d => ({...d, [f.path]: text}))}/>
       </View>)}
+      <VoiceInput compact label="🎤 Ditar no campo" accessibilityLabel={`Ditar texto no campo selecionado do slide ${slide.number}`}
+        hint={`Ouvindo… o texto entra em ${fields.find(f => f.path === focused)?.label ?? 'um campo: toque em um campo antes'}.`}
+        onFinalText={t => { const f = fields.find(x => x.path === focused); if (f) setDraft(d => ({...d, [f.path]: append(d[f.path] ?? f.value, t, 2000)})); }}/>
+      <Text style={styles.text}>Toque em um campo e depois em “Ditar no campo”: a fala é acrescentada ao fim do texto.</Text>
       <Button disabled={editor.busy || !Object.keys(draft).length} onPress={() => {editor.editTexts(index, draft); setMode('view');}}>Salvar texto</Button>
     </> : null}
     {mode === 'ai' ? <>
       <TextInput accessibilityLabel={`Instrução para refazer o slide ${slide.number}`} style={[styles.input, {minHeight: 80}]} multiline maxLength={300}
         placeholder="Ex.: use um exemplo do dia a dia; deixe mais curto" value={instruction} onChangeText={setInstruction}/>
+      <VoiceInput compact label="🎤 Ditar" accessibilityLabel={`Ditar a instrução para refazer o slide ${slide.number}`} hint="Ouvindo… diga como refazer este slide."
+        onFinalText={t => setInstruction(c => append(c, t, 300))}/>
       <Text style={styles.text}>Reescreve só este slide (1 chamada + 1 reparo), com as mesmas regras da geração. O modelo fica carregado por 5 minutos depois do último uso.</Text>
       <Button disabled={editor.busy} onPress={() => {editor.redo(index, instruction); setMode('view');}}>Refazer este slide</Button>
     </> : null}

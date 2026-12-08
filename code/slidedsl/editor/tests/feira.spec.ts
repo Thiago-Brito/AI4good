@@ -1,0 +1,271 @@
+import { test, expect, type Page } from "@playwright/test";
+import fs from "node:fs/promises";
+import path from "node:path";
+import { apiBaseURL } from "./helpers";
+
+// Feira: foto do computador, documento e voz na edição de um slide (os mesmos recursos do celular).
+// O servidor de edição é simulado; o que se confere é o que a tela envia.
+
+/** Reconhecedor de fala falso: cada `start()` entrega a próxima frase de `window.__falas`. */
+function fakeSpeech(page: Page, phrases: string[]) {
+  return page.addInitScript((list) => {
+    const queue = [...list];
+    class Fake {
+      lang = "";
+      interimResults = false;
+      continuous = false;
+      onresult: ((e: unknown) => void) | null = null;
+      onerror: ((e: unknown) => void) | null = null;
+      onend: (() => void) | null = null;
+      start() {
+        (window as unknown as { __lang: string }).__lang = this.lang;
+        setTimeout(() => {
+          const transcript = queue.shift();
+          if (transcript) this.onresult?.({ results: [[{ transcript }]] });
+          this.onend?.();
+        }, 20);
+      }
+      stop() {
+        this.onend?.();
+      }
+      abort() {}
+    }
+    const w = window as unknown as Record<string, unknown>;
+    w.SpeechRecognition = Fake;
+    w.webkitSpeechRecognition = Fake;
+  }, phrases);
+}
+
+async function openEdits(
+  page: Page,
+  request: Parameters<Parameters<typeof test>[2]>[0]["request"],
+) {
+  const source = await fs.readFile(
+    path.resolve("../examples/cinco_slides.sld"),
+    "utf8",
+  );
+  const response = await request.post(apiBaseURL + "/api/parse", {
+    data: { source },
+  });
+  const ir = (await response.json()).ir;
+  const job = {
+    id: "f".repeat(32),
+    state: "completed",
+    events: [],
+    error: null,
+    history: [] as string[],
+    usage: null,
+    result: {
+      source,
+      alto: 'deck "fixture" { capa { titulo "fixture" } }',
+      ir,
+      diagnostics: [],
+      folder: "outputs/fixture",
+      report: { valid: true, calls: 5, seconds: 1, theme: "claro" },
+    },
+  };
+  const sent: Record<string, unknown>[] = [];
+  await page.route("**/api/models", (route) =>
+    route.fulfill({ json: { models: [{ name: "mock" }] } }),
+  );
+  await page.route("**/api/criar", (route) => route.fulfill({ json: job }));
+  await page.route("**/api/criar/*/editar", async (route) => {
+    sent.push(route.request().postDataJSON());
+    job.history = ["versoes/fixture/anterior.json"];
+    await route.fulfill({ json: job });
+  });
+  await page.goto("/");
+  await page
+    .getByRole("button", { name: "Criar apresentação", exact: true })
+    .click();
+  return sent;
+}
+
+test("documento num slide: envia o arquivo, o pedido e o tipo; apaga o envio depois", async ({
+  page,
+  request,
+}) => {
+  const sent = await openEdits(page, request);
+  let uploaded: Record<string, unknown> = {};
+  let deleted = "";
+  await page.route("**/api/documents", async (route) => {
+    uploaded = route.request().postDataJSON();
+    await route.fulfill({
+      status: 201,
+      json: { id: "d".repeat(32), name: "vendas.csv", chunk_count: 1 },
+    });
+  });
+  await page.route("**/api/documents/*", async (route) => {
+    deleted = route.request().method();
+    await route.fulfill({ json: { deleted: true } });
+  });
+  const slide = page.getByRole("article", {
+    name: "Editar slide 2",
+    exact: true,
+  });
+  await slide
+    .getByLabel("O que fazer com o documento no slide 2")
+    .fill("faça um gráfico das vendas");
+  await slide
+    .getByLabel("Tipo do slide 2 com o documento")
+    .selectOption("grafico");
+  const chooser = page.waitForEvent("filechooser");
+  await slide
+    .getByRole("button", { name: "Usar documento: inserir depois" })
+    .click();
+  await (
+    await chooser
+  ).setFiles({
+    name: "vendas.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from("mês,vendas\njaneiro,1300\nfevereiro,1800\n"),
+  });
+  await expect.poll(() => sent.length).toBe(1);
+  expect(uploaded.name).toBe("vendas.csv");
+  expect(sent[0]).toEqual({
+    acao: "documento",
+    slide: 2,
+    documento: "d".repeat(32),
+    instrucao: "faça um gráfico das vendas",
+    tipo: "grafico",
+    inserir: true,
+  });
+  await expect.poll(() => deleted).toBe("DELETE");
+});
+
+test("foto do computador num slide de tópicos: reduz, envia e aplica no slide", async ({
+  page,
+  request,
+}) => {
+  const sent = await openEdits(page, request);
+  let image: Record<string, unknown> = {};
+  await page.route("**/api/images/local", async (route) => {
+    image = route.request().postDataJSON();
+    await route.fulfill({ json: { asset: "assets/usuario/foto.jpg" } });
+  });
+  // PNG 1×1 válido: o navegador abre, redesenha em JPEG e envia.
+  const png = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
+    "base64",
+  );
+  await page
+    .getByLabel("Enviar foto do computador para o slide 3")
+    .setInputFiles({ name: "equipe.png", mimeType: "image/png", buffer: png });
+  await expect.poll(() => sent.length).toBe(1);
+  expect(image).toMatchObject({
+    name: "equipe.jpg",
+    author: "Foto do usuário",
+    license_note: "Própria",
+  });
+  expect(sent[0]).toEqual({
+    acao: "ajustar",
+    slide: 3,
+    foto_arquivo: "assets/usuario/foto.jpg",
+  });
+});
+
+test("voz por slide: mostra o que entendeu e só aplica depois de confirmar", async ({
+  page,
+  request,
+}) => {
+  await fakeSpeech(page, [
+    "apaga este slide",
+    "move para a posição 2",
+    "o título é Vendas do semestre",
+    "deixa mais curto",
+    "move para a posição 30",
+    "usa um documento",
+    "ditado no campo",
+  ]);
+  const sent = await openEdits(page, request);
+  await expect(page.getByText("enviam o áudio ao serviço")).toBeVisible();
+  const slide = page.getByRole("article", {
+    name: "Editar slide 3",
+    exact: true,
+  });
+  const speak = slide.getByRole("button", {
+    name: "Falar uma edição para o slide 3",
+  });
+  const confirm = slide.getByRole("group", {
+    name: "Comando de voz do slide 3",
+  });
+
+  await speak.click();
+  await expect(confirm).toContainText("Excluir o slide 3?");
+  expect(
+    await page.evaluate(() => (window as unknown as { __lang: string }).__lang),
+  ).toBe("pt-BR");
+  expect(sent).toHaveLength(0); // nada é aplicado sem o clique
+  await confirm.getByRole("button", { name: "Cancelar" }).click();
+  await expect(confirm).toHaveCount(0);
+  expect(sent).toHaveLength(0);
+
+  await speak.click();
+  await expect(confirm).toContainText("Mover o slide 3 para a posição 2?");
+  await confirm.getByRole("button", { name: "Confirmar" }).click();
+  await expect
+    .poll(() => sent.at(-1))
+    .toEqual({ acao: "ajustar", slide: 3, mover_para: 2 });
+
+  await speak.click();
+  await expect(confirm).toContainText(
+    "Trocar o título do slide 3 para “Vendas do semestre”?",
+  );
+  await confirm.getByRole("button", { name: "Confirmar" }).click();
+  await expect
+    .poll(() => sent.at(-1))
+    .toEqual({ acao: "ajustar", slide: 3, titulo: "Vendas do semestre" });
+
+  await speak.click();
+  await expect(confirm).toContainText(
+    "Refazer o slide 3 com a IA: “Deixa mais curto”?",
+  );
+  await confirm.getByRole("button", { name: "Confirmar" }).click();
+  await expect
+    .poll(() => sent.at(-1))
+    .toEqual({ acao: "refazer", slide: 3, instrucao: "Deixa mais curto" });
+
+  await speak.click();
+  await expect(confirm).toContainText("não existe a posição 30");
+  await expect(confirm.getByRole("button", { name: "Confirmar" })).toHaveCount(
+    0,
+  );
+  await confirm.getByRole("button", { name: "Fechar" }).click();
+
+  await speak.click();
+  await expect(confirm).toContainText(
+    "Escolher um documento para usar no slide 3?",
+  );
+  const chooser = page.waitForEvent("filechooser");
+  await confirm.getByRole("button", { name: "Confirmar" }).click();
+  await chooser; // o seletor de documento deste slide abre
+  expect(sent).toHaveLength(3);
+
+  // Ditado: a fala entra no campo de instrução, sem aplicar nada.
+  await slide
+    .getByRole("button", { name: "Ditar a instrução do slide 3" })
+    .click();
+  await expect(slide.getByLabel("Instrução para o slide 3")).toHaveValue(
+    "Ditado no campo",
+  );
+  expect(sent).toHaveLength(3);
+});
+
+test("navegador sem reconhecimento de fala: os botões de voz não aparecem", async ({
+  page,
+  request,
+}) => {
+  await page.addInitScript(() => {
+    delete (window as unknown as Record<string, unknown>).SpeechRecognition;
+    delete (window as unknown as Record<string, unknown>)
+      .webkitSpeechRecognition;
+  });
+  await openEdits(page, request);
+  await expect(
+    page.getByRole("article", { name: "Editar slide 3", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /Falar uma edição/ }),
+  ).toHaveCount(0);
+  await expect(page.getByText("enviam o áudio ao serviço")).toHaveCount(0);
+});

@@ -3,6 +3,15 @@ import type { Deck, Slide } from "./types";
 import { Preview } from "./Preview";
 import { uploadOwnPhoto } from "./photo";
 import { DOCUMENT_KINDS, editWithDocument } from "./documentEdit";
+import { VoiceButton, VOICE_NOTICE, speechRecognition } from "./VoiceButton";
+import {
+  parseVoiceCommand,
+  planVoiceAction,
+  type VoiceAction,
+} from "./voiceCommands";
+
+const appendSpoken = (current: string, spoken: string, max: number) =>
+  (current.trim() ? `${current.trim()} ${spoken}` : spoken).slice(0, max);
 
 /** Envia a foto escolhida e aplica a edição; erros de envio aparecem como os erros de edição. */
 async function withPhoto(
@@ -26,16 +35,18 @@ function DocumentEdit({
   number,
   disabled,
   edit,
+  input,
 }: {
   number: number;
   disabled: boolean;
   edit: (payload: Record<string, unknown>) => Promise<void>;
+  /** Seletor de arquivo do documento; o comando de voz "usa um documento" também o abre. */
+  input: React.RefObject<HTMLInputElement | null>;
 }) {
   const [instruction, setInstruction] = useState("");
   const [kind, setKind] = useState("");
   const [error, setError] = useState("");
   const insert = useRef(false);
-  const input = useRef<HTMLInputElement>(null);
   const choose = (inserting: boolean) => {
     insert.current = inserting;
     input.current?.click();
@@ -52,6 +63,10 @@ function DocumentEdit({
           onChange={(e) => setInstruction(e.target.value)}
         />
       </label>
+      <VoiceButton
+        label={`Ditar o pedido do documento do slide ${number}`}
+        onText={(t) => setInstruction((c) => appendSpoken(c, t, 300))}
+      />
       <label>
         Tipo do slide
         <select
@@ -83,7 +98,11 @@ function DocumentEdit({
             instrucao: instruction,
             tipo: kind,
             inserir: insert.current,
-          }).catch((x) => setError(x instanceof Error ? x.message : String(x)));
+          })
+            .finally(() => {
+              insert.current = false;
+            })
+            .catch((x) => setError(x instanceof Error ? x.message : String(x)));
         }}
       />
       <button onClick={() => choose(false)}>
@@ -116,6 +135,54 @@ function SlideEdit({
   const [photo, setPhoto] = useState("");
   const [photoError, setPhotoError] = useState("");
   const number = slide.number;
+  const photoInput = useRef<HTMLInputElement>(null);
+  const documentInput = useRef<HTMLInputElement>(null);
+  // Comando de voz deste slide: a fala vira uma ação (voiceCommands.ts, sem IA, o mesmo arquivo do celular) e só
+  // é aplicada depois do clique em Confirmar.
+  const [heard, setHeard] = useState<{
+    spoken: string;
+    action?: VoiceAction;
+    question?: string;
+    target?: number;
+    problem?: string;
+  } | null>(null);
+  const onCommand = (spoken: string) => {
+    const action = parseVoiceCommand(spoken);
+    if (!action) return;
+    const plan = planVoiceAction(action, number - 1, deck.slides.length);
+    setHeard(
+      plan.ok
+        ? { spoken, action, question: plan.question, target: plan.target }
+        : { spoken, problem: plan.message },
+    );
+  };
+  const applyCommand = () => {
+    const action = heard?.action;
+    const target = heard?.target;
+    setHeard(null);
+    if (!action) return;
+    if (action.type === "delete") void edit({ acao: "excluir", slide: number });
+    else if (action.type === "move")
+      void edit({ acao: "ajustar", slide: number, mover_para: target! + 1 });
+    else if (action.type === "text")
+      void edit({
+        acao: "ajustar",
+        slide: number,
+        [action.field === "title" ? "titulo" : "subtitulo"]: action.value,
+      });
+    else if (action.type === "photo") photoInput.current?.click();
+    else if (action.type === "photo_search")
+      void edit({ acao: "ajustar", slide: number, foto_buscar: action.query });
+    else if (action.type === "photo_remove")
+      void edit({ acao: "sem_foto", slide: number });
+    else if (action.type === "document") documentInput.current?.click();
+    else
+      void edit({
+        acao: "refazer",
+        slide: number,
+        instrucao: action.instruction,
+      });
+  };
   return (
     <article aria-label={`Editar slide ${number}`}>
       <h4>Slide {number}</h4>
@@ -126,6 +193,33 @@ function SlideEdit({
         diagnostics={[]}
         onSelect={() => {}}
       />
+      <VoiceButton
+        label={`Falar uma edição para o slide ${number}`}
+        disabled={disabled}
+        onText={onCommand}
+      />
+      {heard && (
+        <div
+          className="voice-confirm"
+          role="group"
+          aria-label={`Comando de voz do slide ${number}`}
+        >
+          <small>Ouvi: “{heard.spoken}”</small>
+          {heard.problem ? (
+            <p role="alert">{heard.problem}</p>
+          ) : (
+            <strong>{heard.question}</strong>
+          )}
+          {heard.action && (
+            <button disabled={disabled} onClick={applyCommand}>
+              Confirmar
+            </button>
+          )}
+          <button onClick={() => setHeard(null)}>
+            {heard.action ? "Cancelar" : "Fechar"}
+          </button>
+        </div>
+      )}
       <label>
         Instrução para o slide {number}
         <input
@@ -135,6 +229,11 @@ function SlideEdit({
           onChange={(e) => setInstruction(e.target.value)}
         />
       </label>
+      <VoiceButton
+        label={`Ditar a instrução do slide ${number}`}
+        disabled={disabled}
+        onText={(t) => setInstruction((c) => appendSpoken(c, t, 2000))}
+      />
       <button
         disabled={disabled || !instruction.trim()}
         onClick={() =>
@@ -170,6 +269,7 @@ function SlideEdit({
       <label>
         Enviar foto do computador para o slide {number}
         <input
+          ref={photoInput}
           type="file"
           accept="image/*"
           aria-label={`Enviar foto do computador para o slide ${number}`}
@@ -191,7 +291,12 @@ function SlideEdit({
         slide de imagem, com o título e os itens que couberem.
       </small>
       {photoError && <p role="alert">{photoError}</p>}
-      <DocumentEdit number={number} disabled={disabled} edit={edit} />
+      <DocumentEdit
+        number={number}
+        disabled={disabled}
+        edit={edit}
+        input={documentInput}
+      />
       <button
         disabled={disabled || number === 1}
         onClick={() =>
@@ -283,6 +388,7 @@ export function AltoSlideEdits({
   return (
     <section aria-label="Revisões da apresentação">
       <h3>Editar apresentação</h3>
+      {speechRecognition() && <small>{VOICE_NOTICE}</small>}
       <button
         disabled={disabled || !canUndo}
         onClick={() => void edit({ acao: "desfazer" })}

@@ -134,14 +134,23 @@ def refazer_slide(deck_slda, numero, instrucao, fatos, modelo, *, roteiro=None, 
 
 
 def ajustar_alto(source, *, numero=1, tema=None, foto_buscar=None, foto_arquivo=None,
-                  sem_foto=False, mover_para=None, excluir=False):
+                  sem_foto=False, mover_para=None, excluir=False, titulo=None, subtitulo=None):
     deck = parse_alto(source)
     spans = slide_spans(source)
     if not 1 <= numero <= len(spans):
         raise ValueError("Número de slide fora do deck.")
-    operations = sum(bool(x) for x in (tema, foto_buscar, foto_arquivo, sem_foto, mover_para, excluir))
+    operations = sum(bool(x) for x in (tema, foto_buscar, foto_arquivo, sem_foto, mover_para, excluir,
+                                       titulo, subtitulo))
     if operations != 1:
         raise ValueError("Escolha exatamente um ajuste.")
+    if titulo or subtitulo:
+        # Texto de um campo ditado por voz ("o título é ..."): só troca o campo que o slide já tem, como no celular.
+        slide = deck.slides[numero - 1]
+        field, name, value = ("title", "título", titulo) if titulo else ("subtitle", "subtítulo", subtitulo)
+        if getattr(slide, field) is None:
+            raise ValueError(f"Este slide não tem {name}.")
+        setattr(slide, field, " ".join(value.split()))
+        return replace_slide(source, numero, slide)
     if tema:
         from .auto_theme import choose_theme
 

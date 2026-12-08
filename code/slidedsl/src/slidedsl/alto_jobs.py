@@ -267,7 +267,9 @@ def edit_job(id, payload):
                 source = ajustar_alto(source, numero=payload["slide"],
                     tema=payload.get("tema"), foto_buscar=payload.get("foto_buscar"),
                     foto_arquivo=payload.get("foto_arquivo"), sem_foto=action == "sem_foto",
-                    mover_para=payload.get("mover_para"), excluir=action == "excluir")
+                    mover_para=payload.get("mover_para"), excluir=action == "excluir",
+                    titulo=payload.get("titulo") if action == "ajustar" else None,
+                    subtitulo=payload.get("subtitulo") if action == "ajustar" else None)
             built = export_edit(source, revision, facts)
             previous_path = revision / "anterior.json"
             previous_path.write_text(json.dumps(job["result"], ensure_ascii=False), "utf-8")

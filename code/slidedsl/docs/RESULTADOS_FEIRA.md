@@ -70,3 +70,28 @@ Diferenças em relação ao plano:
 - No PC a leitura do documento usa os 2 trechos que mais combinam com o pedido (ou os 2 primeiros, se o pedido não
   tem palavra do documento).
 
+## Etapa 2b — Edição por voz
+
+Cada slide tem um microfone ("Falar uma edição"), no celular e no PC. A fala é interpretada sem IA por
+`voiceCommands.ts`, um arquivo só para as duas plataformas (cópia em `editor/src/`, com teste de igualdade byte a byte).
+A tela mostra a frase ouvida e a pergunta ("Excluir o slide 3?"); nada é aplicado sem o toque em Confirmar.
+
+| Fala | Ação |
+| --- | --- |
+| "apaga este slide", "exclui" | excluir |
+| "sobe", "desce", "move para a posição 2", "posição três", "coloca no começo", "coloca no fim" | mover |
+| "o título é ...", "muda o título para ...", "troca o subtítulo para ..." | texto do campo |
+| "põe uma foto", "tira uma foto" | galeria ou câmera (celular); seletor de arquivo (PC) |
+| "busca uma foto de ..." | foto da internet (só em slide de imagem, como no botão) |
+| "tira a foto" | remover a foto |
+| "usa um documento" | seletor de documento deste slide |
+| qualquer outra ("deixa mais curto", "transforma em gráfico") | refazer com a IA; o tipo sai da regra da etapa 2 |
+
+O que foi conferido: 41 frases → ação esperada (`test/voice-commands.test.mjs`); no PC, a tela com um reconhecedor
+simulado (`editor/tests/feira.spec.ts`: confirma, cancela, posição inexistente, ditado no campo, botão escondido sem a API).
+O que não foi conferido: fala real. Não havia aparelho nem microfone nesta etapa, então a taxa de acerto do reconhecedor do
+Android e do navegador em pt-BR não foi medida.
+
+No PC o Chrome e o Edge enviam o áudio ao serviço de reconhecimento do navegador (a tela avisa); no celular vale a voz
+offline do Android quando o modelo pt-BR está instalado, como já era no pedido inicial.
+

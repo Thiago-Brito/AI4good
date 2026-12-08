@@ -494,3 +494,21 @@ textarea {
   min-height: 0;
   overflow: hidden;
 }
+
+/* Feira: comando de voz e documento em cada slide. */
+.alto-slide-edits .voice-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.alto-slide-edits .voice-confirm {
+  display: grid;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+}
+.alto-slide-edits .document-edit {
+  display: grid;
+  gap: 6px;
+}
