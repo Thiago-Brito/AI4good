@@ -543,3 +543,7 @@ continuam como etapas futuras do plano maior; o histórico desta rodada é espec
 - Verificação: nenhuma entrada SLIDEDSL_CONTACT restante no .env; conferidas as condições de envio em research.py e media.py. Sem chamadas de rede de teste.
 - Pendente: reiniciar processos que carregaram o .env; comparar regras com IA; medir tokens e custo com pesquisa; reduzir dados e definir exclusão, incluindo cópias sincronizadas.
 - Releitura dos §§ 1 e 4: as justificativas de necessidade de IA ainda precisam ser revistas à luz das regras alternativas da auditoria; não houve substituição de passos nem nova medição.
+
+## Revisão do artigo pelo orientador — 02/12/2026
+- [x] `scripts/contar_reparos.py`: conta os diagnósticos que acionaram reparos no teste 3 (saída em outputs/teste3/reparos.json); A018, A005, A012 e A016 lideram nos três modos. Em 03/12 passou a gravar `tipo_do_erro_criado` (A005 em 4 de 6 sem restrição, 4 de 6 com JSON e 9 de 11 com gramática); os demais campos não mudaram.
+- [x] `scripts/figuras_revisao.py`: renderiza no LibreOffice slides já gerados (teste 2, teste 3, teste 9 v0.7.7 e SlidesBench) e monta as figuras do artigo revisado.
