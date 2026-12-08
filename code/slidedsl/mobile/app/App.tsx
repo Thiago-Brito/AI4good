@@ -11,7 +11,7 @@ import {models, suggestedModel, modelAllowed} from './src/models';
 import {ensureVerified, isDownloaded, isVerified, modelUri} from './src/storage/models';
 import {ModelKeeper} from './src/pipeline/modelKeeper';
 import {exportTestData, PPTX_MIME, savePptx, shareFile, storePptx} from './src/storage/exports';
-import {loadModel, type LocalModel} from './src/llm/llamaRn';
+import {benchmark, loadModel, type LocalModel} from './src/llm/llamaRn';
 import {generate, GenerationError, type GenerationResult, type Progress} from './src/pipeline/generate';
 import {changePhoto, deleteSlide, editTexts, editWithDocument, insertPhotoSlide, moveSlide, NEEDS_MODEL, redoSlide, removePhoto, setOwnPhoto, setTheme, type EditKind} from './src/pipeline/edit';
 import {pickPhoto, type PhotoOrigin} from './src/storage/photos';
@@ -35,6 +35,8 @@ import {deleteDocument, onIncomingDocument, pendingDocument, pickDocument, readD
 import {documentKind, documentMetadata, type DocumentFile, type DocumentText} from './src/pipeline/documents';
 import type {CallRecord} from './src/pipeline/types';
 import {testData} from './src/pipeline/testData';
+import {bestVariant, estimateSeconds, fairModel, FAIR_MODELS, FAIR_SLIDES, formatDuration, VARIANTS, type BenchRow} from './src/pipeline/tuning';
+import {readSettings, writeSettings} from './src/storage/settings';
 import {deviceSnapshot} from './src/device';
 export default function App() {
   const [screen, setScreen] = useState<'request' | 'model' | 'progress' | 'result'>('request');
@@ -56,11 +58,55 @@ export default function App() {
   // uso ou com o app mais de 1 min em segundo plano (galeria, câmera e compartilhar deixam o app em segundo plano por
   // alguns segundos; liberar na hora faria cada foto custar uma carga nova).
   const keeper = useRef(new ModelKeeper<LocalModel>((key, onProgress) => {
-    const [id, device] = key.split('|'), spec = models.find(m => m.id === id);
+    const [id, device, variant] = key.split('|'), spec = models.find(m => m.id === id);
     if (!spec) throw Error('Modelo desconhecido.');
-    return loadModel(modelUri(spec), device === 'gpu', onProgress);
+    return loadModel(modelUri(spec), device === 'gpu', onProgress, VARIANTS.find(v => v.id === variant)?.tuning);
   })).current;
-  const modelKey = `${selected.id}|${gpu ? 'gpu' : 'cpu'}`;
+  // Modo feira (etapa 3.5): modelo mais leve, até 5 slides e o ajuste que ganhou no teste de velocidade DESTE aparelho.
+  const [fair, setFairState] = useState(false);
+  const [bench, setBench] = useState<{model: string; rows: BenchRow[]; at: string} | null>(null);
+  const benchRef = useRef(bench);
+  benchRef.current = bench;
+  useEffect(() => {
+    void readSettings().then(saved => {
+      if (saved.bench) { benchRef.current = saved.bench; setBench(saved.bench); }
+      if (saved.fair) void setFair(true);
+    });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const measured = bench && bench.model === selected.id ? bench.rows : null;
+  const best = measured ? bestVariant(measured) : {id: 'padrao', gain: 0};
+  const variant = fair ? best.id : 'padrao';
+  const bestRow = measured?.find(r => r.id === variant && !r.error) ?? null;
+  const estimate = bestRow ? formatDuration(estimateSeconds(bestRow, slides)) : null;
+  const modelKey = `${selected.id}|${gpu ? 'gpu' : 'cpu'}|${variant}`;
+  async function setFair(on: boolean) {
+    if (on) {
+      const ready = Object.fromEntries(await Promise.all(FAIR_MODELS.map(async id => [id, await isDownloaded(models.find(m => m.id === id)!)])));
+      const id = fairModel(ready);
+      if (!id) { setMessage('Modo feira: baixe o Qwen3 0.6B ou importe o Qwen3 0.6B SlideDSL (LoRA) antes.'); return; }
+      setSelected(models.find(m => m.id === id)!); setSlides(n => Math.min(n, FAIR_SLIDES)); setGrammarSlides(true);
+    }
+    setFairState(on);
+    void writeSettings({fair: on, bench: benchRef.current ?? undefined}).catch(() => {});
+  }
+  /** Teste de velocidade do modelo selecionado: libera o modelo carregado, mede cada ajuste e guarda o resultado. */
+  async function runBenchmark() {
+    if (busy) return;
+    setBusy(true);
+    try {
+      if (!await isDownloaded(selected)) throw Error('Baixe ou importe o modelo selecionado antes de medir.');
+      await ensureVerified(selected, () => setMessage('Conferindo SHA-256 do modelo'));
+      await keeper.release();
+      const rows = await benchmark(modelUri(selected), setMessage);
+      const next = {model: selected.id, rows, at: new Date().toISOString()};
+      setBench(next); await writeSettings({fair, bench: next});
+      const winner = bestVariant(rows);
+      setMessage(winner.id === 'padrao' ? 'Teste concluído: nenhum ajuste ganhou do padrão por 5% ou mais; o padrão fica.'
+        : `Teste concluído: “${VARIANTS.find(v => v.id === winner.id)?.label}” foi ${Math.round(winner.gain * 100)}% mais rápido; vale no modo feira.`);
+    } catch (e) { setMessage(e instanceof Error ? e.message : String(e)); }
+    finally { setBusy(false); }
+  }
   const loadStats = useRef({ms: 0, reused: false});
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | null = null, left = 0;
@@ -258,8 +304,9 @@ export default function App() {
       {result ? <Button secondary={screen !== 'result'} disabled={busy} onPress={() => setScreen('result')}>Resultado</Button> : null}
     </View>
     {message ? <Text accessibilityLiveRegion="polite" style={styles.error}>{message}</Text> : null}
-    {screen === 'request' ? <><Text style={styles.text}>Selecionado: {selected.label}</Text><RequestScreen request={request} setRequest={setRequest} slides={slides} setSlides={setSlides} source={source} setSource={setSource} onGenerate={() => void run()}/></> : null}
-    {screen === 'model' ? <ModelScreen selected={selected} onSelect={setSelected} gpu={gpu} setGpu={setGpu} grammarSlides={grammarSlides} setGrammarSlides={setGrammarSlides} photos={photos} setPhotos={setPhotos}/> : null}
+    {screen === 'request' ? <><Text style={styles.text}>Selecionado: {selected.label}{fair ? ` · modo feira${estimate ? ` · estimativa para ${slides} slides: ${estimate}` : ''}` : ''}</Text><RequestScreen request={request} setRequest={setRequest} slides={slides} setSlides={setSlides} source={source} setSource={setSource} onGenerate={() => void run()}/></> : null}
+    {screen === 'model' ? <ModelScreen fair={fair} setFair={on => void setFair(on)} bench={measured} benchAt={bench?.model === selected.id ? bench.at : null}
+      best={best} estimate={estimate} slides={slides} locked={busy} onBenchmark={() => void runBenchmark()} selected={selected} onSelect={setSelected} gpu={gpu} setGpu={setGpu} grammarSlides={grammarSlides} setGrammarSlides={setGrammarSlides} photos={photos} setPhotos={setPhotos}/> : null}
     {screen === 'progress' ? <>
       <ActivityIndicator size="large"/><Text accessibilityLiveRegion="polite" style={styles.heading}>{progress.stage}</Text>
       {documentInfo ? <Text style={styles.text}>{documentInfo.name} · {documentInfo.type.toUpperCase()} · {documentInfo.pages === null ? 'sem paginação' : `${documentInfo.pages} páginas`} · {documentInfo.characters} caracteres · {documentInfo.chunks_used}/{documentInfo.chunks_total} trechos · {documentInfo.facts_used} fatos</Text> : null}

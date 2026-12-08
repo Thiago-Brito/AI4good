@@ -1,10 +1,11 @@
 import {initLlama, type LlamaContext} from 'llama.rn';
 import type {TextModel, Usage} from '../pipeline/types';
 import {checkCancelled} from '../pipeline/types';
+import {initParams, VARIANTS, type BenchRow, type Tuning} from '../pipeline/tuning';
 export interface LocalModel extends TextModel {release(): Promise<void>}
-export async function loadModel(path: string, gpu = false, onProgress?: (n: number) => void): Promise<LocalModel> {
-  const context: LlamaContext = await initLlama({model: path, n_ctx: 4096,
-    n_batch: 256, n_gpu_layers: gpu ? 99 : 0, use_mmap: true}, onProgress);
+/** `tuning`: ajuste medido neste aparelho pelo teste de velocidade (tela Modelo); vazio = padrão de sempre. */
+export async function loadModel(path: string, gpu = false, onProgress?: (n: number) => void, tuning: Tuning = {}): Promise<LocalModel> {
+  const context: LlamaContext = await initLlama(initParams(path, gpu, tuning), onProgress);
   return {
     async complete({system, user, schema, grammar, signal}) {
       checkCancelled(signal);
@@ -40,4 +41,28 @@ export async function loadModel(path: string, gpu = false, onProgress?: (n: numb
     },
     release: () => context.release(),
   };
+}
+
+// Texto fixo do teste de velocidade: ~300 tokens lidos e 48 escritos, sem gramática, mesma semente.
+const BENCH_PROMPT = `<|im_start|>system\nVocê escreve slides curtos em português.<|im_end|>\n<|im_start|>user\n${
+  'A energia solar residencial usa painéis no telhado para gerar eletricidade durante o dia. O inversor converte a corrente contínua em alternada. A conta de luz cai quando a casa consome o que gera. '.repeat(6)
+}\nEscreva três tópicos curtos sobre o texto. /no_think<|im_end|>\n<|im_start|>assistant\n`;
+/** Teste de velocidade: carrega o modelo com cada ajuste, lê o mesmo texto e escreve 48 tokens. Uma variante que
+ * falha (GPU sem suporte, por exemplo) fica com `error` e o teste continua. Nenhum outro modelo pode estar carregado. */
+export async function benchmark(path: string, onProgress: (message: string) => void, variants = VARIANTS): Promise<BenchRow[]> {
+  const rows: BenchRow[] = [];
+  for (const [k, variant] of variants.entries()) {
+    onProgress(`Medindo ${k + 1}/${variants.length}: ${variant.label}`);
+    let context: LlamaContext | null = null;
+    try {
+      const start = Date.now();
+      context = await initLlama(initParams(path, false, variant.tuning));
+      const load_ms = Date.now() - start;
+      const result = await context.completion({prompt: BENCH_PROMPT, n_predict: 48, temperature: 0, seed: 42});
+      rows.push({id: variant.id, load_ms, prompt_tps: result.timings?.prompt_per_second ?? 0, write_tps: result.timings?.predicted_per_second ?? 0});
+    } catch (e) {
+      rows.push({id: variant.id, load_ms: 0, prompt_tps: 0, write_tps: 0, error: e instanceof Error ? e.message : String(e)});
+    } finally { await context?.release().catch(() => {}); }
+  }
+  return rows;
 }

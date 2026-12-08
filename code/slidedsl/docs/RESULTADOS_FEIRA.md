@@ -95,3 +95,36 @@ Android e do navegador em pt-BR não foi medida.
 No PC o Chrome e o Edge enviam o áudio ao serviço de reconhecimento do navegador (a tela avisa); no celular vale a voz
 offline do Android quando o modelo pt-BR está instalado, como já era no pedido inicial.
 
+## Etapa 3.3 a 3.5 — Parâmetros do llama.rn, teste de velocidade e modo feira
+
+Os parâmetros do plano existem no llama.rn 0.13.0-rc.12 (`n_threads`, `flash_attn_type`, `cache_type_k`/`cache_type_v`,
+`n_batch`). O padrão do app não mudou (`n_ctx` 4096, `n_batch` 256, CPU): sem aparelho para medir, nenhum ajuste foi
+ligado por conta própria. O que entrou:
+
+- **Teste de velocidade no aparelho** (tela Modelo, "Medir velocidade neste aparelho"): carrega o modelo selecionado com
+  cada ajuste (padrão, 4 threads, 6 threads, flash attention, flash attention + cache KV em 8 bits, lote de 512, GPU),
+  lê o mesmo texto e escreve 48 tokens com a mesma semente, e mostra carga, leitura e escrita em tokens por segundo.
+  Variante que falha (GPU sem suporte) aparece como "falhou" e o teste continua.
+- **Regra**: um ajuste só passa a valer se for pelo menos 5% mais rápido que o padrão numa chamada típica
+  (700 tokens lidos + 220 escritos), e só no modo feira. Sem teste, ou sem ganho, fica o padrão (`tuning.ts`, 5 testes).
+- **Modo feira**: Qwen3 0.6B SlideDSL (LoRA) se estiver no aparelho (senão o 0.6B), no máximo 5 slides, o ajuste que
+  ganhou no teste e a estimativa de tempo calculada com o teste (roteiro + 1 chamada por slide + 1 reparo a cada 3).
+
+Medição no PC, só para indicar a direção (não é tempo de celular). `llama-bench` do llama.cpp, CPU do i5-10400
+(`-ngl 0`), `Qwen3-0.6B-SlideDSL-LoRA-Q4_K_M.gguf`, 512 tokens lidos e 128 escritos, 3 repetições, 08/12/2026:
+
+| Ajuste | Leitura (tok/s) | Escrita (tok/s) | Contra a 1ª linha |
+| --- | --- | --- | --- |
+| 4 threads, lote 256 (equivale ao padrão do app) | 1626 ± 62 | 55,0 ± 0,2 | — |
+| 2 threads | 1521 ± 42 | 40,9 ± 0,1 | escrita −26% |
+| 6 threads | 1655 ± 83 | 57,3 ± 0,7 | escrita +4% |
+| flash attention | 1901 ± 41 | 57,8 ± 0,4 | leitura +17%, escrita +5% |
+| flash attention + cache KV q8_0 | 1867 ± 54 | 33,0 ± 5,0 | escrita −40% |
+| lote 512 | 2502 ± 177 | 52,8 ± 2,3 | leitura +54%, escrita −4% |
+
+Leitura: no PC a escrita domina o tempo de uma chamada (220 tokens a 55 tok/s = 4 s; 700 lidos a 1626 tok/s = 0,4 s),
+então só flash attention e 6 threads ajudaram, e pouco; o cache em 8 bits piorou. A velocidade de leitura acima é alta
+para CPU e o binário é o build com CUDA: não foi conferido se a leitura teve ajuda da placa, então a coluna de leitura
+vale menos que a de escrita. Em celular ARM a proporção entre leitura e escrita é outra; por isso a decisão fica com o
+teste no próprio aparelho.
+

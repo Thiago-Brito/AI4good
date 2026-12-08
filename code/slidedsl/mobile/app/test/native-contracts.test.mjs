@@ -21,7 +21,12 @@ async function llama(overrides = {}) {
       tokens_evaluated: 100, tokens_predicted: 10, timings: {prompt_ms: 25, predicted_ms: 50}};},
     stopCompletion: async () => {seen.stopped = true;}, release: async () => {seen.released = true;}, ...overrides,
   };
-  const mod = await load('src/llm/llamaRn.ts', {'llama.rn': {initLlama: async params => {seen.init = params; return context;}}, '../pipeline/types': {checkCancelled}});
+  seen.inits = [];
+  const mod = await load('src/llm/llamaRn.ts', {'llama.rn': {initLlama: async params => {
+    seen.init = params; seen.inits.push(params);
+    if (overrides.failGpu && params.n_gpu_layers) throw Error('GPU sem suporte');
+    return context;
+  }}, '../pipeline/types': {checkCancelled}, '../pipeline/tuning': await import('../outputs/tests/pipeline/tuning.js')});
   return {seen, context, mod};
 }
 test('adaptador llama real: CPU padrão, contexto 4096, JSON Schema nativo e timings', async () => {
@@ -155,4 +160,28 @@ test('Metro resolve .js para TS fonte e mantém JS/JSON compilados do núcleo', 
   const compiled = {...context, originModulePath: path.resolve('../slidedsl-core/dist/index.js')};
   assert.equal(config.resolver.resolveRequest(compiled, './render.js', 'android'), './render.js');
   assert.ok(config.watchFolders.includes(path.resolve('../slidedsl-core')));
+});
+
+test('adaptador llama: padrão inalterado sem ajuste; ajuste medido vira parâmetros do initLlama; contexto sempre 4096', async () => {
+  const {mod, seen} = await llama();
+  await mod.loadModel('file:///model.gguf');
+  assert.deepEqual(seen.init, {model: 'file:///model.gguf', n_ctx: 4096, n_batch: 256, n_gpu_layers: 0, use_mmap: true});
+  await mod.loadModel('file:///model.gguf', false, undefined, {flash_attn: true, kv_q8: true, n_threads: 4, n_batch: 512});
+  assert.deepEqual(seen.init, {model: 'file:///model.gguf', n_ctx: 4096, n_batch: 512, n_gpu_layers: 0, use_mmap: true,
+    n_threads: 4, flash_attn_type: 'on', cache_type_k: 'q8_0', cache_type_v: 'q8_0'});
+  await mod.loadModel('file:///model.gguf', false, undefined, {gpu: true});
+  assert.equal(seen.init.n_gpu_layers, 99);
+});
+
+test('teste de velocidade: mede cada variante, libera o modelo entre elas e segue quando a GPU falha', async () => {
+  let released = 0;
+  const {mod, seen} = await llama({failGpu: true, release: async () => { released++; },
+    completion: async params => { seen.bench = params; return {text: 'ok', timings: {prompt_per_second: 100, predicted_per_second: 10}}; }});
+  const messages = [], rows = await mod.benchmark('file:///model.gguf', m => messages.push(m));
+  assert.equal(rows.length, 7); assert.equal(seen.inits.length, 7); assert.equal(released, 6);
+  assert.deepEqual(rows[0], {id: 'padrao', load_ms: rows[0].load_ms, prompt_tps: 100, write_tps: 10});
+  assert.match(rows.at(-1).error, /GPU sem suporte/);
+  assert.equal(seen.bench.n_predict, 48); assert.equal(seen.bench.seed, 42); assert.equal(seen.bench.grammar, undefined);
+  assert.ok(seen.inits.every(p => p.n_ctx === 4096));
+  assert.match(messages[0], /Medindo 1\/7: Padrão do app/);
 });

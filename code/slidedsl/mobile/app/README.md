@@ -77,3 +77,18 @@ durante uma geração o seleciona quando a operação atual termina. O original
 permanece com seu provedor; a cópia privada é apagada ao trocar de documento.
 
 Resultados desta rodada e pendências do aparelho: `docs/APK_DOCUMENTOS_RELATORIO.md`.
+
+## Feira (APK 0.8.0)
+
+Plano em `docs/PLANO_FEIRA.md`; medições e roteiro em `docs/RESULTADOS_FEIRA.md`. Na tela de resultado, cada slide tem:
+
+- **Foto**: foto da galeria ou da câmera (reduzida para até 1600 px, sem EXIF); slide que não é de imagem vira slide de
+  imagem. "Novo slide com foto" insere um slide antes da conclusão.
+- **Usar documento**: PDF, DOCX, TXT, MD ou CSV. O tipo do slide sai do pedido ("resuma em tópicos", "compare",
+  "faça um gráfico") ou do seletor. Gráfico com tabela no documento é montado sem IA; o resto lê até 2 trechos.
+- **Falar uma edição**: comando de voz só daquele slide ("sobe", "o título é...", "põe uma foto", "deixa mais curto").
+  O app mostra o que entendeu e só aplica depois de **Confirmar**. Há ditado nos campos de texto.
+
+O modelo fica carregado entre a geração e as edições (5 min sem uso, ou 1 min em segundo plano, liberam a memória).
+Na tela **Modelo**: "Medir velocidade neste aparelho" compara os ajustes do llama.rn e "Modo feira" usa o modelo leve,
+até 5 slides e o ajuste que ganhou por 5% ou mais nesse teste (sem teste, nada muda).
