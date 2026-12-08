@@ -173,15 +173,18 @@ test('adaptador llama: padrão inalterado sem ajuste; ajuste medido vira parâme
   assert.equal(seen.init.n_gpu_layers, 99);
 });
 
-test('teste de velocidade: mede cada variante, libera o modelo entre elas e segue quando a GPU falha', async () => {
+test('teste de velocidade: faz a chamada de slide real (gramática) em cada variante, libera o modelo e segue quando a GPU falha', async () => {
   let released = 0;
   const {mod, seen} = await llama({failGpu: true, release: async () => { released++; },
-    completion: async params => { seen.bench = params; return {text: 'ok', timings: {prompt_per_second: 100, predicted_per_second: 10}}; }});
-  const messages = [], rows = await mod.benchmark('file:///model.gguf', m => messages.push(m));
+    completion: async params => { seen.bench = params; return {text: 'ok', truncated: true, timings: {prompt_per_second: 100, predicted_per_second: 10}}; }});
+  const {benchmarkCall} = await import('../outputs/tests/pipeline/generate.js');
+  const call = benchmarkCall();
+  assert.match(call.grammar, /root ::=/); assert.match(call.user, /Escreva o slide 2 \(tipo topicos\)/);
+  const messages = [], rows = await mod.benchmark('file:///model.gguf', call, m => messages.push(m));
   assert.equal(rows.length, 7); assert.equal(seen.inits.length, 7); assert.equal(released, 6);
   assert.deepEqual(rows[0], {id: 'padrao', load_ms: rows[0].load_ms, prompt_tps: 100, write_tps: 10});
   assert.match(rows.at(-1).error, /GPU sem suporte/);
-  assert.equal(seen.bench.n_predict, 48); assert.equal(seen.bench.seed, 42); assert.equal(seen.bench.grammar, undefined);
+  assert.equal(seen.bench.n_predict, 48); assert.equal(seen.bench.seed, 42); assert.equal(seen.bench.grammar, call.grammar);
   assert.ok(seen.inits.every(p => p.n_ctx === 4096));
   assert.match(messages[0], /Medindo 1\/7: Padrão do app/);
 });

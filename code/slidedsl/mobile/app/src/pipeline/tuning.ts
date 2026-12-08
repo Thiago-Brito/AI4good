@@ -1,6 +1,6 @@
 // Ajustes de velocidade do modelo no aparelho (plano da feira, etapa 3.3 e 3.5). Nada aqui muda o padrão do app:
-// cada ajuste só vale depois de medido NESTE aparelho pelo "Teste de velocidade" da tela Modelo e só se ganhar
-// do padrão por pelo menos 5%. O contexto fica em 4096 (o prompt do slide precisa).
+// um ajuste só vale depois de medido NESTE aparelho pelo "Teste de velocidade" da tela Modelo, se ganhar do padrão
+// por pelo menos 5%, e com a chave "Usar o ajuste do teste" ligada pelo usuário. O contexto fica em 4096.
 
 /** Parâmetros do initLlama (llama.rn 0.13) que o teste compara. Vazio = como o app sempre carregou. */
 export interface Tuning {n_threads?: number; flash_attn?: boolean; kv_q8?: boolean; n_batch?: number; gpu?: boolean}
@@ -28,8 +28,9 @@ export function initParams(path: string, gpu: boolean, tuning: Tuning = {}) {
 /** Uma linha do teste: carga, leitura do prompt e escrita, em tokens por segundo; `error` se a variante falhou. */
 export interface BenchRow {id: string; load_ms: number; prompt_tps: number; write_tps: number; error?: string}
 
-// Uma chamada típica de slide no modo gramática (médias de docs/RESULTADOS_T5.md): ~700 tokens lidos, ~220 escritos.
-export const CALL_PROMPT_TOKENS = 700, CALL_OUTPUT_TOKENS = 220;
+// Uma chamada típica de slide no modo gramática: médias da geração de 5 slides no emulador em 08/12/2026
+// (8 chamadas, 12.432 tokens lidos e 1.838 escritos).
+export const CALL_PROMPT_TOKENS = 1550, CALL_OUTPUT_TOKENS = 230;
 /** Segundos de uma chamada típica com as velocidades medidas. */
 export function callSeconds(row: Pick<BenchRow, 'prompt_tps' | 'write_tps'>): number {
   if (!(row.prompt_tps > 0) || !(row.write_tps > 0)) return Infinity;
@@ -37,24 +38,31 @@ export function callSeconds(row: Pick<BenchRow, 'prompt_tps' | 'write_tps'>): nu
 }
 
 export const MIN_GAIN = 0.05;
-/** A variante que fica: a mais rápida numa chamada típica, se ganhar do padrão por pelo menos 5%; senão o padrão. */
+/** A variante que fica: a mais rápida numa chamada típica, se ganhar do padrão por pelo menos 5%; senão o padrão.
+ * Entre variantes a menos de 5 pontos da melhor, fica a primeira da lista (a mais simples): no emulador, em
+ * 08/12/2026, 6 threads ganhou de 4 threads por 0,3 ponto, diferença menor que o ruído de uma medição só. */
 export function bestVariant(rows: BenchRow[]): {id: string; gain: number} {
   const base = rows.find(r => r.id === 'padrao' && !r.error);
   if (!base) return {id: 'padrao', gain: 0};
   const baseline = callSeconds(base);
-  let best = {id: 'padrao', gain: 0};
-  for (const row of rows) {
-    if (row.error || row.id === 'padrao') continue;
-    const gain = 1 - callSeconds(row) / baseline;
-    if (gain >= MIN_GAIN && gain > best.gain) best = {id: row.id, gain};
-  }
-  return best;
+  const gains = VARIANTS.filter(v => v.id !== 'padrao').flatMap(v => {
+    const row = rows.find(r => r.id === v.id && !r.error);
+    return row ? [{id: v.id, gain: 1 - callSeconds(row) / baseline}] : [];
+  }).filter(g => g.gain >= MIN_GAIN);
+  if (!gains.length) return {id: 'padrao', gain: 0};
+  const top = Math.max(...gains.map(g => g.gain));
+  return gains.find(g => g.gain >= top - MIN_GAIN)!;
 }
 
-/** Estimativa de uma geração: roteiro + 1 chamada por slide + 1 reparo a cada 3 slides, mais a carga do modelo. */
-export function estimateSeconds(row: BenchRow, slides: number): number {
-  const calls = 1 + slides + Math.ceil(slides / 3);
-  return Math.round(row.load_ms / 1000 + calls * callSeconds(row));
+/** Última geração concluída neste aparelho com um modelo e um ajuste: é dela que sai a estimativa de tempo.
+ * (O teste de velocidade não serve para isso: escreve sem gramática e com prompt curto. No emulador, em 08/12/2026,
+ * a conta pelo teste dava 5 min para uma geração que levou muito mais; por isso a estimativa usa o tempo real.) */
+export interface RunTime {slides: number; seconds: number; calls: number; at: string}
+export const runKey = (model: string, variant: string) => `${model}|${variant}`;
+/** Segundos estimados para `slides` slides, proporcional à última geração; null se ainda não houve nenhuma. */
+export function estimateSeconds(run: RunTime | undefined, slides: number): number | null {
+  if (!run || !(run.slides > 0) || !(run.seconds > 0)) return null;
+  return Math.round(run.seconds * slides / run.slides);
 }
 
 export function formatDuration(seconds: number): string {

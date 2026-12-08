@@ -383,6 +383,17 @@ export interface SlideContext {
   /** Modelo pequeno: o detalhe de cada item vem da frase do fato citado (ver literalDetails). */
   literalDetails?: boolean;
 }
+/** Chamada do teste de velocidade: um slide de tópicos como a geração escreve (mesmo sistema, mesmo formato e a
+ * mesma gramática com os limites do compilador). No emulador, em 08/12/2026, escrever sob essa gramática foi cerca de
+ * 10 vezes mais lento que escrever texto livre (1,3 contra 14 tokens/s): medir sem ela não diz o tempo real. */
+export function benchmarkCall(): {system: string; user: string; schema: JsonSchema; grammar: string} {
+  const kind = 'topicos', schema: JsonSchema = schemaWithFacts((prompts.slide_schemas as Record<string, any>)[kind].without_facts, []);
+  const user = ['Pedido original: Energia solar residencial para moradores', 'Apresentação: Energia solar residencial', 'Roteiro:',
+    '1. capa: Energia solar residencial', '2. topicos: Como os painéis geram eletricidade', '3. conclusao: O que fazer agora',
+    `Escreva o slide 2 (tipo ${kind}).`, 'Mensagem: Como os painéis geram eletricidade', 'Objetivo: Explicar o funcionamento.',
+    `Regras do tipo: ${(prompts.kind_rules as Record<string, string>)[kind]}`, altoFormatHint(kind, schema)].join('\n');
+  return {system: prompts.content_system, user, schema, grammar: slideGrammar(kind, withCompilerLimits(schema))};
+}
 /** Escreve o slide i (1 chamada + 1 reparo) com o prompt, a gramática e as conferências da geração.
  * `extra` vai ao fim do pedido (ex.: instrução do usuário ao refazer). Retorna null se continuar inválido. */
 export async function writeSlide(ctx: SlideContext, plan: PlanSlide, i: number, extra = ''):

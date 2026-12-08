@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import {Text, TextInput, View} from 'react-native';
+import {Image, Text, TextInput, View} from 'react-native';
 import type {Slide} from '@slidedsl/core';
 import type {GenerationResult} from '../pipeline/generate';
 import {DOCUMENT_KINDS, editableFields, THEMES, type EditKind} from '../pipeline/edit';
@@ -60,7 +60,7 @@ function SlideCard({result, slide, index, editor}: {result: GenerationResult; sl
   };
   return <View style={styles.card}>
     <Text style={styles.label}>Slide {slide.number} · {kind}</Text>
-    <Thumbnail slide={slide}/>
+    <Thumbnail slide={slide} dark={result.ir.theme !== 'claro'} images={result.images.data}/>
     <View style={styles.row}>
       <Button secondary disabled={editor.busy || index === 0} onPress={() => editor.move(index, index - 1)}>↑</Button>
       <Button secondary disabled={editor.busy || index === n - 1} onPress={() => editor.move(index, index + 1)}>↓</Button>
@@ -134,14 +134,19 @@ function SlideCard({result, slide, index, editor}: {result: GenerationResult; sl
     </> : null}
   </View>;
 }
-function Thumbnail({slide}: {slide: Slide}) {
+/** Miniatura com o fundo do tema e as fotos do slide, como no .pptx (render.ts do núcleo). */
+function Thumbnail({slide, dark, images}: {slide: Slide; dark: boolean; images: Record<string, string>}) {
   const [width, setWidth] = useState(280), scale = width / 1280;
   return <View accessibilityLabel={`Miniatura do slide ${slide.number}`} onLayout={e => setWidth(e.nativeEvent.layout.width)}
-    style={{width: '100%', aspectRatio: 16 / 9, backgroundColor: '#F6F8FC', overflow: 'hidden', borderWidth: 1, borderColor: '#CBD5E1'}}>
+    style={{width: '100%', aspectRatio: 16 / 9, backgroundColor: dark ? '#14233D' : '#F6F8FC', overflow: 'hidden', borderWidth: 1, borderColor: '#CBD5E1'}}>
     {[...slide.elements].sort((a, b) => a.z - b.z).map(e => {
       const box = {position: 'absolute' as const, left: e.x * scale, top: e.y * scale, width: e.width * scale, height: e.height * scale};
       if (e.type === 'text') return <Text key={e.id} style={[box, {fontSize: (e.font_size ?? 12) * 96 / 72 * scale,
         color: e.color ?? '#14233D', fontWeight: e.bold ? '700' : '400', textAlign: e.align, padding: 2 * scale}]}>{e.text}</Text>;
+      if (e.type === 'image' && e.file && images[e.file]) {
+        const bleed = /^s\d+_imagem_\d+$/.test(e.id) && e.x === 664 && e.y === 0;
+        return <Image key={e.id} accessibilityLabel={`Foto do slide ${slide.number}`} source={{uri: images[e.file]}} resizeMode={bleed ? 'cover' : 'contain'} style={box}/>;
+      }
       if (e.type === 'arrow') return <Text key={e.id} style={[box, {color: e.color ?? '#14233D', fontSize: e.height * scale, textAlign: 'center'}]}>↓</Text>;
       return <View key={e.id} style={[box, {backgroundColor: e.color ?? '#CBD5E1', borderRadius: e.type === 'ellipse' ? 999 : e.rounded ? 4 : 0}]}/>;
     })}

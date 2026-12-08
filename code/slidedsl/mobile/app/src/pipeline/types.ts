@@ -8,7 +8,9 @@ export interface Usage {
 }
 export interface TextModel {
   /** `grammar` (GBNF), quando presente, substitui o `schema` na restrição da geração. */
-  complete(input: {system: string; user: string; schema: JsonSchema; grammar?: string; signal?: AbortSignal}):
+  complete(input: {system: string; user: string; schema: JsonSchema; grammar?: string; signal?: AbortSignal;
+    /** Teto de tokens escritos (só o teste de velocidade usa; a geração escreve o slide inteiro). */
+    maxTokens?: number}):
     Promise<{text: string; usage: Usage}>;
 }
 export interface CallRecord extends Usage {

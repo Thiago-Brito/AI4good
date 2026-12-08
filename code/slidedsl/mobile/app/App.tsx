@@ -12,7 +12,7 @@ import {ensureVerified, isDownloaded, isVerified, modelUri} from './src/storage/
 import {ModelKeeper} from './src/pipeline/modelKeeper';
 import {exportTestData, PPTX_MIME, savePptx, shareFile, storePptx} from './src/storage/exports';
 import {benchmark, loadModel, type LocalModel} from './src/llm/llamaRn';
-import {generate, GenerationError, type GenerationResult, type Progress} from './src/pipeline/generate';
+import {benchmarkCall, generate, GenerationError, type GenerationResult, type Progress} from './src/pipeline/generate';
 import {changePhoto, deleteSlide, editTexts, editWithDocument, insertPhotoSlide, moveSlide, NEEDS_MODEL, redoSlide, removePhoto, setOwnPhoto, setTheme, type EditKind} from './src/pipeline/edit';
 import {pickPhoto, type PhotoOrigin} from './src/storage/photos';
 import type {ImageSource} from './src/pipeline/images';
@@ -35,7 +35,7 @@ import {deleteDocument, onIncomingDocument, pendingDocument, pickDocument, readD
 import {documentKind, documentMetadata, type DocumentFile, type DocumentText} from './src/pipeline/documents';
 import type {CallRecord} from './src/pipeline/types';
 import {testData} from './src/pipeline/testData';
-import {bestVariant, estimateSeconds, fairModel, FAIR_MODELS, FAIR_SLIDES, formatDuration, VARIANTS, type BenchRow} from './src/pipeline/tuning';
+import {bestVariant, estimateSeconds, fairModel, FAIR_MODELS, FAIR_SLIDES, formatDuration, runKey, VARIANTS, type BenchRow, type RunTime} from './src/pipeline/tuning';
 import {readSettings, writeSettings} from './src/storage/settings';
 import {deviceSnapshot} from './src/device';
 export default function App() {
@@ -62,23 +62,33 @@ export default function App() {
     if (!spec) throw Error('Modelo desconhecido.');
     return loadModel(modelUri(spec), device === 'gpu', onProgress, VARIANTS.find(v => v.id === variant)?.tuning);
   })).current;
-  // Modo feira (etapa 3.5): modelo mais leve, até 5 slides e o ajuste que ganhou no teste de velocidade DESTE aparelho.
-  const [fair, setFairState] = useState(false);
+  // Modo feira (etapa 3.5): modelo mais leve e até 5 slides. O ajuste do teste de velocidade é uma chave à parte,
+  // desligada por padrão: no emulador (08/12/2026) o teste curto não previu o tempo de uma geração inteira.
+  const [fair, setFairState] = useState(false), [tuned, setTunedState] = useState(false);
   const [bench, setBench] = useState<{model: string; rows: BenchRow[]; at: string} | null>(null);
   const benchRef = useRef(bench);
   benchRef.current = bench;
+  // Tempo real da última geração por modelo e ajuste: a estimativa mostrada sai daqui.
+  const [runs, setRuns] = useState<Record<string, RunTime>>({});
+  const runsRef = useRef(runs);
+  runsRef.current = runs;
+  const fairRef = useRef(false), tunedRef = useRef(false);
+  const saveSettings = () => writeSettings({fair: fairRef.current, tuned: tunedRef.current, bench: benchRef.current ?? undefined, runs: runsRef.current}).catch(() => {});
   useEffect(() => {
     void readSettings().then(saved => {
       if (saved.bench) { benchRef.current = saved.bench; setBench(saved.bench); }
+      if (saved.runs) { runsRef.current = saved.runs; setRuns(saved.runs); }
+      if (saved.tuned) { tunedRef.current = true; setTunedState(true); }
       if (saved.fair) void setFair(true);
     });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const measured = bench && bench.model === selected.id ? bench.rows : null;
   const best = measured ? bestVariant(measured) : {id: 'padrao', gain: 0};
-  const variant = fair ? best.id : 'padrao';
-  const bestRow = measured?.find(r => r.id === variant && !r.error) ?? null;
-  const estimate = bestRow ? formatDuration(estimateSeconds(bestRow, slides)) : null;
+  const variant = tuned ? best.id : 'padrao';
+  const setTuned = (on: boolean) => { tunedRef.current = on; setTunedState(on); void saveSettings(); };
+  const estimated = estimateSeconds(runs[runKey(selected.id, variant)], slides);
+  const estimate = estimated === null ? null : formatDuration(estimated);
   const modelKey = `${selected.id}|${gpu ? 'gpu' : 'cpu'}|${variant}`;
   async function setFair(on: boolean) {
     if (on) {
@@ -87,8 +97,8 @@ export default function App() {
       if (!id) { setMessage('Modo feira: baixe o Qwen3 0.6B ou importe o Qwen3 0.6B SlideDSL (LoRA) antes.'); return; }
       setSelected(models.find(m => m.id === id)!); setSlides(n => Math.min(n, FAIR_SLIDES)); setGrammarSlides(true);
     }
-    setFairState(on);
-    void writeSettings({fair: on, bench: benchRef.current ?? undefined}).catch(() => {});
+    setFairState(on); fairRef.current = on;
+    void saveSettings();
   }
   /** Teste de velocidade do modelo selecionado: libera o modelo carregado, mede cada ajuste e guarda o resultado. */
   async function runBenchmark() {
@@ -98,12 +108,12 @@ export default function App() {
       if (!await isDownloaded(selected)) throw Error('Baixe ou importe o modelo selecionado antes de medir.');
       await ensureVerified(selected, () => setMessage('Conferindo SHA-256 do modelo'));
       await keeper.release();
-      const rows = await benchmark(modelUri(selected), setMessage);
+      const rows = await benchmark(modelUri(selected), benchmarkCall(), setMessage);
       const next = {model: selected.id, rows, at: new Date().toISOString()};
-      setBench(next); await writeSettings({fair, bench: next});
+      benchRef.current = next; setBench(next); await saveSettings();
       const winner = bestVariant(rows);
       setMessage(winner.id === 'padrao' ? 'Teste concluído: nenhum ajuste ganhou do padrão por 5% ou mais; o padrão fica.'
-        : `Teste concluído: “${VARIANTS.find(v => v.id === winner.id)?.label}” foi ${Math.round(winner.gain * 100)}% mais rápido; vale no modo feira.`);
+        : `Teste concluído: “${VARIANTS.find(v => v.id === winner.id)?.label}” foi ${Math.round(winner.gain * 100)}% mais rápido no teste. Para usar, ligue “Usar o ajuste do teste” e compare o tempo de uma geração.`);
     } catch (e) { setMessage(e instanceof Error ? e.message : String(e)); }
     finally { setBusy(false); }
   }
@@ -214,6 +224,9 @@ export default function App() {
       if (abort.signal.aborted) throw Error('Operação cancelada.');
       const uri = await storePptx(generated.pptx);
       setResult(generated); setFile(uri); diagnostics = generated.diagnostics; status = 'success'; setScreen('result');
+      const next = {...runsRef.current, [runKey(selected.id, variant)]: {slides: generated.deck.slides.length,
+        seconds: Math.round((Date.now() - started) / 1000), calls: generated.calls.length, at: new Date().toISOString()}};
+      runsRef.current = next; setRuns(next); void saveSettings();
     } catch (e) {
       status = abort.signal.aborted ? 'cancelled' : 'failed';
       error = e instanceof Error ? e.message : String(e);
@@ -305,7 +318,8 @@ export default function App() {
     </View>
     {message ? <Text accessibilityLiveRegion="polite" style={styles.error}>{message}</Text> : null}
     {screen === 'request' ? <><Text style={styles.text}>Selecionado: {selected.label}{fair ? ` · modo feira${estimate ? ` · estimativa para ${slides} slides: ${estimate}` : ''}` : ''}</Text><RequestScreen request={request} setRequest={setRequest} slides={slides} setSlides={setSlides} source={source} setSource={setSource} onGenerate={() => void run()}/></> : null}
-    {screen === 'model' ? <ModelScreen fair={fair} setFair={on => void setFair(on)} bench={measured} benchAt={bench?.model === selected.id ? bench.at : null}
+    {screen === 'model' ? <ModelScreen tuned={tuned} setTuned={setTuned} runDefault={runs[runKey(selected.id, 'padrao')]} runTuned={best.id === 'padrao' ? undefined : runs[runKey(selected.id, best.id)]}
+      fair={fair} setFair={on => void setFair(on)} bench={measured} benchAt={bench?.model === selected.id ? bench.at : null}
       best={best} estimate={estimate} slides={slides} locked={busy} onBenchmark={() => void runBenchmark()} selected={selected} onSelect={setSelected} gpu={gpu} setGpu={setGpu} grammarSlides={grammarSlides} setGrammarSlides={setGrammarSlides} photos={photos} setPhotos={setPhotos}/> : null}
     {screen === 'progress' ? <>
       <ActivityIndicator size="large"/><Text accessibilityLiveRegion="polite" style={styles.heading}>{progress.stage}</Text>

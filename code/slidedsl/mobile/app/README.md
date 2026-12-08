@@ -90,5 +90,11 @@ Plano em `docs/PLANO_FEIRA.md`; medições e roteiro em `docs/RESULTADOS_FEIRA.m
   O app mostra o que entendeu e só aplica depois de **Confirmar**. Há ditado nos campos de texto.
 
 O modelo fica carregado entre a geração e as edições (5 min sem uso, ou 1 min em segundo plano, liberam a memória).
-Na tela **Modelo**: "Medir velocidade neste aparelho" compara os ajustes do llama.rn e "Modo feira" usa o modelo leve,
-até 5 slides e o ajuste que ganhou por 5% ou mais nesse teste (sem teste, nada muda).
+Na tela **Modelo**:
+
+- **Modo feira**: modelo leve (0.6B LoRA, ou o 0.6B), até 5 slides e a estimativa de tempo tirada da última geração
+  feita neste aparelho com esse modelo (sem geração anterior, não mostra estimativa).
+- **Teste de velocidade**: "Medir velocidade neste aparelho" roda a chamada real de um slide (com gramática, 48 tokens)
+  em cada ajuste do llama.rn. "Usar o ajuste do teste" vem **desligado**: no emulador o ajuste que ganhou no teste
+  curto não deixou a geração inteira mais rápida (ver `docs/RESULTADOS_FEIRA.md`). Ligue só depois de comparar duas
+  gerações no aparelho; a tela mostra o tempo real da última geração com o padrão e com o ajuste.

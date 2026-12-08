@@ -103,12 +103,18 @@ ligado por conta própria. O que entrou:
 
 - **Teste de velocidade no aparelho** (tela Modelo, "Medir velocidade neste aparelho"): carrega o modelo selecionado com
   cada ajuste (padrão, 4 threads, 6 threads, flash attention, flash attention + cache KV em 8 bits, lote de 512, GPU),
-  lê o mesmo texto e escreve 48 tokens com a mesma semente, e mostra carga, leitura e escrita em tokens por segundo.
-  Variante que falha (GPU sem suporte) aparece como "falhou" e o teste continua.
-- **Regra**: um ajuste só passa a valer se for pelo menos 5% mais rápido que o padrão numa chamada típica
-  (700 tokens lidos + 220 escritos), e só no modo feira. Sem teste, ou sem ganho, fica o padrão (`tuning.ts`, 5 testes).
-- **Modo feira**: Qwen3 0.6B SlideDSL (LoRA) se estiver no aparelho (senão o 0.6B), no máximo 5 slides, o ajuste que
-  ganhou no teste e a estimativa de tempo calculada com o teste (roteiro + 1 chamada por slide + 1 reparo a cada 3).
+  faz a chamada real de um slide de tópicos (mesmo prompt e mesma gramática da geração) e escreve 48 tokens com a
+  mesma semente, e mostra carga, leitura e escrita em tokens por segundo. Variante que falha (GPU sem suporte) aparece
+  como "falhou" e o teste continua. A primeira versão do teste usava texto livre, sem gramática; foi trocada depois da
+  medição no emulador (Etapa 4), porque a gramática muda a velocidade de escrita.
+- **Regra**: o teste indica um ajuste só se ele for pelo menos 5% mais rápido que o padrão numa chamada típica
+  (1.550 tokens lidos + 230 escritos, média medida na geração do emulador); entre ajustes a menos de 5 pontos do
+  melhor, fica o primeiro da lista (`tuning.ts`, 5 testes). O ajuste indicado **não é aplicado sozinho**: a chave
+  "Usar o ajuste do teste" vem desligada, pelo resultado da Etapa 4.
+- **Modo feira**: Qwen3 0.6B SlideDSL (LoRA) se estiver no aparelho (senão o 0.6B) e no máximo 5 slides. A estimativa
+  de tempo vem da última geração real neste aparelho com o mesmo modelo e ajuste, proporcional ao número de slides;
+  sem geração anterior não há estimativa. A estimativa calculada pelo teste foi retirada: deu 5 min para uma geração
+  que levou 34 min no emulador.
 
 Medição no PC, só para indicar a direção (não é tempo de celular). `llama-bench` do llama.cpp, CPU do i5-10400
 (`-ngl 0`), `Qwen3-0.6B-SlideDSL-LoRA-Q4_K_M.gguf`, 512 tokens lidos e 128 escritos, 3 repetições, 08/12/2026:
@@ -128,3 +134,123 @@ para CPU e o binário é o build com CUDA: não foi conferido se a leitura teve 
 vale menos que a de escrita. Em celular ARM a proporção entre leitura e escrita é outra; por isso a decisão fica com o
 teste no próprio aparelho.
 
+
+## Etapa 4 — Roteiro de demonstração (APK 0.8.0)
+
+Tudo abaixo foi medido no **emulador** (AVD `slidedsl35`, x86_64, 4 vCPUs, 4 GB, Android 15, no i5-10400), em
+08/12/2026, com o APK 0.8.0 e o `Qwen3 0.6B SlideDSL (LoRA)` em CPU. **Não é tempo de celular**: nenhum aparelho
+físico foi usado nesta rodada. Uma execução por linha, sem repetição. Arquivos de demonstração: `vendas.csv`
+(4 meses), `horta.md` e `foto_horta.jpg`, em `outputs/feira/`. Capturas, dados de teste exportados pelo app e os
+`.pptx` em `outputs/feira/emulador/`.
+
+### Teste de velocidade no emulador
+
+Versão final do teste (chamada real de um slide, com gramática, 48 tokens escritos):
+
+| Ajuste | Leitura (tok/s) | Escrita (tok/s) |
+| --- | --- | --- |
+| padrão do llama.rn | 16,9 | 5,37 |
+| 4 threads | 30,4 | 9,29 |
+| 6 threads | 29,9 | 9,33 |
+| flash attention | 17,1 | 5,41 |
+| flash attention + cache KV em 8 bits | 15,4 | 8,47 |
+| lote de 512 | 17,1 | 5,65 |
+| GPU | 17,0 | 5,50 |
+
+Pela regra, o teste indica "4 threads" (chamada típica de 76 s contra 135 s no padrão). A primeira versão do teste
+(texto livre, sem gramática) tinha dado: padrão 17,9 / 8,8; 4 threads 31,6 / 12,8; 6 threads 30,6 / 14,0; flash 17,8 / 9,0;
+cache em 8 bits 17,6 / 10,7; lote 512 18,1 / 8,9; GPU 17,4 / 8,5 (leitura / escrita, tok/s) e indicava "6 threads".
+No emulador o padrão do llama.rn usa 2 threads (aparelho com 4 núcleos), o que explica o ganho de 4 threads no teste.
+
+### Duas gerações do mesmo pedido
+
+Pedido "Horta na escola para alunos do sexto ano", modo feira, 5 slides, sem fontes, modelo já carregado pela
+pré-carga (`already_loaded: true`).
+
+| | Geração 1: 6 threads (ajuste do 1º teste) | Geração 2: padrão |
+| --- | --- | --- |
+| Tempo total | 2.047,5 s (34 min) | 1.628,4 s (27 min) |
+| Chamadas | 8 | 7 |
+| Tokens lidos / escritos | 12.432 / 1.838 | 10.534 / 1.645 |
+| Tokens realmente lidos (o resto veio do prefixo em cache) | 4.408 | 4.121 |
+| Leitura | 505 s (8,7 tok/s) | 718 s (5,7 tok/s) |
+| Escrita | 1.532 s (1,20 tok/s) | 904 s (1,82 tok/s) |
+| Tempo por chamada | 256 s | 233 s |
+
+Leitura do resultado: com 6 threads a leitura ficou 52% mais rápida, mas a escrita ficou 34% mais lenta, e a escrita
+é a maior parte do tempo; a geração inteira não ganhou. O teste curto (48 tokens) previa escrita mais rápida com mais
+threads e a geração real mostrou o contrário. São uma execução de cada, com número de chamadas diferente, num emulador
+com 4 vCPUs (6 threads em 4 núcleos disputam CPU), então isso não diz como será num celular de 8 núcleos. Por isso:
+a chave "Usar o ajuste do teste" vem desligada, a tela Modelo mostra o tempo real da última geração com o padrão e com
+o ajuste, e a decisão fica para quem medir no aparelho. A escrita na geração real (1,2 a 1,8 tok/s) é bem mais lenta
+que no teste (5,4 a 9,3 tok/s); a causa não foi investigada (o teste escreve só 48 tokens).
+
+Reuso de prefixo (item 3.4) conferido nos dados exportados: a partir do 2º slide o llama.rn leu de 202 a 758 tokens
+por chamada, de prompts com 1.428 a 2.263 tokens; o começo comum (instruções e roteiro) veio do cache.
+
+### Passos do roteiro no emulador
+
+| Passo | Tempo | Observação |
+| --- | --- | --- |
+| Gerar 5 slides | 27 min (padrão) e 34 min (6 threads) | tabela acima; inviável ao vivo no emulador |
+| Trocar o estilo para escuro | até 2 s | sem IA; miniaturas passam a mostrar o fundo escuro |
+| Foto da galeria no slide 2 | cerca de 2 s depois de escolher a foto | slide virou `imagem`, crédito "Foto do usuário · Própria" |
+| `vendas.csv`, tipo gráfico, "Inserir depois" do slide 3 | cerca de 2 s | 0 chamada à IA; "Vendas por mês", 4 barras, "Fonte: vendas.csv" |
+| `horta.md` no slide 5, "resuma em topicos" | 106 s | modelo já carregado; slide de tópicos com a fonte `horta.md` |
+| "Refazer com IA: deixa mais curto" no slide 6 | 37 s | é o que o comando de voz envia para frase livre |
+| "Falar uma edição" | não medido | o microfone abre ("Ouvindo…") e termina em "Não ouvi nada": o emulador não tem fala real |
+| Compartilhar o .pptx | imediato | a folha de compartilhamento do Android abre com o arquivo |
+
+Os tempos das edições foram lidos pela hora de gravação do `.pptx` no aparelho, então têm resolução de 1 a 2 s.
+Capturas pedidas pelo plano: `06_foto_no_slide.png` (foto da galeria num slide), `08_grafico_do_csv.png` (gráfico do
+documento), `03_resultado.png` (tela de resultado); as outras são `01_teste_velocidade`, `02_modo_feira`,
+`04_estilo_escuro`, `05_galeria`, `07_usar_documento`, `09_documento_em_topicos`, `10_voz_ouvindo`, `11_compartilhar`.
+
+Achados da rodada no emulador, já corrigidos no APK final: a miniatura do slide não desenhava o fundo escuro nem a
+foto (agora desenha os dois); a estimativa do modo feira e o ajuste automático, descritos na Etapa 3.
+
+### Plano B
+
+Não há apresentação salva em aparelho físico (nenhum aparelho nesta rodada; os dados do emulador não persistem entre
+inicializações). Ficaram prontos, para copiar para o celular: `outputs/feira/emulador/horta_feira_editada.pptx`
+(6 slides, com a foto, o gráfico do CSV e o slide do documento) e `horta_feira_padrao_editada.pptx` (6 slides, estilo
+escuro, foto e gráfico). `outputs/` não é versionado.
+
+### O mesmo roteiro no PC
+
+Pela API real do servidor (`TestClient`, os mesmos endpoints que o editor chama), Ollama `qwen3:4b-instruct` na
+RTX 3060, sem pesquisa, 08/12/2026, uma execução:
+
+| Passo | Tempo | Observação |
+| --- | --- | --- |
+| Gerar 5 slides | 100,3 s | 15 chamadas; capa, tópicos, comparação, etapas, conclusão |
+| Trocar o estilo para escuro | 0,7 s | sem IA |
+| Foto do computador no slide 2 | 1,8 s | slide virou `imagem` |
+| `horta.md` no slide 3, "resuma em tópicos" | 16,3 s | tópicos com os fatos novos F1 a F3 |
+| `vendas.csv`, "faça um gráfico das vendas por mês", inserir depois do slide 3 | 0,8 s | sem IA; "Vendas por mês", fato F4 |
+| Refazer o slide 3 com "Deixa mais curto" | 8,6 s | é o que o comando de voz envia para frase livre |
+| Título "A horta da nossa escola" no slide 3 | 0,8 s | é o que o comando de voz "o título é…" envia |
+
+O `.pptx` final (6 slides) ficou em `outputs/feira/pc/horta_feira_pc.pptx`. A tela do editor (botões de foto, documento
+e voz) foi conferida só pelos testes do Playwright com reconhecedor de voz simulado (`editor/tests/feira.spec.ts`);
+a fala real no Chrome ou no Edge **não foi testada** (sem microfone nesta rodada).
+
+### Testes no fim da Etapa 4
+
+- App (`mobile/app`, `npm test`): 138 de 138, e `tsc --noEmit` limpo.
+- Núcleo TypeScript (`packages/slidedsl-core`, `npm test`): 44 de 44.
+- Python (`pytest`): 790 passaram e 1 falhou, `tests/test_visual_planning.py::test_provider_selection_falls_back_and_excludes_unreviewed_nasa`,
+  que já falhava antes desta branch (não é do que mudou aqui).
+- Editor (Playwright, rodado na Etapa 2b; o editor não mudou depois): 19 passaram, 5 pulados (os que pedem modelo real).
+- Contratos mobile: `scripts/export_mobile_prompts.py --check` **acusa divergência** ("prompts.json diverge do Python")
+  desde antes desta branch: o roteiro em `alto_generation.py` passou a aceitar até 6 fatos por slide e o `prompts.json`
+  do app ficou com 4. Não foi reexportado, porque muda o prompt do celular sem medição; fica para decidir.
+
+### O que não foi feito ou medido
+
+- Nenhum tempo em celular físico (geração, edições, carga do modelo, teste de velocidade).
+- Fala real, no celular e no PC: só o interpretador (41 frases), a tela e a abertura do microfone.
+- Apresentações do plano B gravadas no aparelho: os arquivos estão prontos em `outputs/feira/`, falta copiar.
+- A geração no emulador leva de 27 a 34 min para 5 slides; o tempo num celular real é desconhecido (em 24/11, no
+  moto g(8) power lite com o 1.7B e documento, foram 63 min; ver RESULTADOS_T4.md). Vale medir antes da feira e
+  levar o plano B.
