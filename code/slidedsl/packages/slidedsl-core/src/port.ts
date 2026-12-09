@@ -185,6 +185,62 @@ return __py.bin("Add", __py.method(__py.at(text, 0), "upper"), __py.slice(text, 
 return text;
 }
 
+var LOWER_IS_BETTER;
+(LOWER_IS_BETTER = new Set(["tempo", "segundo", "minuto", "milissegundo", "custo", "preco", "gasto", "despesa", "erro", "falha", "latencia", "atraso", "espera", "demora", "duracao", "defeito", "reclamacao", "reclamacoes", "perda", "prejuizo", "divida"]));
+
+var LOWER_UNITS;
+(LOWER_UNITS = new Set(["s", "ms", "seg", "min"]));
+
+var HIGHER_IS_BETTER;
+(HIGHER_IS_BETTER = new Set(["venda", "acerto", "nota", "receita", "lucro", "faturamento", "producao", "produtividade", "aprovacao", "aprovacoes", "satisfacao", "pontuacao", "ponto", "velocidade", "ganho", "economia", "precisao", "acuracia", "rendimento", "colheita", "crescimento"]));
+
+function chart_direction(...__args) {
+var [title, unit] = __py.bind(__args, ["title", "unit"], [undefined, undefined], false, false);
+var high, low, plain, single, text, units, word;
+
+for ([text, units] of __py.iter([[unit, LOWER_UNITS], [title, __py.set()]])) {
+(plain = __py.re.sub("[̀-ͯ]", "", __py.unicodedata.normalize("NFD", __py.method(__py.or([() => text, () => ""]), "lower"))));
+([low, high] = [false, false]);
+for (word of __py.iter(__py.re.findall("[a-z0-9]+", plain))) {
+(single = (__py.truth(__py.and([() => __py.method(word, "endswith", "s"), () => (__py.cmp("Gt", __py.len(word), 3))])) ? __py.slice(word, null, -(1), null) : word));
+if (__py.truth(__py.or([() => (__py.cmp("In", word, units)), () => (__py.cmp("In", word, LOWER_IS_BETTER)), () => (__py.cmp("In", single, LOWER_IS_BETTER))]))) {
+(low = true);
+}
+if (__py.truth(__py.or([() => (__py.cmp("In", word, HIGHER_IS_BETTER)), () => (__py.cmp("In", single, HIGHER_IS_BETTER))]))) {
+(high = true);
+}
+}
+if (__py.truth(__py.and([() => low, () => high]))) {
+return 0;
+}
+if (__py.truth(low)) {
+return -(1);
+}
+if (__py.truth(high)) {
+return 1;
+}
+}
+return 0;
+}
+
+function chart_highlight(...__args) {
+var [title, unit, values] = __py.bind(__args, ["title", "unit", "values"], [undefined, undefined, undefined], false, false);
+var direction, k, target, value;
+
+(direction = chart_direction(title, unit));
+(values = __py.list(values));
+if (__py.truth(__py.or([() => !__py.truth(direction), () => !__py.truth(values), () => (__py.cmp("Eq", __py.min(values), __py.max(values)))]))) {
+return null;
+}
+(target = (__py.truth((__py.cmp("Lt", direction, 0))) ? __py.min(values) : __py.max(values)));
+for ([k, value] of __py.iter(__py.enumerate(values))) {
+if (__py.truth((__py.cmp("Eq", value, target)))) {
+return k;
+}
+}
+return null;
+}
+
 function normalized(...__args) {
 var [text] = __py.bind(__args, ["text"], [undefined], false, false);
 return __py.method(" ", "join", __py.re.findall("\\w+", __py.method(__py.method(__py.method(__py.unicodedata.normalize("NFKD", __py.or([() => text, () => ""])), "encode", "ascii", "ignore"), "decode"), "casefold")));
@@ -1793,7 +1849,7 @@ top = __py.bin("Add", top, __py.bin("Sub", uh, 8));
 (chart_h = __py.bin("Sub", __py.bin("Sub", base_y, top), value_h));
 (peak = __py.or([() => __py.max((() => { let x; const result = []; for (x of __py.iter(s.bars)) { result.push(x.value); } return result; })()), () => 1]));
 (bar_w = __py.min(140, __py.bin("Mult", slot, 0.6)));
-(best = __py.max(__py.range(n), __py.kw({key: (k) => __py.at(s.bars, k).value})));
+(best = chart_highlight(s.title, s.unit, (() => { let x; const result = []; for (x of __py.iter(s.bars)) { result.push(x.value); } return result; })()));
 __py.method(b, "rect", "base", M, base_y, __py.bin("Sub", W, __py.bin("Mult", 2, M)), 3, __py.at(p, "line"));
 for ([k, bar] of __py.iter(__py.enumerate(s.bars))) {
 (x = __py.bin("Add", __py.bin("Add", M, __py.bin("Mult", k, slot)), __py.bin("Div", __py.bin("Sub", slot, bar_w), 2)));
@@ -1960,4 +2016,4 @@ return [PresentationNode(__py.kw({title: deck.title, theme: base_theme, slides: 
 
 import { photo, variants_for } from './images.js';
 
-export { box, intersection, area, union_area, distance, bounds, resolve_position, aligned_position, translate, resize_group, TITLE_PT, LABEL_PT, BODY_PT, CREDIT_PT, MIN_TITLE_PT, MIN_LABEL_PT, MIN_BODY_PT, MIN_SUBTITLE_PT, proper_words, SINGLE_LOWER, sentence_case, capitalize_first, normalized, distinct_label, visible_labels, ordered_steps, balanced_title, composition, WIDTH, HEIGHT, MARGIN, RIGHT, GUTTER, SPACES, XS, SM, MD, LG, XL, XXL, TITLE_Y, CONTENT_BOTTOM, CARD_PADDING, LABEL_GAP, RULE, OPTICAL_CENTER, MIN_BLOCK_FRACTION, OPTICAL_LABEL_PT, COL_WIDTH, card_position, col, distribute, Estilo, title_style, luminance, contrast, known_background, estimated_overflow, check_design, WEIGHTS, BLOCKERS, occupancy, occupation_score, balance, alignment, regularity, rhythm, aggregate, useful_elements, score_slide, content_preference, choose, OCCUPANCY_MINIMUM, content_occupancy, LIMITS, TEXT_LIMITS, GENERIC, _digits, number_tokens, _norm, validate_alto, PALETTES, _palette, _PALETTE_STYLES, STYLE_ATTRIBUTES, STYLES, RENDER_BG, FEATURE_KINDS, needed_height, Builder, source_label, header, LABELED_REF, footer, uniform, label_detail_sizes, layout_capa, layout_secao, editorial_items, check_block_bottom, draw_item, layout_topicos, layout_numeros, comparison_columns, layout_comparacao, ARROWS, BADGE, diagram_sizes_options, arrow_glyph, diagram_content_height, diagram_box_height, words_fit, diagram_sizes, diagram_box, diagram_arrow, diagram_etapas, clip_to_box, boxes_apart, ciclo_geometry, diagram_ciclo, layout_etapas, layout_linha, layout_citacao, br_number, layout_grafico, layout_imagem, layout_conclusao, full_notes, alto_to_ast };
+export { box, intersection, area, union_area, distance, bounds, resolve_position, aligned_position, translate, resize_group, TITLE_PT, LABEL_PT, BODY_PT, CREDIT_PT, MIN_TITLE_PT, MIN_LABEL_PT, MIN_BODY_PT, MIN_SUBTITLE_PT, proper_words, SINGLE_LOWER, sentence_case, capitalize_first, LOWER_IS_BETTER, LOWER_UNITS, HIGHER_IS_BETTER, chart_direction, chart_highlight, normalized, distinct_label, visible_labels, ordered_steps, balanced_title, composition, WIDTH, HEIGHT, MARGIN, RIGHT, GUTTER, SPACES, XS, SM, MD, LG, XL, XXL, TITLE_Y, CONTENT_BOTTOM, CARD_PADDING, LABEL_GAP, RULE, OPTICAL_CENTER, MIN_BLOCK_FRACTION, OPTICAL_LABEL_PT, COL_WIDTH, card_position, col, distribute, Estilo, title_style, luminance, contrast, known_background, estimated_overflow, check_design, WEIGHTS, BLOCKERS, occupancy, occupation_score, balance, alignment, regularity, rhythm, aggregate, useful_elements, score_slide, content_preference, choose, OCCUPANCY_MINIMUM, content_occupancy, LIMITS, TEXT_LIMITS, GENERIC, _digits, number_tokens, _norm, validate_alto, PALETTES, _palette, _PALETTE_STYLES, STYLE_ATTRIBUTES, STYLES, RENDER_BG, FEATURE_KINDS, needed_height, Builder, source_label, header, LABELED_REF, footer, uniform, label_detail_sizes, layout_capa, layout_secao, editorial_items, check_block_bottom, draw_item, layout_topicos, layout_numeros, comparison_columns, layout_comparacao, ARROWS, BADGE, diagram_sizes_options, arrow_glyph, diagram_content_height, diagram_box_height, words_fit, diagram_sizes, diagram_box, diagram_arrow, diagram_etapas, clip_to_box, boxes_apart, ciclo_geometry, diagram_ciclo, layout_etapas, layout_linha, layout_citacao, br_number, layout_grafico, layout_imagem, layout_conclusao, full_notes, alto_to_ast };

@@ -19,7 +19,7 @@ from .design_rules import load_rules
 from .diagnostics import Diagnostic
 from .printer import print_ast
 from .editorial import (BODY_PT, LABEL_PT, MIN_TITLE_PT, MIN_LABEL_PT, MIN_BODY_PT,
-                        MIN_SUBTITLE_PT, balanced_title, sentence_case,
+                        MIN_SUBTITLE_PT, balanced_title, chart_highlight, sentence_case,
                         visible_labels)
 from .text_metrics import optical_size, text_width
 
@@ -1046,7 +1046,8 @@ def layout_grafico(b, s, base, deck, top):
     chart_h = base_y - top - value_h
     peak = max(x.value for x in s.bars) or 1
     bar_w = min(140, slot * 0.6)
-    best = max(range(n), key=lambda k: s.bars[k].value)
+    # Destaque: a menor barra quando menor é melhor (tempo, custo), a maior quando maior é melhor; senão nenhuma.
+    best = chart_highlight(s.title, s.unit, [x.value for x in s.bars])
     b.rect("base", M, base_y, W - 2 * M, 3, p["line"])
     for k, bar in enumerate(s.bars):
         x = M + k * slot + (slot - bar_w) / 2

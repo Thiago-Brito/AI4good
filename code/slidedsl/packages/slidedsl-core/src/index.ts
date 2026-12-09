@@ -1,10 +1,16 @@
 import { validateAlto, normalizeDeck, type AltoDeck } from './alto.js';
-import { alto_to_ast, check_design, content_occupancy } from './port.js';
+import { alto_to_ast, check_design, content_occupancy, chart_highlight } from './port.js';
 import { analyze, assignSourceLocations, DSLException } from './semantic.js';
 import type { Diagnostic, Facts, Images, Presentation } from './ir.js';
 export * from './alto.js';
 export type * from './ir.js';
 export { renderPptx } from './render.js';
+/** Índice da barra destacada no gráfico, ou null: a menor quando o título ou a unidade indicam que menor é melhor
+ * (tempo, custo, erros), a maior quando maior é melhor (vendas, acertos, nota); sem direção conhecida, nenhuma.
+ * A regra é chart_highlight de src/slidedsl/editorial.py (porte em port.ts). */
+export function chartHighlight(title: string|null|undefined, unit: string|null|undefined, values: number[]): number|null {
+  return chart_highlight(title, unit, values);
+}
 export interface BuildResult { ir: Presentation|null; diagnostics: Diagnostic[] }
 export function buildAlto(deck: AltoDeck, facts: Facts|null = null, images: Images = {}): BuildResult {
   deck=normalizeDeck(deck);

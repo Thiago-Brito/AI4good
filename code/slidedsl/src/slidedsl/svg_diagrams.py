@@ -16,6 +16,7 @@ import math
 from xml.sax.saxutils import escape
 
 from .alto import AltoDeck, AltoSlide, Bar, Item
+from .editorial import chart_highlight
 from .text_metrics import text_width
 
 FONT = "Arial, Helvetica, sans-serif"
@@ -246,7 +247,7 @@ def barras_svg(bars: list[Bar], unit: str | None = None, title: str = "Gráfico"
     body.append(f'<line data-role="base" x1="{margin}" y1="{base_y:.2f}"'
                 f' x2="{width - margin}" y2="{base_y:.2f}" stroke="{palette["line"]}"'
                 ' stroke-width="2"/>')
-    best = max(range(n), key=lambda k: bars[k].value)
+    best = chart_highlight(title, unit, [b.value for b in bars])
     for k, bar in enumerate(bars):
         cx = margin + k * slot + slot / 2
         h = chart_h * bar.value / peak

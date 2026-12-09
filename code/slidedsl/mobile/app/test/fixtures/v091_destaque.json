@@ -1,0 +1,19 @@
+[
+ {"titulo": "Tempo para gerar 5 slides no emulador", "unidade": "segundos", "valores": [1628, 341, 248], "destaque": 2},
+ {"titulo": "Vendas por mês", "unidade": "", "valores": [1300, 1800, 2100], "destaque": 2},
+ {"titulo": "Vendas por mês", "unidade": "R$", "valores": [2100, 1800, 1300], "destaque": 0},
+ {"titulo": "Erros por versão", "unidade": null, "valores": [12, 3, 7], "destaque": 1},
+ {"titulo": "Latência média", "unidade": "ms", "valores": [80, 120, 95], "destaque": 0},
+ {"titulo": "Duração da geração", "unidade": "min", "valores": [27, 6, 4], "destaque": 2},
+ {"titulo": "Custo por aluno", "unidade": "R$", "valores": [30, 22, 41], "destaque": 1},
+ {"titulo": "Preços dos lanches", "unidade": "reais", "valores": [8, 12, 6.5], "destaque": 2},
+ {"titulo": "Notas da turma", "unidade": "", "valores": [6.5, 8, 7], "destaque": 1},
+ {"titulo": "Acertos por bimestre", "unidade": "%", "valores": [60, 75, 90], "destaque": 2},
+ {"titulo": "Falhas de entrega", "unidade": "", "valores": [4, 4, 9], "destaque": 0},
+ {"titulo": "Alunos por turma", "unidade": "", "valores": [32, 28, 35], "destaque": null},
+ {"titulo": "Canteiros da horta", "unidade": "canteiros", "valores": [4, 9], "destaque": null},
+ {"titulo": "Vendas por temporada", "unidade": "", "valores": [10, 30], "destaque": 1},
+ {"titulo": "Tempo de vendas", "unidade": "", "valores": [10, 30], "destaque": null},
+ {"titulo": "Tempo de resposta", "unidade": "s", "valores": [5, 5, 5], "destaque": null},
+ {"titulo": "Uso de s e ss", "unidade": "", "valores": [1, 2], "destaque": null}
+]

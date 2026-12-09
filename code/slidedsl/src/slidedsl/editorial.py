@@ -57,6 +57,53 @@ def capitalize_visible(slide):
     return slide
 
 
+# Destaque do gráfico de barras (0.9.1). Antes a barra maior era sempre a destacada: em "Tempo para gerar 5 slides no
+# emulador" (segundos: 1628, 341, 248) o destaque caía no pior tempo (teste de 09/12/2026). Palavras inteiras, sem
+# acento; o plural em "s" vale. A unidade é lida antes do título.
+LOWER_IS_BETTER = {"tempo", "segundo", "minuto", "milissegundo", "custo", "preco", "gasto", "despesa", "erro", "falha",
+                   "latencia", "atraso", "espera", "demora", "duracao", "defeito", "reclamacao", "reclamacoes", "perda",
+                   "prejuizo", "divida"}
+LOWER_UNITS = {"s", "ms", "seg", "min"}  # abreviações: só valem no campo da unidade
+HIGHER_IS_BETTER = {"venda", "acerto", "nota", "receita", "lucro", "faturamento", "producao", "produtividade",
+                    "aprovacao", "aprovacoes", "satisfacao", "pontuacao", "ponto", "velocidade", "ganho", "economia",
+                    "precisao", "acuracia", "rendimento", "colheita", "crescimento"}
+
+
+def chart_direction(title, unit):
+    """-1: menor é melhor (tempo, custo, erros...); 1: maior é melhor (vendas, acertos, nota...); 0: não dá para saber
+    (nenhuma palavra conhecida, ou as duas direções no mesmo texto)."""
+    for text, units in [(unit, LOWER_UNITS), (title, set())]:
+        plain = re.sub(r"[̀-ͯ]", "", unicodedata.normalize("NFD", (text or "").lower()))
+        low, high = False, False
+        for word in re.findall(r"[a-z0-9]+", plain):
+            single = word[:-1] if word.endswith("s") and len(word) > 3 else word
+            if word in units or word in LOWER_IS_BETTER or single in LOWER_IS_BETTER:
+                low = True
+            if word in HIGHER_IS_BETTER or single in HIGHER_IS_BETTER:
+                high = True
+        if low and high:
+            return 0
+        if low:
+            return -1
+        if high:
+            return 1
+    return 0
+
+
+def chart_highlight(title, unit, values):
+    """Índice da barra destacada, ou None: a menor quando menor é melhor, a maior quando maior é melhor; sem direção
+    conhecida ou com todos os valores iguais, nenhuma. No empate, a primeira."""
+    direction = chart_direction(title, unit)
+    values = list(values)
+    if not direction or not values or min(values) == max(values):
+        return None
+    target = min(values) if direction < 0 else max(values)
+    for k, value in enumerate(values):
+        if value == target:
+            return k
+    return None
+
+
 def normalized(text):
     return " ".join(re.findall(r"\w+", unicodedata.normalize("NFKD", text or "")
                              .encode("ascii", "ignore").decode().casefold()))
