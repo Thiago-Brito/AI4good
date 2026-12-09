@@ -270,6 +270,10 @@ def edit_job(id, payload):
                     mover_para=payload.get("mover_para"), excluir=action == "excluir",
                     titulo=payload.get("titulo") if action == "ajustar" else None,
                     subtitulo=payload.get("subtitulo") if action == "ajustar" else None)
+            if action == "refazer" and payload.get("foto_arquivo"):
+                # Foto anexada ao pedido (etapa 6 da feira): a IA refaz o slide e a foto entra no resultado pelo
+                # mesmo caminho da foto do aparelho (ajustar + foto_arquivo), como redoSlide com `photo` no celular.
+                source = ajustar_alto(source, numero=payload["slide"], foto_arquivo=payload["foto_arquivo"])
             built = export_edit(source, revision, facts)
             previous_path = revision / "anterior.json"
             previous_path.write_text(json.dumps(job["result"], ensure_ascii=False), "utf-8")

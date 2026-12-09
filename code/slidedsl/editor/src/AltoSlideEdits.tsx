@@ -5,7 +5,7 @@ import { uploadOwnPhoto } from "./photo";
 import { DOCUMENT_KINDS, editWithDocument } from "./documentEdit";
 import { VoiceButton, VOICE_NOTICE, speechRecognition } from "./VoiceButton";
 import {
-  parseVoiceCommand,
+  parseEditRequest,
   planVoiceAction,
   type VoiceAction,
 } from "./voiceCommands";
@@ -147,8 +147,10 @@ function SlideEdit({
     target?: number;
     problem?: string;
   } | null>(null);
+  // Foto anexada ao pedido (etapa 6): o texto vai para a IA e a foto entra no slide refeito.
+  const [attached, setAttached] = useState<File | null>(null);
   const submit = (text: string) => {
-    const action = parseVoiceCommand(text);
+    const action = parseEditRequest(text, !!attached);
     if (!action) return;
     const plan = planVoiceAction(action, number - 1, deck.slides.length);
     setAsked(
@@ -164,7 +166,9 @@ function SlideEdit({
     const target = asked?.target;
     setAsked(null);
     if (!action) return;
+    const file = attached;
     setRequest("");
+    setAttached(null);
     if (action.type === "delete") void edit({ acao: "excluir", slide: number });
     else if (action.type === "move")
       void edit({ acao: "ajustar", slide: number, mover_para: target! + 1 });
@@ -174,12 +178,28 @@ function SlideEdit({
         slide: number,
         [action.field === "title" ? "titulo" : "subtitulo"]: action.value,
       });
-    else if (action.type === "photo") photoInput.current?.click();
-    else if (action.type === "photo_search")
+    else if (action.type === "photo") {
+      if (action.origin !== "attached") photoInput.current?.click();
+      else if (file)
+        void withPhoto(
+          file,
+          edit,
+          { acao: "ajustar", slide: number },
+          setPhotoError,
+        );
+    } else if (action.type === "photo_search")
       void edit({ acao: "ajustar", slide: number, foto_buscar: action.query });
     else if (action.type === "photo_remove")
       void edit({ acao: "sem_foto", slide: number });
     else if (action.type === "document") documentInput.current?.click();
+    else if (action.photo && file)
+      // A foto é enviada e a edição "refazer" leva `foto_arquivo`: a IA refaz e a foto entra no slide.
+      void withPhoto(
+        file,
+        edit,
+        { acao: "refazer", slide: number, instrucao: action.instruction },
+        setPhotoError,
+      );
     else
       void edit({
         acao: "refazer",
@@ -223,7 +243,36 @@ function SlideEdit({
             submit(spoken.slice(0, 2000));
           }}
         />
-        <button type="submit" disabled={disabled || !request.trim()}>
+        <label>
+          Anexar foto ao pedido do slide {number}
+          <input
+            type="file"
+            accept="image/*"
+            aria-label={`Anexar foto ao pedido do slide ${number}`}
+            disabled={disabled}
+            onChange={(e) => {
+              setAttached(e.target.files?.[0] ?? null);
+              e.target.value = "";
+            }}
+          />
+        </label>
+        {attached && (
+          <small>
+            Foto anexada: {attached.name}. A IA refaz o slide com o pedido e a
+            foto entra nele; sem texto, só a foto entra.{" "}
+            <button
+              type="button"
+              disabled={disabled}
+              onClick={() => setAttached(null)}
+            >
+              Tirar anexo
+            </button>
+          </small>
+        )}
+        <button
+          type="submit"
+          disabled={disabled || (!request.trim() && !attached)}
+        >
           Enviar
         </button>
         <small>
@@ -238,7 +287,11 @@ function SlideEdit({
           role="group"
           aria-label={`Confirmar edição do slide ${number}`}
         >
-          <small>Pedido: “{asked.text}”</small>
+          <small>
+            {asked.text.trim()
+              ? `Pedido: “${asked.text}”`
+              : "Pedido: só a foto anexada"}
+          </small>
           {asked.problem ? (
             <p role="alert">{asked.problem}</p>
           ) : (
@@ -249,11 +302,13 @@ function SlideEdit({
               Confirmar
             </button>
           )}
-          {asked.action && asked.action.type !== "redo" && (
-            <button disabled={disabled} onClick={() => apply(true)}>
-              Pedir à IA
-            </button>
-          )}
+          {asked.action &&
+            asked.action.type !== "redo" &&
+            asked.text.trim() && (
+              <button disabled={disabled} onClick={() => apply(true)}>
+                Pedir à IA
+              </button>
+            )}
           <button onClick={() => setAsked(null)}>
             {asked.action ? "Cancelar" : "Fechar"}
           </button>

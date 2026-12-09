@@ -2,8 +2,8 @@ import {useState} from 'react';
 import {Image, Text, TextInput, View} from 'react-native';
 import type {Slide} from '@slidedsl/core';
 import type {GenerationResult} from '../pipeline/generate';
-import {DOCUMENT_KINDS, editableFields, THEMES, type EditKind} from '../pipeline/edit';
-import {parseVoiceCommand, planVoiceAction, type VoiceAction} from '../pipeline/voiceCommands';
+import {DOCUMENT_KINDS, editableFields, THEMES, type EditKind, type OwnPhoto} from '../pipeline/edit';
+import {parseEditRequest, planVoiceAction, type VoiceAction} from '../pipeline/voiceCommands';
 import VoiceInput from '../VoiceInput';
 import {Button, styles} from '../ui';
 /** Ações de edição; App aplica, recompila, salva o .pptx e guarda a versão anterior para o desfazer. */
@@ -11,7 +11,12 @@ export interface SlideEditor {
   busy: boolean; canUndo: boolean; undo: () => void;
   move: (from: number, to: number) => void; remove: (index: number) => void;
   editTexts: (index: number, changes: Record<string, string>) => void;
-  redo: (index: number, instruction: string) => void;
+  /** Refaz o slide com a IA; com `photo`, a foto anexada ao pedido entra no slide refeito. */
+  redo: (index: number, instruction: string, photo?: OwnPhoto) => void;
+  /** Abre a galeria ou a câmera para anexar uma foto ao pedido (null se o usuário desistir). */
+  pickPhoto: (origin: 'gallery' | 'camera') => Promise<OwnPhoto | null>;
+  /** Coloca no slide uma foto já escolhida (anexo sem texto). */
+  putPhoto: (index: number, photo: OwnPhoto) => void;
   setTheme: (theme: (typeof THEMES)[number]) => void;
   removePhoto: (index: number) => void; changePhoto: (index: number, query: string) => void;
   /** Foto do aparelho (galeria ou câmera) no slide; slide que não é de imagem vira slide de imagem. */
@@ -38,8 +43,11 @@ function SlideCard({result, slide, index, editor}: {result: GenerationResult; sl
   const [focused, setFocused] = useState<string | null>(null);
   // A fala na caixa de edição é um pedido inteiro (substitui o campo); nos outros campos ela é acrescentada.
   const append = (current: string, spoken: string, max: number) => (current.trim() ? `${current.trim()} ${spoken}` : spoken).slice(0, max);
+  // Foto anexada ao pedido (etapa 6): o texto vai para a IA e a foto entra no slide refeito.
+  const [attached, setAttached] = useState<OwnPhoto | null>(null), [attaching, setAttaching] = useState(false);
+  const attach = (origin: 'gallery' | 'camera') => { setAttaching(false); void editor.pickPhoto(origin).then(photo => { if (photo) setAttached(photo); }); };
   const submit = (text: string) => {
-    const action = parseVoiceCommand(text);
+    const action = parseEditRequest(text, !!attached);
     if (!action) return;
     const plan = planVoiceAction(action, index, n);
     const problem = !plan.ok ? plan.message
@@ -52,15 +60,16 @@ function SlideCard({result, slide, index, editor}: {result: GenerationResult; sl
     const action: VoiceAction | undefined = ai && asked ? {type: 'redo', instruction: asked.text} : asked?.action;
     setAsked(null);
     if (!action) return;
-    setRequest('');
+    const photo = attached;
+    setRequest(''); setAttached(null);
     if (action.type === 'delete') editor.remove(index);
     else if (action.type === 'move') editor.move(index, asked!.target!);
     else if (action.type === 'text') editor.editTexts(index, {[action.field]: action.value});
-    else if (action.type === 'photo') editor.ownPhoto(index, action.origin);
+    else if (action.type === 'photo') { if (action.origin !== 'attached') editor.ownPhoto(index, action.origin); else if (photo) editor.putPhoto(index, photo); }
     else if (action.type === 'photo_search') editor.changePhoto(index, action.query);
     else if (action.type === 'photo_remove') editor.removePhoto(index);
     else if (action.type === 'document') editor.useDocument(index, '', undefined, false);
-    else editor.redo(index, action.instruction.slice(0, 300));
+    else editor.redo(index, action.instruction.slice(0, 300), action.photo && photo ? photo : undefined);
   };
   return <View style={styles.card}>
     <Text style={styles.label}>Slide {slide.number} · {kind}</Text>
@@ -72,15 +81,25 @@ function SlideCard({result, slide, index, editor}: {result: GenerationResult; sl
         <VoiceInput compact disabled={editor.busy} label="🎤 Falar" accessibilityLabel={`Falar a edição do slide ${slide.number}`}
           hint="Ouvindo… diga a edição deste slide (ex.: “sobe”, “o título é…”, “deixa mais curto”)."
           onFinalText={spoken => { const text = spoken.slice(0, 300); setRequest(text); submit(text); }}/>
-        <Button disabled={editor.busy || !request.trim()} onPress={() => submit(request)}>Enviar</Button>
+        <Button secondary={!attaching} disabled={editor.busy} onPress={() => setAttaching(a => !a)}>📎 Anexar foto</Button>
+        <Button disabled={editor.busy || (!request.trim() && !attached)} onPress={() => submit(request)}>Enviar</Button>
       </View>
+      {attaching ? <View style={styles.row}>
+        <Button secondary disabled={editor.busy} onPress={() => attach('gallery')}>Da galeria</Button>
+        <Button secondary disabled={editor.busy} onPress={() => attach('camera')}>Tirar foto</Button>
+      </View> : null}
+      {attached ? <View style={[styles.row, {alignItems: 'center'}]}>
+        <Image accessibilityLabel={`Foto anexada ao pedido do slide ${slide.number}`} source={{uri: `data:${attached.mime};base64,${attached.base64}`}} style={{width: 64, height: 48, borderRadius: 6}}/>
+        <Text style={[styles.text, {flex: 1}]}>Foto anexada: a IA refaz o slide com o pedido e a foto entra nele. Sem texto, só a foto entra.</Text>
+        <Button secondary disabled={editor.busy} onPress={() => setAttached(null)}>Tirar anexo</Button>
+      </View> : null}
     </View>
     {asked ? <View accessibilityLabel={`Confirmar edição do slide ${slide.number}`} style={{gap: 8, padding: 10, borderWidth: 1, borderColor: '#1F3A68', borderRadius: 8}}>
-      <Text style={styles.text}>Pedido: “{asked.text}”</Text>
+      <Text style={styles.text}>{asked.text.trim() ? `Pedido: “${asked.text}”` : 'Pedido: só a foto anexada'}</Text>
       {asked.problem ? <Text style={styles.warning}>{asked.problem}</Text> : <Text style={styles.label}>{asked.question}</Text>}
       <View style={styles.row}>
         {asked.action ? <Button disabled={editor.busy} onPress={() => apply()}>Confirmar</Button> : null}
-        {asked.action && asked.action.type !== 'redo' ? <Button secondary disabled={editor.busy} onPress={() => apply(true)}>Pedir à IA</Button> : null}
+        {asked.action && asked.action.type !== 'redo' && asked.text.trim() ? <Button secondary disabled={editor.busy} onPress={() => apply(true)}>Pedir à IA</Button> : null}
         <Button secondary onPress={() => setAsked(null)}>{asked.action ? 'Cancelar' : 'Fechar'}</Button>
       </View>
     </View> : null}

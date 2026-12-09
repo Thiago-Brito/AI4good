@@ -164,6 +164,84 @@ test("foto do computador num slide de tópicos: reduz, envia e aplica no slide",
   });
 });
 
+test("foto anexada ao pedido: a IA refaz o slide e a foto vai junto; sem texto, só a foto entra", async ({
+  page,
+  request,
+}) => {
+  const sent = await openEdits(page, request);
+  let uploads = 0;
+  await page.route("**/api/images/local", async (route) => {
+    uploads += 1;
+    await route.fulfill({ json: { asset: "assets/usuario/anexo.jpg" } });
+  });
+  const png = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
+    "base64",
+  );
+  const slide = page.getByRole("article", {
+    name: "Editar slide 3",
+    exact: true,
+  });
+  const field = slide.getByLabel("Edição do slide 3", { exact: true });
+  const attach = slide.getByLabel("Anexar foto ao pedido do slide 3");
+  const send = slide.getByRole("button", { name: "Enviar", exact: true });
+  const confirm = slide.getByRole("group", {
+    name: "Confirmar edição do slide 3",
+  });
+
+  await attach.setInputFiles({
+    name: "feira.png",
+    mimeType: "image/png",
+    buffer: png,
+  });
+  await expect(slide.getByText("Foto anexada: feira.png")).toBeVisible();
+  await field.fill("sobe"); // com anexo, o texto vai sempre para a IA
+  await send.click();
+  await expect(confirm).toContainText(
+    "Refazer o slide 3 com a IA e colocar a foto anexada: “Sobe”?",
+  );
+  expect(uploads).toBe(0); // nada é enviado antes da confirmação
+  await confirm.getByRole("button", { name: "Confirmar" }).click();
+  await expect
+    .poll(() => sent.at(-1))
+    .toEqual({
+      acao: "refazer",
+      slide: 3,
+      instrucao: "Sobe",
+      foto_arquivo: "assets/usuario/anexo.jpg",
+    });
+  await expect(slide.getByText("Foto anexada: feira.png")).toHaveCount(0);
+
+  await attach.setInputFiles({
+    name: "feira.png",
+    mimeType: "image/png",
+    buffer: png,
+  });
+  await send.click(); // sem texto: só a foto
+  await expect(confirm).toContainText("Colocar a foto anexada no slide 3?");
+  await confirm.getByRole("button", { name: "Confirmar" }).click();
+  await expect
+    .poll(() => sent.at(-1))
+    .toEqual({
+      acao: "ajustar",
+      slide: 3,
+      foto_arquivo: "assets/usuario/anexo.jpg",
+    });
+
+  // Sem anexo, o refazer continua igual: sem foto_arquivo.
+  await field.fill("deixe mais curto");
+  await send.click();
+  await confirm.getByRole("button", { name: "Confirmar" }).click();
+  await expect
+    .poll(() => sent.at(-1))
+    .toEqual({
+      acao: "refazer",
+      slide: 3,
+      instrucao: "Deixe mais curto",
+    });
+  expect(uploads).toBe(2);
+});
+
 test("caixa única por slide, falando: mostra o que entendeu e só aplica depois de confirmar", async ({
   page,
   request,

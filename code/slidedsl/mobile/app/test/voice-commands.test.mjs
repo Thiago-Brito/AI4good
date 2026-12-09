@@ -34,3 +34,17 @@ test('frase livre vira "refazer com a IA" e o tipo sai da regra da etapa 2', () 
   const shorter = parseVoiceCommand('deixa mais curto');
   assert.deepEqual(allowedKinds(shorter.instruction, 'topicos'), ['topicos']);
 });
+
+test('caixa de edição com foto anexada: o texto vai para a IA com a foto; sem texto, só a foto entra', async () => {
+  const {parseEditRequest} = await import('../outputs/tests/pipeline/voiceCommands.js');
+  assert.deepEqual(parseEditRequest('sobe', false), {type: 'move', to: 'up'}, 'sem anexo vale o interpretador de comandos');
+  const redo = parseEditRequest('explique esta foto em duas frases.', true);
+  assert.deepEqual(redo, {type: 'redo', instruction: 'Explique esta foto em duas frases', photo: true});
+  assert.deepEqual(planVoiceAction(redo, 2, 5), {ok: true, question: 'Refazer o slide 3 com a IA e colocar a foto anexada: “Explique esta foto em duas frases”?'});
+  // Com anexo, nem um texto que parece comando deixa de ir para a IA.
+  assert.equal(parseEditRequest('sobe', true).type, 'redo');
+  const only = parseEditRequest('   ', true);
+  assert.deepEqual(only, {type: 'photo', origin: 'attached'});
+  assert.deepEqual(planVoiceAction(only, 2, 5), {ok: true, question: 'Colocar a foto anexada no slide 3?'});
+  assert.equal(parseEditRequest('   ', false), null);
+});

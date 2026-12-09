@@ -91,3 +91,29 @@ test('foto na capa e na conclusão: o compilador decide; se recusar, nada muda',
   }
   assert.equal(r.deck.slides[0].kind, 'capa');
 });
+
+test('refazer com foto anexada: a IA reescreve o slide e a foto entra no resultado; sem foto, nada muda', async () => {
+  const {redoSlide} = await import('../outputs/tests/pipeline/edit.js');
+  const r = await made();
+  const calls = [];
+  const redoModel = {async complete(input) {
+    calls.push(input);
+    return {text: JSON.stringify({titulo: 'A horta rende merenda fresca', itens: [
+      {rotulo: 'Colheita semanal', detalhe: 'As hortaliças colhidas vão para a merenda da escola toda sexta.'},
+      {rotulo: 'Rega diária', detalhe: 'Cada turma rega um canteiro antes da primeira aula.'}], fontes: [], notas: 'Notas.'}), usage};
+  }};
+  const plain = await redoSlide(r, 2, 'fale da merenda', redoModel);
+  assert.equal(plain.deck.slides[2].kind, 'topicos'); assert.equal(plain.deck.slides[2].image_file ?? null, null);
+  const before = calls.length;
+  const out = await redoSlide(r, 2, 'fale da merenda', redoModel, {photo: jpeg(1600, 1200)});
+  const slide = out.deck.slides[2];
+  assert.equal(slide.kind, 'imagem'); assert.equal(slide.title, 'A horta rende merenda fresca', 'título escrito pela IA');
+  assert.match(slide.image_file, /^foto_usuario_3_.+\.jpg$/);
+  assert.equal(out.outline.slides[2].tipo, 'imagem');
+  assert.equal(out.calls.length, r.calls.length + (calls.length - before), 'as chamadas da IA ficam registradas');
+  assert.ok(!out.diagnostics.some(d => d.severity === 'ERRO'));
+  // Foto inválida: recusa antes de gastar uma chamada à IA.
+  const spent = calls.length;
+  await assert.rejects(redoSlide(r, 2, 'fale da merenda', redoModel, {photo: {base64: 'AAAA', mime: 'image/jpeg', width: 10, height: 10}}), EditError);
+  assert.equal(calls.length, spent);
+});

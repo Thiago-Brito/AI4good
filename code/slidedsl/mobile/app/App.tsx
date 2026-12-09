@@ -13,7 +13,7 @@ import {ModelKeeper} from './src/pipeline/modelKeeper';
 import {exportTestData, PPTX_MIME, savePptx, shareFile, storePptx} from './src/storage/exports';
 import {benchmark, loadModel, type LocalModel} from './src/llm/llamaRn';
 import {benchmarkCall, generate, GenerationError, type GenerationResult, type Progress} from './src/pipeline/generate';
-import {changePhoto, deleteSlide, editTexts, editWithDocument, insertPhotoSlide, moveSlide, NEEDS_MODEL, redoSlide, removePhoto, setOwnPhoto, setTheme, type EditKind} from './src/pipeline/edit';
+import {changePhoto, deleteSlide, editTexts, editWithDocument, insertPhotoSlide, moveSlide, NEEDS_MODEL, redoSlide, removePhoto, setOwnPhoto, setTheme, type EditKind, type OwnPhoto} from './src/pipeline/edit';
 import {pickPhoto, type PhotoOrigin} from './src/storage/photos';
 import type {ImageSource} from './src/pipeline/images';
 
@@ -262,14 +262,15 @@ export default function App() {
     } catch (e) {setMessage(e instanceof Error ? e.message : String(e));}
     finally {setBusy(false);}
   }
-  /** Refazer com IA: usa o modelo que ficou carregado da geração (ou o carrega, se já foi liberado). */
-  async function redo(index: number, instruction: string) {
+  /** Refazer com IA: usa o modelo que ficou carregado da geração (ou o carrega, se já foi liberado).
+   * Com `photo` (foto anexada ao pedido), a foto entra no slide refeito. */
+  async function redo(index: number, instruction: string, photo?: OwnPhoto) {
     await applyEdit(async current => {
       if (!await isDownloaded(selected)) throw Error('Baixe o modelo na tela Modelo antes de refazer.');
       await ensureVerified(selected, () => setMessage('Conferindo SHA-256 do modelo'));
       if (keeper.loadedKey !== modelKey) setMessage(`Carregando modelo para refazer o slide ${index + 1}`);
-      return keeper.use(modelKey, llm => redoSlide(current, index, instruction, llm, {onProgress: stage => setMessage(stage)}));
-    }, `Slide ${index + 1} refeito.`);
+      return keeper.use(modelKey, llm => redoSlide(current, index, instruction, llm, {onProgress: stage => setMessage(stage), photo}));
+    }, photo ? `Slide ${index + 1} refeito, com a foto.` : `Slide ${index + 1} refeito.`);
   }
   /** Documento na edição: gráfico de tabela sai sem IA (e sem carregar o modelo); o resto usa o modelo carregado. */
   async function useDocument(index: number, instruction: string, kind: EditKind | undefined, insert: boolean) {
@@ -303,7 +304,11 @@ export default function App() {
     move: (from: number, to: number) => void applyEdit(r => moveSlide(r, from, to), `Slide ${from + 1} movido para a posição ${to + 1}.`),
     remove: (index: number) => void applyEdit(r => deleteSlide(r, index), `Slide ${index + 1} excluído.`),
     editTexts: (index: number, changes: Record<string, string>) => void applyEdit(r => editTexts(r, index, changes), `Texto do slide ${index + 1} salvo.`),
-    redo: (index: number, instruction: string) => void redo(index, instruction),
+    redo: (index: number, instruction: string, photo?: OwnPhoto) => void redo(index, instruction, photo),
+    pickPhoto: async (origin: PhotoOrigin) => {
+      try { return await pickPhoto(origin); } catch (e) { setMessage(e instanceof Error ? e.message : String(e)); return null; }
+    },
+    putPhoto: (index: number, photo: OwnPhoto) => void applyEdit(r => setOwnPhoto(r, index, photo), `Foto colocada no slide ${index + 1}.`),
     setTheme: (theme: Parameters<typeof setTheme>[1]) => void applyEdit(r => setTheme(r, theme), `Estilo ${theme} aplicado.`),
     ownPhoto: (index: number, origin: PhotoOrigin) => void applyEdit(async r => {
       const photo = await pickPhoto(origin);

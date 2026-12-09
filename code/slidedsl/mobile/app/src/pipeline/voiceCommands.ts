@@ -11,11 +11,13 @@ export type VoiceAction =
   | { type: "delete" }
   | { type: "move"; to: VoiceMove }
   | { type: "text"; field: "title" | "subtitle"; value: string }
-  | { type: "photo"; origin: "gallery" | "camera" }
+  // "attached": a foto já anexada à caixa de edição (etapa 6), sem abrir a galeria.
+  | { type: "photo"; origin: "gallery" | "camera" | "attached" }
   | { type: "photo_search"; query: string }
   | { type: "photo_remove" }
   | { type: "document" }
-  | { type: "redo"; instruction: string };
+  // `photo`: a foto anexada entra no slide depois de a IA refazê-lo.
+  | { type: "redo"; instruction: string; photo?: boolean };
 
 /** Minúsculas sem acento, um caractere por caractere do original (os índices valem nos dois textos). */
 function plain(text: string): string {
@@ -228,6 +230,26 @@ export function parseVoiceCommand(spoken: string): VoiceAction | null {
   };
 }
 
+/** Pedido da caixa de edição. Sem foto anexada, vale parseVoiceCommand. Com foto anexada, o texto vai sempre para a
+ * IA e a foto entra no slide refeito; sem texto, só a foto entra no slide (sem IA). */
+export function parseEditRequest(
+  text: string,
+  withPhoto: boolean,
+): VoiceAction | null {
+  if (!withPhoto) return parseVoiceCommand(text);
+  const original = text
+    .trim()
+    .replace(/\s+/g, " ")
+    .replace(/[.!?]+$/, "")
+    .trim();
+  if (!original) return { type: "photo", origin: "attached" };
+  return {
+    type: "redo",
+    instruction: original[0].toUpperCase() + original.slice(1),
+    photo: true,
+  };
+}
+
 export type VoicePlan =
   | { ok: true; question: string; target?: number }
   | { ok: false; message: string };
@@ -284,7 +306,9 @@ export function planVoiceAction(
         question:
           action.origin === "camera"
             ? `Tirar uma foto para o slide ${n}?`
-            : `Escolher uma foto para o slide ${n}?`,
+            : action.origin === "attached"
+              ? `Colocar a foto anexada no slide ${n}?`
+              : `Escolher uma foto para o slide ${n}?`,
       };
     case "photo_search":
       return {
@@ -301,7 +325,9 @@ export function planVoiceAction(
     case "redo":
       return {
         ok: true,
-        question: `Refazer o slide ${n} com a IA: “${action.instruction}”?`,
+        question: action.photo
+          ? `Refazer o slide ${n} com a IA e colocar a foto anexada: “${action.instruction}”?`
+          : `Refazer o slide ${n} com a IA: “${action.instruction}”?`,
       };
   }
 }

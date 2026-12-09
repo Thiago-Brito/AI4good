@@ -127,3 +127,36 @@ def test_candidatos_iguais_aos_do_celular():
     assert [len(o.items) for o in options] == [2, 2, 2, 0, 0]
     assert len(options[0].items[0].detail) <= 70 and options[2].items[0].detail is None
     assert short_title("Uma frase longa que termina em uma preposição de", 48) == "Uma frase longa que termina em uma preposição"
+
+
+def test_refazer_com_foto_anexada_a_ia_reescreve_e_a_foto_entra_no_slide(stored, monkeypatch):
+    """Etapa 6: `refazer` com `foto_arquivo` refaz com a IA e põe a foto no slide resultante; sem foto, nada muda."""
+    from slidedsl import alto_jobs
+    from test_documentos_edicao_r7 import EditModel
+
+    monkeypatch.setattr(alto_jobs, "project_root", lambda: stored)
+    monkeypatch.setattr(alto_edit, "export_edit", lambda source, out, facts=None: (
+        out.mkdir(parents=True, exist_ok=True), build_alto(source, facts, stored))[1])
+    monkeypatch.setattr(alto_edit, "foto_em_slide",
+                        lambda source, numero, asset, facts=None, root=None: foto_em_slide(source, numero, asset, facts, stored))
+    monkeypatch.setattr(alto_jobs, "jobs", {})
+    model = EditModel()
+    monkeypatch.setattr(alto_jobs, "_model", lambda _: model)
+    asset = upload()["asset"]
+    id = "e" * 32
+    built = build_alto(SOURCE)
+    original = dict(alto=SOURCE, source=built.dsl, ir=built.validation.ir.model_dump(mode="json"),
+                    folder="outputs/fixture", report={"valid": True, "calls": 0})
+    alto_jobs._persist(dict(id=id, state="completed", result=original, payload={"provider": "fixture"}, usage=None))
+
+    edited = alto_jobs.edit_job(id, {"acao": "refazer", "slide": 2, "instrucao": "Compare os modos", "foto_arquivo": asset})
+    slide = parse_alto(edited["result"]["alto"]).slides[1]
+    assert len(model.calls) == 1, "a IA reescreveu o slide"
+    assert slide.kind == "imagem" and slide.image_file == asset
+    assert slide.title == "Compare os modos de geração", "o título é o do slide refeito pela IA"
+    assert len(edited["history"]) == 1, "uma edição só no histórico"
+
+    alto_jobs.edit_job(id, {"acao": "desfazer", "slide": 1})
+    plain = alto_jobs.edit_job(id, {"acao": "refazer", "slide": 2, "instrucao": "Compare os modos"})
+    without = parse_alto(plain["result"]["alto"]).slides[1]
+    assert without.kind == "comparacao" and without.image_file is None

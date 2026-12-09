@@ -219,11 +219,14 @@ export function visibleText(slide: AltoSlide): string {
   return lines.filter(Boolean).join('\n');
 }
 
-/** Refaz o slide index com a IA (mesmo prompt, gramática e conferências da geração), seguindo a instrução. */
+/** Refaz o slide index com a IA (mesmo prompt, gramática e conferências da geração), seguindo a instrução.
+ * `photo` (etapa 6 da feira): foto anexada ao pedido; a IA reescreve o slide e a foto entra no slide resultante pelo
+ * mesmo caminho de setOwnPhoto. Sem foto, nada muda. */
 export async function redoSlide(result: GenerationResult, index: number, instruction: string, model: TextModel,
-    options: {signal?: AbortSignal; onProgress?: (stage: string) => void} = {}): Promise<GenerationResult> {
+    options: {signal?: AbortSignal; onProgress?: (stage: string) => void; photo?: OwnPhoto} = {}): Promise<GenerationResult> {
   const slides = result.deck.slides, plan = result.outline.slides[index], current = slides[index];
   if (!plan || !current) throw new EditError('Slide fora da apresentação.');
+  if (options.photo) addOwnPhoto(result, options.photo, index + 1);  // foto inválida: recusa antes de chamar a IA
   // Até 2 tentativas de 2 chamadas: a 2ª só se a 1ª devolver o mesmo texto (o 0.6B copiava a versão atual).
   const ids = Object.keys(result.facts), recorder = new Recorder(result.fast ? withPrefix(model) : model, 4, options.signal);
   const ctx: SlideContext = {request: result.request, deck: result.deck, facts: result.facts, ids,
@@ -254,8 +257,8 @@ export async function redoSlide(result: GenerationResult, index: number, instruc
   // Slide de imagem: a foto já baixada continua (a busca nova não é refeita aqui).
   if (current.image_file && accepted.kind === 'imagem') { accepted.image_file = current.image_file; accepted.image_query = current.image_query; }
   const plans = result.outline.slides.map((p, i) => (i === index ? {...p, tipo: plan2.tipo} : p));
-  const rebuilt = await rebuild(result, slides.map((s, i) => (i === index ? accepted : s)), plans);
-  return {...rebuilt, calls};
+  const rebuilt = {...await rebuild(result, slides.map((s, i) => (i === index ? accepted : s)), plans), calls};
+  return options.photo ? setOwnPhoto(rebuilt, index, options.photo) : rebuilt;
 }
 
 // ---- Tipo do slide pela instrução (porte de allowed_kinds/KIND_WORDS de src/slidedsl/alto_edit.py) ----
