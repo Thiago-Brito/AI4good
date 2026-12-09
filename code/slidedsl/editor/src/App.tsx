@@ -9,6 +9,7 @@ import {
 import "@xyflow/react/dist/style.css";
 import {
   compileDeck,
+  openInGoogleSlides,
   download,
   exportDeck,
   importAlto,
@@ -315,7 +316,16 @@ export default function App() {
         </button>
         <button
           disabled={busy || !deck}
-          title="Converte o deck atual em Google Slides no seu Drive"
+          title="Baixa o .pptx e abre o Google Drive em outra aba: envie o arquivo e abra com Google Apresentações. Sem login no SlideDSL."
+          onClick={() =>
+            run(async () => setStatus(await openInGoogleSlides(deck!)))
+          }
+        >
+          Abrir no Google Slides
+        </button>
+        <button
+          disabled={busy || !deck}
+          title="Converte o deck atual em Google Slides no seu Drive, com login na conta Google (exige credenciais no servidor)"
           onClick={() =>
             run(async () => {
               const url = await sendToGoogleSlides(deck!, setStatus);
@@ -323,7 +333,7 @@ export default function App() {
             })
           }
         >
-          Google Slides
+          Enviar com login Google
         </button>
       </section>
       <p className="status" role="status">

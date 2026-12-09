@@ -8,9 +8,10 @@ export async function storePptx(bytes: ArrayBuffer): Promise<string> {
   await file.write(new Uint8Array(bytes));
   return file.uri;
 }
-export async function shareFile(uri: string, mimeType: string): Promise<void> {
+export const GOOGLE_SLIDES_HINT = 'Na lista que abrir, escolha Google Apresentações (ou o Drive: envie o arquivo e abra com Google Apresentações).';
+export async function shareFile(uri: string, mimeType: string, dialogTitle = 'Compartilhar SlideDSL'): Promise<void> {
   if (!await Sharing.isAvailableAsync()) throw Error('Compartilhamento indisponível neste aparelho.');
-  await Sharing.shareAsync(uri, {mimeType, dialogTitle: 'Compartilhar SlideDSL', UTI: mimeType === PPTX_MIME ? 'org.openxmlformats.presentationml.presentation' : 'public.json'});
+  await Sharing.shareAsync(uri, {mimeType, dialogTitle, UTI: mimeType === PPTX_MIME ? 'org.openxmlformats.presentationml.presentation' : 'public.json'});
 }
 export async function savePptx(uri: string): Promise<boolean> {
   const permission = await FS.StorageAccessFramework.requestDirectoryPermissionsAsync();

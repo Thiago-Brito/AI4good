@@ -10,7 +10,7 @@ import {Button, styles} from './src/ui';
 import {models, suggestedModel, modelAllowed} from './src/models';
 import {ensureVerified, isDownloaded, isVerified, modelUri} from './src/storage/models';
 import {ModelKeeper} from './src/pipeline/modelKeeper';
-import {exportTestData, PPTX_MIME, savePptx, shareFile, storePptx} from './src/storage/exports';
+import {exportTestData, GOOGLE_SLIDES_HINT, PPTX_MIME, savePptx, shareFile, storePptx} from './src/storage/exports';
 import {benchmark, loadModel, type LocalModel} from './src/llm/llamaRn';
 import {benchmarkCall, generate, GenerationError, type GenerationResult, type Progress} from './src/pipeline/generate';
 import {changePhoto, deleteSlide, editTexts, editWithDocument, insertPhotoSlide, lightVersion, moveSlide, NEEDS_MODEL, redoSlide, removePhoto, restoreVersion, setOwnPhoto, setTheme, type EditKind, type OwnPhoto} from './src/pipeline/edit';
@@ -410,6 +410,8 @@ export default function App() {
       <Button secondary onPress={() => {active.current?.abort(); setProgress(p => ({...p, stage: 'Cancelando; aguardando liberação do modelo'}));}}>Cancelar</Button>
     </> : null}
     {screen === 'result' && result ? <ResultScreen result={result} file={file} editor={editor} onShare={() => void act(() => shareFile(file, PPTX_MIME))}
+      // Sem login do Google no app: o .pptx vai pela folha de compartilhamento do sistema (Android e iOS).
+      onGoogleSlides={() => void act(async () => {setMessage(GOOGLE_SLIDES_HINT); await shareFile(file, PPTX_MIME, 'Abrir no Google Slides');})}
       onSave={() => void act(async () => {if (await savePptx(file)) setMessage('PowerPoint salvo na pasta escolhida.');})}/> : null}
     {data ? <Button secondary disabled={busy} onPress={() => void act(() => exportTestData(data))}>Exportar dados do teste</Button> : null}
     <StatusBar style="dark"/>

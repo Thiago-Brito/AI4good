@@ -47,6 +47,29 @@ export async function compileDeck(ir: Deck) {
   download(await response.blob(), "apresentacao.pptx");
 }
 
+export const GOOGLE_DRIVE_URL = "https://drive.google.com/drive/my-drive";
+export const GOOGLE_SLIDES_HINT =
+  "PPTX baixado. No Google Drive que abriu, envie o arquivo e abra com Google Apresentações.";
+/**
+ * "Abrir no Google Slides" sem login no SlideDSL: baixa o .pptx e abre o Google Drive em outra aba.
+ * A aba é aberta já no clique (depois de esperar o servidor o navegador a bloquearia) e só recebe
+ * o endereço do Drive quando o arquivo está pronto; se a geração falhar, ela é fechada.
+ */
+export async function openInGoogleSlides(ir: Deck) {
+  const tab = window.open("", "_blank");
+  try {
+    await compileDeck(ir);
+  } catch (e) {
+    tab?.close();
+    throw e;
+  }
+  if (!tab)
+    return `PPTX baixado. O navegador bloqueou a nova aba: abra ${GOOGLE_DRIVE_URL}, envie o arquivo e abra com Google Apresentações.`;
+  tab.opener = null;
+  tab.location.href = GOOGLE_DRIVE_URL;
+  return GOOGLE_SLIDES_HINT;
+}
+
 type GoogleStatus = {
   configured: boolean;
   authorized: boolean;

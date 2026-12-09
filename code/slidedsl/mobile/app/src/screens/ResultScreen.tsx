@@ -196,7 +196,7 @@ function NewPhotoSlide({result, editor}: {result: GenerationResult; editor: Slid
     <Text style={styles.text}>O slide entra {after === n - 1 ? 'no fim' : 'antes da conclusão'}; depois use ↑ e ↓ para mudar de lugar.</Text>
   </View>;
 }
-export default function ResultScreen({result, file, onSave, onShare, editor}: {result: GenerationResult; file: string; onSave: () => void; onShare: () => void; editor: SlideEditor}) {
+export default function ResultScreen({result, file, onSave, onShare, onGoogleSlides, editor}: {result: GenerationResult; file: string; onSave: () => void; onShare: () => void; onGoogleSlides: () => void; editor: SlideEditor}) {
   return <>
     <Text style={styles.heading}>{result.deck.title}</Text>
     <Text style={styles.text}>{result.ir.slides.length} slides · {result.calls.length} chamadas · {(result.wall_ms / 1000).toFixed(1)} s</Text>
@@ -216,6 +216,8 @@ export default function ResultScreen({result, file, onSave, onShare, editor}: {r
     <NewPhotoSlide result={result} editor={editor}/>
     <Button onPress={onSave}>Salvar .pptx em uma pasta</Button>
     <Button secondary onPress={onShare}>Compartilhar .pptx</Button>
+    <Button secondary onPress={onGoogleSlides}>Abrir no Google Slides</Button>
+    <Text style={{fontSize: 12, color: '#475467'}}>Abre a lista de aplicativos do aparelho com o .pptx: escolha Google Apresentações (ou o Drive). Não pede login no SlideDSL.</Text>
     <Text style={{fontSize: 12, color: '#475467'}} selectable>Arquivo local: {file}</Text>
     {result.diagnostics.filter(d => d.severity === 'AVISO').map((d, i) => <Text key={i} style={styles.warning}>{d.code} · slide {d.slide ?? '—'}: {d.message}</Text>)}
   </>;
