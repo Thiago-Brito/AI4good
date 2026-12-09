@@ -19,12 +19,21 @@ const CLAIM_MIN = 30, CLAIM_MAX = 240, AUTHOR_MAX = 120;
 const TIPOS = ['numero', 'data', 'exemplo', 'definicao', 'comparacao', 'ressalva', 'citacao'];
 const RELEVANCIAS = ['alta', 'media', 'baixa'];
 
+/** Cabeçalho de fonte ("Fonte 5: Ciclo da água está imprevisível…, diz ONU | G1") e título de página terminado no nome
+ * do site ("… - Toda Matéria", "… | G1") não são frases do documento: em 09/12/2026 o primeiro virou fato e item de
+ * slide (0.6B, documento da água). Mesma regra de source_header (src/slidedsl/frases.py). */
+export function sourceHeader(line: string): boolean {
+  if (/^Fonte\s+\d+\s*:/i.test(line)) return true;
+  const site = line.match(/\s[|–—-]\s+[A-ZÁÉÍÓÚÂÊÔÃÕÇ0-9][^|–—.!?…-]{0,40}$/);
+  return !!site && site[0].trim().split(/\s+/).length <= 5;
+}
+
 /** Frases do trecho: quebra em fim de frase (. ! ? …) seguido de maiúscula/número/aspas, e em quebras de linha. */
 export function splitSentences(text: string): string[] {
   const out: string[] = [];
   for (const line of text.split(/\n+/)) {
     const clean = line.replace(/^\s*(?:[-*•]|\d+[.)])\s+/, '').trim();
-    if (!clean || /^#/.test(clean)) continue;
+    if (!clean || /^#/.test(clean) || sourceHeader(clean)) continue;
     for (const s of clean.split(/(?<=[.!?…])\s+(?=["“(]?[\p{Lu}\d])/u)) {
       const t = s.trim();
       // Curta demais (verifyFact exige trecho com 10+ caracteres), só URL, ou título curto sem pontuação final

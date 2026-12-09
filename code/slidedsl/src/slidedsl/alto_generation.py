@@ -84,8 +84,8 @@ Para cada slide escolha o TIPO que melhor comunica a mensagem:
 {kinds}
 Regras:
 - O primeiro slide é capa e o último é conclusao.
-- "mensagem" é uma AFIRMAÇÃO específica que o slide prova (não um tema).
-  Ruim: "Vantagens dos microsserviços". Bom: "Microsserviços escalam só o que está sob carga".
+- "mensagem" é uma AFIRMAÇÃO específica que o slide prova (não um tema): uma frase com
+  verbo sobre o assunto do pedido, que diz o que acontece, quando ou por quê; nunca só o nome de um tema.
 - "objetivo" diz que evidência, exemplo ou comparação sustenta a mensagem.
 - "fatos" lista os IDs de fatos da pesquisa que sustentam o slide; não repita o mesmo
   fato em muitos slides. Prefira slides com números, datas e exemplos reais.
@@ -106,9 +106,13 @@ Regras:
   de fora; nunca crie um slide só porque há um fato sobre outro tema.
 - Com documentos, use somente fatos fornecidos sobre o projeto: não invente nomes,
   números, resultados ou funcionalidades. Documento tem prioridade sobre internet.
-  Cada afirmação do roteiro deve apontar os IDs F# que a sustentam.
+  Cada afirmação do roteiro deve apontar, em "fatos", os IDs dos fatos que a sustentam.
 Responda só JSON, em português do Brasil."""
 
+# Os exemplos deste prompt não têm assunto copiável (09/12/2026: "a plataforma cresceu 30%" apareceu num deck de vulcões
+# do 0.6B). A regra do sujeito/número/período continua com exemplo entre aspas, com "X" e "Y" no lugar do sujeito: a
+# versão só com proibições ("não troque quem fez a ação, não arredonde…") fez o 4B estragar palavras ao copiar a resposta
+# no reparo ("vacina-ção", "essencia-ais", "-8 horas") em 9 de 61 reparos repetidos; com "X"/"Y", 0 de 61 (09/12/2026).
 CONTENT_SYSTEM = """Você escreve o conteúdo de UM slide de uma apresentação profissional.
 Contrato editorial:
 - O título é a mensagem do slide: uma afirmação completa, com até 45 caracteres,
@@ -118,18 +122,18 @@ Contrato editorial:
   completa, com sujeito e verbo, de 8 a 22 palavras, que explica o rótulo com algo
   concreto (número, nome, data, exemplo ou condição). Não escreva cenário solto como
   "uma casa com telhado inclinado"; escreva o que acontece nele e por quê.
-- Ao usar um fato, mantenha o mesmo sujeito, número e período do fato: "a plataforma
-  cresceu 30%" não vira "o mercado cresceu 30%"; "nos anos 1970" não vira "em 1970".
+- Ao usar um fato, mantenha o mesmo sujeito, número e período do fato: "X cresceu
+  30%" não vira "Y cresceu 30%"; "nos anos 1970" não vira "em 1970".
 - Proibido detalhe genérico como "facilita a manutenção" ou "melhora o desempenho"
   sem dizer quanto, onde, para quem ou em que condição.
 - Use SOMENTE números e datas presentes nos fatos fornecidos e cite seus IDs em
   "fontes". Sem fato numérico, use exemplos qualitativos nomeados — nunca invente dados.
 - "notas" são 2 a 4 frases para o apresentador: o raciocínio, o exemplo e a ressalva.
 - Nunca invente empresas, pessoas, produtos, datas ou estatísticas. Nomes próprios e
-  números só podem vir dos fatos. Sem fatos, use exemplos descritos de forma genérica
-  ("uma loja online", "um aplicativo de entregas") e condições ("quando a equipe cresce").
+  números só podem vir dos fatos. Sem fatos, use exemplos do próprio assunto do pedido,
+  descritos de forma genérica (sem nome de empresa ou pessoa), e as condições em que valem.
 - Dados de projeto devem vir dos fatos documentais, que têm prioridade sobre a web.
-  Cite F# em fontes para toda afirmação factual, inclusive qualitativa.
+  Liste em "fontes" o ID do fato de toda afirmação factual, inclusive qualitativa.
 - Não escreva IDs de fatos (F1, F2...) no texto visível; eles vão só em "fontes".
 - Escreva em português do Brasil, com acentos corretos."""
 
@@ -155,8 +159,8 @@ CONTENT_SYSTEM += """
   Não invente autoria, organização ou data na capa ou no subtítulo.
 - Não repita itens já escritos: avance a explicação com outro exemplo ou ação.
 - Cada descrição traz um fato diferente, sem repetir o rótulo nem o início das irmãs.
-- Conclusão: proponha uma decisão ou próxima atividade; não liste novamente mecanismos,
-  avaliação do imóvel, sombra ou exemplos explicados nos slides anteriores.
+- Conclusão: proponha uma decisão ou próxima atividade; não liste novamente mecanismos
+  nem exemplos explicados nos slides anteriores.
 - Respeite o espaço do layout: prefira 2 ou 3 itens, rótulos até 30 caracteres e
   detalhes até 110; em comparação, até 70. Ponha explicações longas nas notas.
 """
@@ -175,7 +179,7 @@ KIND_RULES = {
     "comparacao": "exatamente 2 lados, cada um com 1 ou 2 itens (1 quando o lado tem uma só "
     "ideia; nunca repita um item para completar); detalhe até 70 caracteres; "
     "os lados são duas alternativas do mesmo tipo, e o nome de cada lado é a própria "
-    'alternativa (ex.: "Monolito" e "Microsserviços", "Antes" e "Depois"), nunca uma letra; '
+    'alternativa (ex.: "Antes" e "Depois"), nunca uma letra; '
     "itens na mesma ordem comparam o mesmo aspecto.",
     "linha_do_tempo": '2 a 6 marcos em ordem cronológica; data curta ("2014"), rotulo até 30 '
     "caracteres, detalhe até 80.",
@@ -415,7 +419,7 @@ def check_slide(
         slide.kind not in {"capa", "secao"} and not slide.sources
     ):
         ds.append(Diagnostic(code="A032", severity="AVISO", message="Slide sem fato documental citado.",
-                             suggestion="Cite F# em fontes para sustentar as afirmações."))
+                             suggestion="Cite o ID do fato em fontes para sustentar as afirmações."))
     for group_path, items, headings in [
         ("items", slide.items, [slide.title]),
         *[(f"sides.{k}.items", side.items, [slide.title, side.name]) for k, side in enumerate(slide.sides)],
@@ -657,6 +661,86 @@ def fix_outline(outline: dict, kinds: list[str], images=False) -> dict:
     return outline
 
 
+# Assuntos dos exemplos do prompt (os de antes de 09/12/2026 e os que ficaram) e do treino do modelo pequeno. Medido em
+# 09/12/2026: o 0.6B escreveu "Microsserviços são plataformas…" em 4 de 5 slides de "A Independência do Brasil".
+LEAK_STRONG = ("microsserv", "microserv", "monolit")
+LEAK_WEAK = ("plataforma", "loja online", "aplicativo de entregas", "telhado inclinado")
+_STOP = {"para", "como", "mais", "quando", "sobre", "entre", "pela", "pelo", "esta", "este", "isso", "essa", "esse",
+         "seus", "suas", "cada", "muito", "onde", "quem", "qual", "quais", "porque", "apresente", "explique",
+         "apresentacao", "slides", "slide", "funciona"}
+
+
+def _stems(text: str) -> set[str]:
+    return {w[:4] for w in re.findall(r"[a-z]{4,}", normalized(text)) if w not in _STOP}
+
+
+def outline_leak(message: str, context: str) -> bool:
+    """A mensagem do roteiro traz o assunto de um exemplo do prompt, e não o do pedido?
+
+    Termo forte (microsserviços, monolito) fora do pedido e dos fatos é sempre vazamento; termo comum ("plataforma")
+    só quando a mensagem não tem nenhuma palavra de conteúdo em comum com o pedido e os fatos."""
+    m, ctx = normalized(message), normalized(context)
+    if any(t in m and t not in ctx for t in LEAK_STRONG):
+        return True
+    return any(t in m and t not in ctx for t in LEAK_WEAK) and not (_stems(m) & _stems(ctx))
+
+
+_REQUEST_ENDINGS = {"capa": "", "conclusao": ": o que levar daqui", "etapas": ": como acontece", "ciclo": ": como acontece",
+                    "comparacao": ": dois lados"}
+
+
+def request_message(request: str, kind: str) -> str:
+    base = re.sub(r"\s+", " ", request).strip().rstrip(".!?:;,")
+    base = base if len(base) <= 60 else base[:60].rsplit(" ", 1)[0]
+    return (base[:1].upper() + base[1:]) + _REQUEST_ENDINGS.get(kind, ": pontos principais")
+
+
+def fix_outline_leaks(outline: dict, request: str, facts: dict | None = None) -> list[int]:
+    """Troca a mensagem vazada pela mensagem baseada no pedido, sem nova chamada (refazer o roteiro custa 10–30 s no
+    0.6B e, com a mesma semente, devolve o mesmo texto). Devolve os slides trocados (1 = primeiro)."""
+    context = request + " " + " ".join(f"{f.get('claim', '')} {f.get('quote', '')}" for f in (facts or {}).values())
+    changed = []
+    if outline_leak(outline.get("titulo", ""), context):
+        outline["titulo"] = request_message(request, "capa")
+    for k, slide in enumerate(outline.get("slides", []), 1):
+        if outline_leak(f"{slide.get('mensagem', '')} {slide.get('objetivo', '')}", context):
+            slide["mensagem"] = request_message(request, slide.get("tipo", ""))
+            slide["objetivo"] = f"O que a plateia precisa saber sobre: {request.strip()}"
+            changed.append(k)
+    return changed
+
+
+ANGLES = ("o que é", "como funciona", "exemplos", "por que importa")
+
+
+def dedupe_outline_messages(outline: dict, request: str) -> list[int]:
+    """Mensagem igual à de um slide anterior vira "<pedido>: <ângulo>" (o que é, como funciona, exemplos, por que
+    importa; na conclusão, "o que levar daqui"). No 0.6B, 1 de 11 roteiros veio com a mesma mensagem nos 5 slides
+    (09/12/2026). Sem chamada ao modelo; devolve os slides trocados (1 = primeiro)."""
+    seen, changed, base, low = set(), [], request_message(request, "capa"), normalized(request)
+    angles = [a for a in ANGLES if normalized(a) not in low] or list(ANGLES)
+    for k, slide in enumerate(outline.get("slides", []), 1):
+        key = normalized(slide.get("mensagem", ""))
+        if key not in seen:
+            seen.add(key)
+            continue
+        slide["mensagem"] = (request_message(request, "conclusao") if slide.get("tipo") == "conclusao"
+                             else f"{base}: {angles[len(changed) % len(angles)]}")
+        seen.add(normalized(slide["mensagem"]))
+        changed.append(k)
+    return changed
+
+
+SHORT_REQUEST_HINT = ("Tema amplo: cubra o que é, como funciona ou se forma, tipos ou exemplos e por que importa; "
+                      "não troque nem restrinja o tema.")
+
+
+def short_request_hint(request: str, facts: dict | None = None) -> str:
+    """Pedido de até 3 palavras, sem fatos: o roteiro restringia o tema ("vulcões" virou "Vulcões e Energia
+    Geotérmica" no 4B) ou fugia dele (0.6B), 09/12/2026. Com fatos, quem delimita o tema são eles."""
+    return f"\n{SHORT_REQUEST_HINT}" if not facts and 0 < len(request.split()) <= 3 else ""
+
+
 RESULT_RE = re.compile(
     r"\d+\s+de\s+\d+|\bp\s*[=<]|\d\s*%|\bteve\b|\btiveram\b|superou|levou|levaram|caiu|subiu|"
     r"aument|reduz|n[aã]o h[aá] diferen|sem diferen|contra \d|resultado", re.I)
@@ -835,35 +919,81 @@ def data_kind_supported(kind: str, facts: dict) -> bool:
     }.get(kind, True)
 
 
-def _fact_ref_pattern(ids) -> re.Pattern | None:
+_CITE = (r"(?:conforme|segundo|de acordo com|com base em|como (?:mostra|previsto|mostrado|destacado|indicado|visto) em|"
+         r"como em|ver|vide|fonte:?)")
+_PART = r"(?:destacado|afirmado|citado|descrito|relatado|apontado|mostrado|indicado|evidenciado|definido|registrado|mencionado|documentado)"
+_IDS = r"F\d+(?:\s*(?:e|,)\s*F\d+)*"
+
+
+def _fact_ref(ids) -> str:
     ids = sorted({i for i in ids if re.fullmatch(r"F\d+", i)}, key=len, reverse=True)
-    if not ids:
-        return None
-    ref = "(?:" + "|".join(ids) + ")"
+    # "F#" e "F#1" são o marcador copiado do prompt ("…como em ações de 2023 (F#)", 0.6B, 09/12/2026): saem sempre,
+    # com ou sem fatos. IDs reais (F1, F2…) só saem se existem no dossiê, para não apagar "F1" (Fórmula 1).
+    return r"(?<![\w#])(?:F#\d*" + ("|(?:" + "|".join(ids) + r")\b" if ids else "") + ")"
+
+
+def _fact_ref_pattern(ids) -> re.Pattern:
+    ref = _fact_ref(ids)
     return re.compile(
-        r"\s*[,;(]?\s*(?:\b(?:conforme|segundo|de acordo com|como (?:mostra|previsto|"
-        r"mostrado|destacado|indicado|visto) em|como em|ver|vide|fonte:?)\s+)?"
+        r"\s*[,;(]?\s*(?:\b" + _CITE + r"\s+(?:(?:o|a|os|as)\s+)?(?:(?:registros?|dados|fatos?)\s+(?:de|do|da|em)\s+)?)?"
         # "conforme afirmado em F3" deixava "conforme afirmado em." no texto (deck do 4B, 24/11/2026)
-        r"(?:(?:destacado|afirmado|citado|descrito|relatado|apontado|mostrado|indicado)\s+(?:em|no|na)\s+)?"
-        rf"\b{ref}\b(?:\s*(?:e|,)\s*{ref}\b)*\)?",
+        rf"(?:{_PART}\s+(?:em|no|na)\s+)?"
+        rf"{ref}(?:\s*(?:e|,)\s*{ref})*\)?"
+        rf"(?:\s*\({_IDS}\))?",  # "conforme evidenciado em F# (F1)"
         re.IGNORECASE,
     )
 
 
-def strip_fact_ids(text: str | None, ids=()) -> str | None:
-    """Remove menções a IDs de fatos do dossiê ("conforme F3") do texto visível.
+# ID que não existe no dossiê só sai em contexto de citação: entre parênteses no fim da oração ou depois de "conforme"
+# ("…com 1000 habitantes, conforme registrado em F1.", 0.6B sem fatos, 09/12/2026).
+_UNKNOWN_REF = re.compile(
+    rf"\s*\(\s*{_IDS}\s*\)(?=\s*(?:[.,;:!?]|$))|\s*,?\s*\b(?:conforme|de acordo com)\s+(?:{_PART}\s+(?:em|no|na)\s+)?(?:o\s+fato\s+)?{_IDS}\b", re.IGNORECASE)
+# Expressão de citação que ficou pendurada: "…de forma contínua, conforme em." (4B) e "…nas plantas, conforme o, garantindo" (0.6B).
+_DANGLING = re.compile(
+    rf"\s*,?\s*\b(?:(?:conforme|de acordo com|com base em)(?:\s+{_PART})?(?:\s+(?:o|a|os|as|em|no|na|nos|nas|de|do|da))?"
+    r"(?:\s+fatos?(?:\s+fornecidos?)?)?|segundo\s+(?:o|a|os|as)(?:\s+fatos?)?)\s*(?=[.,;:!?)]|$)", re.IGNORECASE)
+_REF_SAYS = r"\s+(?:indica|indicam|mostra|mostram|afirma|diz|confirma|aponta|revela)\s+que\s+"
 
-    Só remove IDs que existem no dossiê, para não apagar nomes como "F1" (Fórmula 1)."""
-    pattern = _fact_ref_pattern(ids)
-    if not text or pattern is None:
+
+def strip_fact_ids(text: str | None, ids=()) -> str | None:
+    """Remove menções a IDs de fatos do dossiê ("conforme F3") e restos de citação do texto visível e das notas.
+
+    Só remove IDs que existem no dossiê, para não apagar nomes como "F1" (Fórmula 1); "F#" sai sempre."""
+    if not text:
         return text
-    cleaned = pattern.sub("", text)
+    # "F# indica que o sono…" → "O sono…"
+    cleaned = re.sub(rf"(?:^|(?<=[.!?]\s)){_fact_ref(ids)}{_REF_SAYS}", "", text, flags=re.IGNORECASE)
+    # "O fato F1 confirma que o sono é essencial." → "O sono é essencial." (0.6B, 09/12/2026). "O fato F1" só pode ser
+    # citação do dossiê, então vale também para ID que não existe (pedido sem fatos).
+    cleaned = re.sub(rf"(?:^|(?<=[.!?]\s))os?\s+fatos?\s+{_IDS}{_REF_SAYS}(\w)", lambda m: m.group(1).upper(), cleaned, flags=re.IGNORECASE)
+    cleaned = _fact_ref_pattern(ids).sub("", cleaned)
+    cleaned = _UNKNOWN_REF.sub("", cleaned)
+    cleaned = _DANGLING.sub("", cleaned)
+    cleaned = re.sub(r"\(\s*\)", "", cleaned)
     cleaned = re.sub(r"\s+([.,;:!?])", r"\1", cleaned)
+    cleaned = re.sub(r",([.;:!?])", r"\1", cleaned)
     cleaned = re.sub(r"\s{2,}", " ", cleaned).strip()
     cleaned = re.sub(r"^[,;:.]\s*", "", cleaned)  # "Segundo F3, o uso..." → "o uso..."
     if cleaned and cleaned[0].islower() and text[:1].isupper():
         cleaned = cleaned[0].upper() + cleaned[1:]
     return cleaned or text
+
+
+def end_sentence(text: str | None) -> str | None:
+    """Objetivo do roteiro usado como nota termina com ponto ("Mostrar a data e o início da horta" → "….")."""
+    text = (text or "").strip()
+    return text + "." if text and not re.search(r"[.!?…\"”)]$", text) else (text or None)
+
+
+def clean_notes(notes: str | None, ids=()) -> str | None:
+    """Notas do apresentador sem conversa sobre os IDs: a frase que cita um fato pelo ID ("O valor 9 é mencionado
+    em F2.", 4B, 09/12/2026) sai inteira se sobrar outra frase; o resto passa por strip_fact_ids."""
+    if not notes:
+        return notes
+    meta = re.compile(_fact_ref(ids), re.IGNORECASE)
+    parts = re.split(r"(?<=[.!?…])\s+", notes.strip())
+    kept = [p for p in parts if not meta.search(p)]
+    return strip_fact_ids(" ".join(kept) if kept else notes, ids)
 
 
 def clean_visible(slide: AltoSlide, ids) -> AltoSlide:
@@ -876,6 +1006,7 @@ def clean_visible(slide: AltoSlide, ids) -> AltoSlide:
         v.label = strip_fact_ids(v.label, ids)
     for m in slide.milestones:
         m.label, m.detail = strip_fact_ids(m.label, ids), strip_fact_ids(m.detail, ids)
+    slide.notes = clean_notes(slide.notes, ids)
     return slide
 
 
@@ -1060,7 +1191,7 @@ def generate_alto(
     # 1. Roteiro (com uma correção se faltar tópico obrigatório)
     say("Planejando o roteiro")
     user = (
-        f"Pedido: {request}\nNúmero de slides: {n_slides}\n\n"
+        f"Pedido: {request}{short_request_hint(request, facts)}\nNúmero de slides: {n_slides}\n\n"
         f"Fatos da pesquisa:\n{facts_block(fact_ids, facts, all_facts=True)}"
     )
     if topics:
@@ -1088,6 +1219,12 @@ def generate_alto(
             temp=temperature,
         )
         outline = fix_outline(_load_json(raw), kinds, images=images)
+        leaked = fix_outline_leaks(outline, request, facts)
+        if leaked:
+            say(f"Roteiro: slide(s) {', '.join(map(str, leaked))} com assunto de exemplo do prompt; mensagem trocada pelo pedido")
+        repeated = dedupe_outline_messages(outline, request)
+        if repeated:
+            say(f"Roteiro: slide(s) {', '.join(map(str, repeated))} com mensagem repetida; mensagem trocada por um ângulo do pedido")
         assigned = {t for sl in outline["slides"][1:] for t in sl.get("topicos", [])}
         # A primeira seção do documento (a introdução) pode abrir o deck na capa.
         if len(sections) >= 2 and outline["slides"]:
@@ -1119,7 +1256,7 @@ def generate_alto(
 
     def produce(kind, base_user, k, c, slide_topics, extra=None, initial=None):
         """Gera (com reparos) um candidato. Retorna (slide, diagnósticos, tentativas)."""
-        user, attempt, slide, ds, raw = base_user + (extra or ""), 0, None, [], ""
+        user, attempt, slide, ds, raw, last_raw = base_user + (extra or ""), 0, None, [], "", None
         while True:
             temp = temperature if c == 0 else min(1.0, temperature + 0.5)
             s_seed = seed + 100 * (k + 1) + 10 * c + attempt
@@ -1220,8 +1357,18 @@ def generate_alto(
                 ds.append(Diagnostic(code="F002", severity="INFORMAÇÃO",
                                      message="Texto acima do limite encurtado pelo compilador na última pausa da frase."))
                 errors = [d for d in ds if d.severity == "ERRO"]
+            # A012 (número sem fato citado) não vai ao reparo quando o deck não tem fatos nem na capa (que não tem
+            # "fontes"): não há o que citar, e o reparo apagava o número ("Adolescentes precisam de pelo menos 8 horas
+            # de sono" virou "…precisam de sono por noite") e gastava chamadas (09/12/2026). O aviso continua no relatório.
+            if slide is not None and (not facts or slide.kind == "capa"):
+                warnings = [d for d in warnings if d.code != "A012"]
             if (not errors and not warnings) or attempt >= repair_max:
                 return slide, ds, attempt + 1, raw
+            # O modelo devolveu no reparo o mesmo texto da tentativa anterior: outra chamada devolve o mesmo de novo
+            # (horta, 09/12/2026: 10 respostas repetidas em 46 chamadas). Vale para slide sem erro; com erro, insiste.
+            if not errors and slide is not None and attempt > 0 and raw == last_raw:
+                return slide, ds, attempt + 1, raw
+            last_raw = raw
             if not errors and slide is not None and all(d.code == "A009" for d in warnings):
                 return slide, ds, attempt + 1, raw  # avisos leves não justificam nova chamada
             attempt += 1
@@ -1230,9 +1377,11 @@ def generate_alto(
                 if mode == "json" and slide is not None
                 else (raw or "")[:3000]
             )
+            # Só o que vai ao reparo entra no pedido: o aviso filtrado acima (A011; A012 da capa ou sem fatos) não
+            # volta ao modelo junto com outro aviso (capa da horta, 09/12/2026: "2026" apagado por causa do A018).
             user = (
                 f"{base_user}\n\nSua resposta anterior:\n{previous}\n\n"
-                f"Problemas encontrados:\n{diagnostics_feedback(ds)}\n"
+                f"Problemas encontrados:\n{diagnostics_feedback(errors + warnings)}\n"
                 "Corrija SOMENTE os campos indicados e mantenha o restante."
             )
 
@@ -1344,6 +1493,9 @@ def generate_alto(
                 slide, ds, kind = wide, wide_ds, "topicos"
         if kind == "imagem":
             plan["busca_imagem"] = slide.image_query
+        if slide.kind == "capa" and not slide.notes and plan.get("objetivo"):
+            # Capa sem notas (horta no 4B, 09/12/2026): o apresentador recebe o objetivo do roteiro.
+            slide.notes = end_sentence(clean_notes(plan["objetivo"], facts))
 
         # Sustentação: o melhor candidato é conferido contra os fatos que cita.
         if verify_support and facts:

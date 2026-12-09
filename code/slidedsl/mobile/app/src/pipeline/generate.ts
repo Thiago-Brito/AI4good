@@ -5,7 +5,7 @@ import type {ExtractMode} from './sentences.js';
 import {collectFacts, type SourceChoice, type FetchText, type ReadDocument, type DocumentUsage} from './sources.js';
 import {genericDocumentRequest, MAX_EXTRACT_CALLS} from './documents.js';
 import {Recorder} from './usage.js';
-import {cleanVisible} from './editorial.js';
+import {cleanNotes, cleanVisible} from './editorial.js';
 import {resolveImages, type DeckImages, type ImageSource} from './images.js';
 import {altoFormatHint, altoToJson, slideGrammar, truncatedPaths, withCompilerLimits} from './altoText.js';
 /** Como o modelo escreve cada slide: JSON Schema; SlideDSL Alto sob gramática com os mesmos campos e limites
@@ -60,6 +60,113 @@ export function shortTitle(text: string, max: number): string {
   while (words.length > 2 && TRAILING.has(words[words.length - 1].toLowerCase().replace(/[,.;:]$/, ''))) words.pop();
   out = words.join(' ').replace(/[,;:]$/, '');
   return out || text.trim().slice(0, max);
+}
+/** Pares que também ficam pendurados no fim de uma frase cortada ("…que os alunos podem entender com base"). */
+const TRAILING_PAIRS = new Set(['com base', 'por meio', 'de acordo', 'a partir', 'por causa', 'ao longo', 'em relação']);
+/** Palavra antes de "que"/"para" que impede o corte ali ("mais do que", "o que", "sempre que"). */
+const BEFORE_PAUSE = new Set(['mais', 'menos', 'sempre', 'assim', 'ainda', 'mesmo', 'desde', 'cada', 'tanto', 'usar', 'usa', 'serve', 'servem']);
+const lastWord = (text: string) => (text.split(/\s+/).pop() ?? '').toLowerCase().replace(/[,;:]$/, '');
+function stripDangling(text: string): string {
+  const w = text.trim().split(/\s+/);
+  for (;;) {
+    const last = (w[w.length - 1] ?? '').toLowerCase().replace(/[,;:]$/, '');
+    if (w.length > 3 && TRAILING_PAIRS.has(`${w[w.length - 2].toLowerCase()} ${last}`)) w.splice(-2);
+    else if (w.length > 2 && TRAILING.has(last)) w.pop();
+    else break;
+  }
+  return w.join(' ').replace(/[\s,;:—–-]+$/, '');
+}
+/** Título (ou mensagem do roteiro) que parou no meio da frase. Medido em 09/12/2026 (0.6B, modo feira): 7 de 55 títulos
+ * terminavam em palavra solta ("…podem entender com base", "…com acesso a", "…lógica para"). Tira as palavras soltas do
+ * fim. Se o texto chegou perto de `limit` (a gramática fecha o texto até ~8 caracteres antes, quando o próximo pedaço
+ * de palavra não cabe), corta na última pausa — pontuação ou "que", "mas", "porque", "quando", "onde", "para" — que
+ * deixa uma frase completa com ao menos metade do texto. Texto abaixo do limite e sem palavra solta não muda: cortar
+ * todo título longo numa pausa tirava a parte específica da frase ("O sono é necessário", teste de 09/12/2026). */
+export function tidyTitle(title: string | null | undefined, limit = 80): string | null {
+  const t = (title ?? '').trim();
+  if (!t) return title ?? null;
+  if (/[.!?…"”)]$/.test(t)) return t;
+  let out = stripDangling(t);
+  if (Array.from(t).length >= limit - 8) {
+    const complete = (head: string) => head.length >= out.length / 2 && head.split(/\s+/).length >= 3 && stripDangling(head) === head && !BEFORE_PAUSE.has(lastWord(head));
+    const heads = [...out.matchAll(/[,;:]\s|\s[—–-]\s|\s(?:que|mas|porque|pois|quando|onde|para)\s/g)].map(m => out.slice(0, m.index!).trimEnd()).filter(complete);
+    if (heads.length) out = heads[heads.length - 1];
+  }
+  return out.split(/\s+/).length >= 2 ? out : t;
+}
+const ANGLES = ['o que é', 'como funciona', 'exemplos', 'por que importa'];
+/** Roteiro com a mesma mensagem em vários slides (0.6B, 09/12/2026: 5 slides com "A internet é uma rede de comunicação
+ * global…" em 1 de 11 roteiros, em duas execuções): a repetida vira "<pedido>: <ângulo>" — o que é, como funciona,
+ * exemplos, por que importa — e a da conclusão, "<pedido>: o que levar daqui". Sem chamada ao modelo; igual a
+ * dedupe_outline_messages (src/slidedsl/alto_generation.py). */
+export function dedupeOutlineMessages(outline: Outline, request: string): Outline {
+  const seen = new Set<string>(), base = requestMessage(request, 'capa'), low = plain(request);
+  const free = ANGLES.filter(a => !low.includes(plain(a))), angles = free.length ? free : ANGLES;
+  let next = 0;
+  return {...outline, slides: outline.slides.map(s => {
+    const key = plain(s.mensagem);
+    if (!seen.has(key)) { seen.add(key); return s; }
+    const mensagem = s.tipo === 'conclusao' ? requestMessage(request, 'conclusao') : `${base}: ${angles[next++ % angles.length]}`;
+    seen.add(plain(mensagem));
+    return {...s, mensagem};
+  })};
+}
+const endSentence = (t: string | null | undefined) => { const x = (t ?? '').trim(); return x && !/[.!?…"”)]$/.test(x) ? `${x}.` : x; };
+/** Notas que a gramática cortou no limite (modo feira: 54 de 55 terminavam no meio da frase, 09/12/2026) ficam até a
+ * última frase completa; '' se não há nenhuma. Abreviação ("vs.", "ex.") não fecha frase. */
+export function completeNotes(notes: string | null | undefined): string {
+  const t = (notes ?? '').trim();
+  if (!t || /[.!?…]["”)]?$/.test(t)) return t;
+  const ends = [...t.matchAll(/[.!?…]["”)]?(?=\s)/g)].map(m => t.slice(0, m.index! + m[0].length))
+    .filter(head => head.length >= 20 && !/(?:^|\s)(?:vs|ex|etc|sr|sra|dr|dra|n|p|st|sto|sta|mt)\.$/i.test(head));
+  return ends.length ? ends[ends.length - 1] : '';
+}
+// Assuntos dos exemplos do prompt (os de antes de 09/12/2026 e os que ficaram) e do treino do modelo pequeno. Medido em
+// 09/12/2026: o 0.6B escreveu "Microsserviços são plataformas…" em 4 de 5 slides de "A Independência do Brasil". Mesma
+// regra de outline_leak / fix_outline_leaks (src/slidedsl/alto_generation.py).
+const LEAK_STRONG = ['microsserv', 'microserv', 'monolit'];
+const LEAK_WEAK = ['plataforma', 'loja online', 'aplicativo de entregas', 'telhado inclinado'];
+const LEAK_STOP = new Set(['para', 'como', 'mais', 'quando', 'sobre', 'entre', 'pela', 'pelo', 'esta', 'este', 'isso', 'essa', 'esse',
+  'seus', 'suas', 'cada', 'muito', 'onde', 'quem', 'qual', 'quais', 'porque', 'apresente', 'explique', 'apresentacao', 'slides', 'slide', 'funciona']);
+const plain = (t: string) => (t.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().match(/[\p{L}\p{N}_]+/gu) ?? []).join(' ');
+const stems = (t: string) => new Set((plain(t).match(/[a-z]{4,}/g) ?? []).filter(w => !LEAK_STOP.has(w)).map(w => w.slice(0, 4)));
+/** A mensagem do roteiro traz o assunto de um exemplo do prompt, e não o do pedido? Termo forte (microsserviços,
+ * monolito) fora do pedido e dos fatos é sempre vazamento; termo comum ("plataforma") só quando a mensagem não tem
+ * nenhuma palavra de conteúdo em comum com o pedido e os fatos. */
+export function outlineLeak(message: string, context: string): boolean {
+  const m = plain(message), ctx = plain(context);
+  if (LEAK_STRONG.some(t => m.includes(t) && !ctx.includes(t))) return true;
+  if (!LEAK_WEAK.some(t => m.includes(t) && !ctx.includes(t))) return false;
+  const own = stems(m), other = stems(ctx);
+  return ![...own].some(w => other.has(w));
+}
+const REQUEST_ENDINGS: Record<string, string> = {capa: '', conclusao: ': o que levar daqui', etapas: ': como acontece', ciclo: ': como acontece', comparacao: ': dois lados'};
+export function requestMessage(request: string, kind: string): string {
+  let base = request.replace(/\s+/g, ' ').trim().replace(/[.!?:;,]+$/, '');
+  if (base.length > 60) base = base.slice(0, 60).replace(/\s+\S*$/, '');
+  return base.charAt(0).toUpperCase() + base.slice(1) + (REQUEST_ENDINGS[kind] ?? ': pontos principais');
+}
+/** Troca a mensagem vazada pela mensagem baseada no pedido, sem nova chamada (refazer o roteiro custa 10–30 s no 0.6B
+ * e, com a mesma semente, devolve o mesmo texto). */
+export function fixOutlineLeaks(outline: Outline, request: string, facts: Facts = {}): Outline {
+  const context = `${request} ${Object.values(facts).map(f => `${String(f.claim ?? '')} ${String(f.quote ?? '')}`).join(' ')}`;
+  return {...outline, titulo: outlineLeak(outline.titulo ?? '', context) ? requestMessage(request, 'capa') : outline.titulo,
+    slides: outline.slides.map(s => outlineLeak(`${s.mensagem} ${s.objetivo}`, context)
+      ? {...s, mensagem: requestMessage(request, s.tipo), objetivo: `O que a plateia precisa saber sobre: ${request.trim()}`} : s)};
+}
+/** Roteiro limpo antes de virar slides: mensagem e objetivo que bateram no limite do schema perdem a palavra cortada
+ * (trimTruncated, como os campos do slide), a mensagem — que vira o título — termina numa frase completa (tidyTitle),
+ * a mensagem com assunto de exemplo do prompt é trocada (fixOutlineLeaks) e a mensagem repetida ganha um ângulo próprio
+ * (dedupeOutlineMessages). Sem chamada ao modelo. */
+export function tidyOutline(outline: Outline, schema: JsonSchema, request: string, facts: Facts = {}): Outline {
+  const slideSchema = ((schema.properties as Record<string, JsonSchema> | undefined)?.slides?.items ?? {type: 'object'}) as JsonSchema;
+  const known = knownWords([request, ...Object.values(facts).flatMap(f => [String(f.claim ?? ''), String(f.quote ?? '')])]);
+  const slides = outline.slides.map(s => {
+    const t = trimTruncated({mensagem: s.mensagem, objetivo: s.objetivo}, slideSchema, known) as {mensagem: string; objetivo: string};
+    const limit = Number(((slideSchema.properties as Record<string, JsonSchema> | undefined)?.mensagem)?.maxLength ?? 160);
+    return {...s, mensagem: tidyTitle(t.mensagem, limit) || s.mensagem, objetivo: t.objetivo || s.objetivo};
+  });
+  return dedupeOutlineMessages(fixOutlineLeaks({...outline, slides}, request, facts), request);
 }
 /** Texto até a última frase ou oração completa (ponto, vírgula, ponto e vírgula, dois-pontos, travessão) que cabe em
  * `max`; '' se nenhuma cabe. Nunca corta no meio da frase ("…como cozinhar ou organizar", teste de 09/12/2026). Mesma
@@ -138,13 +245,18 @@ export function numberTokens(text: string | null | undefined): Set<string> {
   }
   return found;
 }
-const contentWords = (t: string) => new Set(t.toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '').match(/[a-z]{4,}/g) ?? []);
+// Palavras de ligação com 4+ letras não contam como conteúdo em comum ("como", "para").
+const COMMON_WORDS = new Set(['para', 'como', 'mais', 'pela', 'pelo', 'esta', 'este', 'essa', 'esse', 'isso', 'sobre', 'entre', 'quando',
+  'onde', 'cada', 'muito', 'seus', 'suas', 'mesmo', 'ainda', 'tambem', 'pode', 'podem', 'sendo', 'numa', 'porque', 'qual', 'quais']);
+const contentWords = (t: string) => new Set((t.toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '').match(/[a-z]{4,}/g) ?? []).filter(w => !COMMON_WORDS.has(w)));
 /** Modelo pequeno: o detalhe de cada item (e de lado, marco e a legenda de valor) vira a frase do fato que mais combina
  * com ele (palavras e números em comum), um fato por campo; o modelo fica só com o rótulo. Bancada de 26/11: o 0.6B
  * escreveu "1.380 tokens de entrada e 1.344 de saída" quando o documento diz 1.380 com código e 1.344 com SlideDSL.
  * Limite: o do compilador com até 3 itens (170; 80 em comparação), 110 com mais itens, 70 em imagem; frase acima dele
- * termina na última pausa, sem parêntese aberto, e a frase que cabe inteira tem preferência. Campo sem fato parecido (menos de 2 pontos) fica como está;
- * só troca detalhes que existem (não acrescenta texto que pode não caber no layout). */
+ * termina na última pausa, sem parêntese aberto, e a frase que cabe inteira tem preferência. Campo sem fato parecido (menos
+ * de 3 palavras de conteúdo em comum e nenhum número em comum) fica como está: com 2 palavras ("escola", "canteiros") o
+ * detalhe "A escola rega canteiros duas vezes por dia" virava "A horta da escola começou em março de 2026…" (09/12/2026).
+ * Só troca detalhes que existem (não acrescenta texto que pode não caber no layout). */
 export function literalizeDetails(slide: AltoSlide, kind: string, candidates: string[], facts: Facts): AltoSlide {
   const pool = [...new Set(candidates)].filter(id => typeof facts[id]?.claim === 'string');
   if (!pool.length) return slide;
@@ -159,12 +271,14 @@ export function literalizeDetails(slide: AltoSlide, kind: string, candidates: st
   const score = (s: Slot, id: string) => {
     const {nums, words} = info.get(id)!;
     if (s.value && [...numberTokens(s.value)].some(t => !nums.has(t))) return 0;  // legenda de valor: o fato tem de ter o número
-    let points = 0;
-    for (const w of contentWords(s.text)) if (words.has(w)) points++;
-    for (const t of numberTokens(s.text)) if (nums.has(t)) points += 3;
-    return points >= 2 && Array.from(String(facts[id].claim)).length <= s.limit ? points + 1 : points;  // a frase que cabe inteira ganha
+    let common = 0, numbers = 0;
+    for (const w of contentWords(s.text)) if (words.has(w)) common++;
+    for (const t of numberTokens(s.text)) if (nums.has(t)) numbers++;
+    if (common < 3 && !numbers) return 0;
+    const points = common + 3 * numbers;
+    return Array.from(String(facts[id].claim)).length <= s.limit ? points + 1 : points;  // a frase que cabe inteira ganha
   };
-  const pairs = slots.flatMap((s, i) => pool.map(id => ({i, id, points: score(s, id)}))).filter(p => p.points >= 2)
+  const pairs = slots.flatMap((s, i) => pool.map(id => ({i, id, points: score(s, id)}))).filter(p => p.points > 0)
     .sort((a, b) => b.points - a.points || pool.indexOf(a.id) - pool.indexOf(b.id));
   const usedSlots = new Set<number>(), usedFacts: string[] = [], matched = new Set<object>();
   for (const p of pairs) {
@@ -315,6 +429,40 @@ export function writtenItems(slides: AltoSlide[], max = 320): string {
   for (const l of labels) { const next = out ? `${out}; ${l}` : l; if (next.length > max) break; out = next; }
   return out;
 }
+const repeatKey = (t?: string | null) => (t ?? '').toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+/** Tira do slide o que se repete, sem chamada ao modelo: item com o mesmo rótulo ou o mesmo detalhe de outro item do
+ * slide ou de outro slide sai, enquanto sobrarem `minItems` itens (1 por lado na comparação); detalhe repetido dentro do
+ * slide que não pôde sair com o item é apagado e fica só o rótulo. Devolve o mesmo objeto se nada mudou. */
+export function dropRepeats(slide: AltoSlide, others: AltoSlide[], minItems = 2): AltoSlide {
+  type It = {label: string; detail?: string | null};
+  const all = (s: AltoSlide): It[] => [...(s.items ?? []), ...(s.sides ?? []).flatMap(side => side.items), ...(s.milestones ?? [])];
+  const otherLabels = new Set(others.flatMap(all).map(it => repeatKey(it.label)).filter(k => k.length >= 3));
+  const otherDetails = new Set(others.flatMap(all).map(it => repeatKey(it.detail)).filter(k => k.length > 15));
+  const labels = new Set<string>(), details = new Set<string>();
+  let changed = false;
+  const clean = (items: It[], min: number): It[] => {
+    // 1ª passada: o que é repetição; 2ª: remove enquanto sobra o mínimo, das últimas para as primeiras.
+    const marks = items.map(it => {
+      const l = repeatKey(it.label), d = repeatKey(it.detail), own = (l.length >= 3 && labels.has(l)) || (d.length > 15 && details.has(d));
+      const other = (l.length >= 3 && otherLabels.has(l)) || (d.length > 15 && otherDetails.has(d));
+      const sameDetail = d.length > 15 && details.has(d);
+      if (l.length >= 3) labels.add(l);
+      if (d.length > 15) details.add(d);
+      return {repeat: own || other, sameDetail};
+    });
+    let left = items.length;
+    const keep = items.map(() => true);
+    for (let k = items.length - 1; k >= 0 && left > min; k--) if (marks[k].repeat) { keep[k] = false; left--; }
+    return items.flatMap((it, k) => {
+      if (!keep[k]) { changed = true; return []; }
+      if (marks[k].sameDetail) { changed = true; return [{...it, detail: null}]; }
+      return [it];
+    });
+  };
+  const items = slide.items?.length ? clean(slide.items, minItems) : slide.items;
+  const sides = (slide.sides ?? []).map(side => ({...side, items: clean(side.items, 1)}));
+  return changed ? {...slide, items: items as AltoSlide['items'], sides: slide.sides ? sides as AltoSlide['sides'] : slide.sides} : slide;
+}
 export interface Outline {titulo: string; slides: PlanSlide[]}
 export type DocumentSection = {title: string; facts: string[]};
 const RESULT_RE = /\d+\s+de\s+\d+|\bp\s*[=<]|\d\s*%|\bteve\b|\btiveram\b|superou|levou|levaram|caiu|subiu|aument|reduz|n[aã]o h[aá] diferen|sem diferen|contra \d|resultado/i;
@@ -413,6 +561,9 @@ export interface SlideContext {
   limits?: {maxItems?: number; maxDetail?: number};
 }
 export const FAST_NOTES = 160;
+/** Limite da mensagem do roteiro no app. O prompt pede até 45 caracteres e o schema do PC aceita 160; o 0.6B chegava a
+ * 153 e a mensagem longa virava título cortado (09/12/2026). O que bate no limite é aparado por tidyOutline. */
+export const OUTLINE_MESSAGE_MAX = 100;
 /** Cópia do schema com os limites de `limits`: menos itens (nunca abaixo do mínimo do tipo) e detalhes mais curtos em
  * itens, lados e marcos. Vale para a gramática e para o modo JSON. */
 export function tightenSchema(schema: JsonSchema, limits: {maxItems?: number; maxDetail?: number}): JsonSchema {
@@ -446,12 +597,17 @@ export async function writeSlide(ctx: SlideContext, plan: PlanSlide, i: number, 
   const progress = ctx.progress;
   const fullSchema: JsonSchema = schemaWithFacts((prompts.slide_schemas as Record<string, any>)[kind][mode], ids);
   const schema = ctx.limits ? tightenSchema(fullSchema, ctx.limits) : fullSchema;
-  const base = `Pedido original: ${request}\nApresentação: ${deck.title}\nRoteiro:\n${summary}\nEscreva o slide ${i + 1} (tipo ${kind}).\nMensagem: ${plan.mensagem}\nObjetivo: ${plan.objetivo}\nRegras do tipo: ${(prompts.kind_rules as Record<string, string>)[kind]}\nFatos para este slide:\n${factsBlock(plan.fatos?.length ? plan.fatos : ids)}\nTítulos já escritos (não repetir): ${[...ctx.before, ...ctx.after].map(s => s.title).join('; ')}${(() => { const w = writtenItems([...ctx.before, ...ctx.after]); return w ? `\nItens já escritos em outros slides (não repita estas ideias; use os fatos deste slide): ${w}` : ''; })()}${extra}`;
+  // Modo rápido: sem o bloco "Itens já escritos". O 0.6B copiava os rótulos da lista em vez de evitá-los: nos 11 pedidos
+  // da feira, 13 rótulos idênticos entre slides com o bloco e 1 sem ele, com as mesmas 77–79 chamadas (09/12/2026). O que
+  // ainda se repetir sai em dropRepeats. No modo normal o bloco continua (não foi medido).
+  const base = `Pedido original: ${request}\nApresentação: ${deck.title}\nRoteiro:\n${summary}\nEscreva o slide ${i + 1} (tipo ${kind}).\nMensagem: ${plan.mensagem}\nObjetivo: ${plan.objetivo}\nRegras do tipo: ${(prompts.kind_rules as Record<string, string>)[kind]}\nFatos para este slide:\n${factsBlock(plan.fatos?.length ? plan.fatos : ids)}\nTítulos já escritos (não repetir): ${[...ctx.before, ...ctx.after].map(s => s.title).join('; ')}${(() => { const w = ctx.fast ? '' : writtenItems([...ctx.before, ...ctx.after]); return w ? `\nItens já escritos em outros slides (não repita estas ideias; use os fatos deste slide): ${w}` : ''; })()}${extra}`;
   const limited = slideMode === 'gramatica_limites' ? withCompilerLimits(schema) : null;
   const notes = (limited?.properties as Record<string, JsonSchema> | undefined)?.notas;
   if (ctx.fast && notes) notes.maxLength = Math.min(Number(notes.maxLength ?? FAST_NOTES), FAST_NOTES);
   const grammar = slideMode === 'json' ? '' : slideGrammar(kind, limited ?? schema);
-  const slideBase = grammar ? `${base}\n${altoFormatHint(kind, schema)}` : base;
+  // Modo rápido: as notas têm até FAST_NOTES caracteres; pedir 1 frase curta evita a frase cortada no limite.
+  const notesHint = ctx.fast && notes ? ' Em notas, escreva 1 frase curta e completa para o apresentador.' : '';
+  const slideBase = grammar ? `${base}\n${altoFormatHint(kind, schema)}${notesHint}` : base;
   let accepted: AltoSlide | null = null, previous = '', diagnostics: Diagnostic[] = [], lastData: unknown = null;
   // Em slide de números/gráfico o número É o conteúdo: número fora dos fatos citados (A007) também bloqueia
   // depois do reparo, e o compilador monta o slide com os fatos (teste do TCC: "90%" e notas 4/4/4/5 inventados).
@@ -462,6 +618,12 @@ export async function writeSlide(ctx: SlideContext, plan: PlanSlide, i: number, 
     if (ctx.literalDetails && ids.length) slide = literalizeDetails(slide, kind, [...(plan.fatos ?? []), ...(slide.sources ?? [])], facts);
     if (ids.length) slide = citeNumberFacts(slide, facts);
     cleanVisible(slide, ids, request);  // como o PC: sem "conforme F2", caixa de frase, inicial maiúscula
+    // Título que parou no meio da frase (palavra solta no fim, ou cortado no limite da gramática) termina numa frase
+    // completa (tidyTitle). Acima do limite do compilador (80) continua indo ao reparo (A005), como antes.
+    if (slide.title && Array.from(slide.title).length <= 80) slide.title = tidyTitle(slide.title) ?? slide.title;
+    // Modo rápido: notas até a última frase completa; sem frase completa (ou sem notas), o objetivo do roteiro.
+    // O objetivo que não termina em pontuação ganha ponto final ("Mostrar a data e o início da horta da escola").
+    if (ctx.fast) slide.notes = completeNotes(slide.notes) || endSentence(cleanNotes(plan.objetivo, ids)) || null;
     // The cover must not invent an author, as in alto_generation.py.
     if (kind === 'capa' && slide.author && !request.toLowerCase().includes(slide.author.toLowerCase())) slide.author = null;
     if (!ids.length) slide.notes = `conteúdo sem fontes\n${slide.notes ?? ''}`;
@@ -520,24 +682,6 @@ export async function writeSlide(ctx: SlideContext, plan: PlanSlide, i: number, 
     if (accepted && !actionable.length) break;
     if (attempt === 1 && (!accepted || diagnostics.some(blocking))) { accepted = null; break; }
   }
-  // Item repetido que sobreviveu ao reparo (o 0.6B repete o mesmo texto): o compilador tira a cópia se ficarem
-  // ao menos 2 itens, em vez de mostrar duas vezes a mesma frase.
-  // Também rótulo repetido (A023 do compilador; visto no emulador com o 0.7.5: dois itens iguais sobreviveram ao reparo).
-  if (accepted && diagnostics.some(d => d.code === 'P004' || d.code === 'A023') && (accepted.items?.length ?? 0) > 2) {
-    const norm = (t?: string | null) => (t ?? '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
-    const seen = new Set<string>(), labels = new Set<string>();
-    const items = accepted.items!.filter(it => {
-      const k = norm(it.detail || it.label), l = norm(it.label);
-      if ((k.length > 15 && seen.has(k)) || (l.length > 2 && labels.has(l))) return false;
-      seen.add(k); labels.add(l); return true;
-    });
-    if (items.length >= 2 && items.length < accepted.items!.length) {
-      const slide = {...accepted, items};
-      const built = buildAlto({...deck, slides: [...ctx.before, slide, ...ctx.after]}, facts);
-      const own = built.diagnostics.filter(d => d.slide == null || d.slide === i + 1);
-      if (!own.some(blocking)) { accepted = slide; diagnostics = own; }
-    }
-  }
   // Teste no celular (25/11/2026, modo JSON): slides 3 e 5 viraram divisórias vazias só por rótulos longos (A005).
   // Se os únicos erros são de tamanho, o compilador encurta os campos na palavra inteira e fica o conteúdo da IA.
   // Bancada 0.7.4: o 0.6B escreve 5 itens com detalhes longos e nenhum layout comporta (A010). Mesmo remédio:
@@ -552,6 +696,20 @@ export async function writeSlide(ctx: SlideContext, plan: PlanSlide, i: number, 
       diagnostics = [...salvage.diagnostics, {code: 'F002', severity: 'AVISO', slide: i + 1,
         message: `Slide ${i + 1}: textos encurtados pelo compilador após o reparo para caber no slide.`} as Diagnostic];
       break;
+    }
+  }
+  // Item repetido que sobreviveu ao reparo (o 0.6B repete o mesmo texto): o compilador tira a cópia se ficarem
+  // ao menos 2 itens, em vez de mostrar duas vezes a mesma frase.
+  // Também rótulo repetido (A023 do compilador; visto no emulador com o 0.7.5: dois itens iguais sobreviveram ao reparo).
+  // Desde 09/12/2026 vale também para os lados da comparação, para a conclusão (3 itens com o mesmo detalhe) e para o
+  // item cujo rótulo ou detalhe já está em outro slide (22 rótulos idênticos entre slides em 11 decks do 0.6B).
+  if (accepted) {
+    const minItems = Number(((schema.properties as Record<string, JsonSchema> | undefined)?.itens as JsonSchema | undefined)?.minItems ?? 2);
+    const slide = dropRepeats(accepted, [...ctx.before, ...ctx.after], Math.max(2, minItems));
+    if (slide !== accepted) {
+      const built = buildAlto({...deck, slides: [...ctx.before, slide, ...ctx.after]}, facts);
+      const own = built.diagnostics.filter(d => d.slide == null || d.slide === i + 1);
+      if (!own.some(blocking)) { accepted = slide; diagnostics = [...own, ...diagnostics.filter(d => d.code === 'F002')]; }
     }
   }
   return {accepted, diagnostics};
@@ -572,14 +730,19 @@ export async function generate(options: GenerateOptions): Promise<GenerationResu
   progress('Planejando roteiro');
   const withImages = !!options.images;
   const outlineSchema = schemaWithFacts(((withImages ? prompts.outline_schemas_imagens : prompts.outline_schemas) as Record<string, any>)[String(n)][mode], ids);
+  const message = (outlineSchema as any).properties?.slides?.items?.properties?.mensagem;
+  if (message) message.maxLength = Math.min(Number(message.maxLength ?? OUTLINE_MESSAGE_MAX), OUTLINE_MESSAGE_MAX);
   // Seções valem no pedido geral e no documento curto lido inteiro (aí o pedido específico também cobre o documento todo).
   const sections: DocumentSection[] = genericDocumentRequest(request) || source.document?.complete ? source.document?.sections ?? [] : [];
   const sectionPrompt = sections.length ? `\nSeções do documento em ordem; cubra estes assuntos no roteiro, agrupando se necessário. A capa pode apresentar a primeira seção. Use os IDs correspondentes:\n${JSON.stringify(sections)}` : '';
-  const raw = await recorder.json('roteiro', (withImages ? prompts.outline_system_imagens : prompts.outline_system)[mode],
-    `Pedido: ${request}\nNúmero de slides: ${n}\nFatos da pesquisa:\n${outlineFacts(facts)}${sectionPrompt}${withImages && n >= 4 ? prompts.image_outline_hint : ''}`, outlineSchema);
-  const outlineErrors = schemaErrors(raw, outlineSchema);
+  // Pedido de até 3 palavras, sem fatos: o roteiro fugia do tema ou o restringia ("vulcões", 09/12/2026). Como short_request_hint do PC.
+  const shortHint = !ids.length && request.split(/\s+/).length <= 3 ? `\n${prompts.short_request_hint}` : '';
+  const rawOutline = await recorder.json('roteiro', (withImages ? prompts.outline_system_imagens : prompts.outline_system)[mode],
+    `Pedido: ${request}${shortHint}\nNúmero de slides: ${n}\nFatos da pesquisa:\n${outlineFacts(facts)}${sectionPrompt}${withImages && n >= 4 ? prompts.image_outline_hint : ''}`, outlineSchema);
+  const outlineErrors = schemaErrors(rawOutline, outlineSchema);
   if (outlineErrors.length) throw Error(`Roteiro inválido: ${outlineErrors.join('; ')}`);
-  const fixed = fixOutline(raw as Outline, withImages);
+  const raw = tidyOutline(rawOutline as Outline, outlineSchema, request, facts);
+  const fixed = fixOutline(raw, withImages);
   let outline = distributeFacts(fixed, ids);
   if (sections.length >= 2) {
     // A cobertura das seções se mede no roteiro do modelo, antes de distributeFacts completar os slides com outros fatos.
