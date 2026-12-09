@@ -126,3 +126,45 @@ test("chave ausente fica visível e impede envio pela interface", async ({
     page.getByRole("button", { name: "Criar apresentação", exact: true }),
   ).toBeDisabled();
 });
+
+test("erros em vermelho: chave recusada no teste; o aviso do SearXNG só aparece no motor completo", async ({
+  page,
+}) => {
+  await page.route("**/api/providers", (route) =>
+    route.fulfill({
+      json: {
+        openai: {
+          configured: true,
+          default_model: "fixture-model",
+          key_last4: "FAKE",
+          key_source: "arquivo",
+        },
+      },
+    }),
+  );
+  await page.route("**/api/searxng/status", (route) =>
+    route.fulfill({ json: { ok: false, message: "SearXNG não encontrado." } }),
+  );
+  await page.route("**/api/openai/test", (route) =>
+    route.fulfill({
+      json: {
+        ok: false,
+        model: "fixture-model",
+        message: "A OpenAI recusou a chave (HTTP 401).",
+      },
+    }),
+  );
+  await page.goto("/");
+  // Motor padrão ("igual ao celular") não pesquisa: nada de aviso vermelho do SearXNG na primeira tela.
+  await expect(page.getByLabel("Motor de geração")).toHaveValue("celular");
+  await expect(page.getByLabel("Modelo GGUF")).toBeVisible();
+  await expect(page.getByText("SearXNG não encontrado.")).toHaveCount(0);
+  await page.getByLabel("Motor de geração").selectOption("completo");
+  await expect(page.getByText("SearXNG não encontrado.")).toBeVisible();
+
+  await page.getByText("GPT com a sua chave (OpenAI)", { exact: true }).click();
+  await page.getByRole("button", { name: "Testar chave" }).click();
+  const note = page.getByLabel("Aviso do GPT");
+  await expect(note).toHaveText("A OpenAI recusou a chave (HTTP 401).");
+  await expect(note).toHaveCSS("color", "rgb(161, 33, 33)");
+});

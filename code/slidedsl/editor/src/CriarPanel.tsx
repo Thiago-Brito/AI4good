@@ -713,7 +713,8 @@ export function CriarPanel({
           Continuar mesmo se a pesquisa não achar fatos
         </label>
       </details>
-      {pesquisar && (
+      {/* O motor "igual ao celular" não pesquisa: o estado do SearXNG só interessa no motor completo. */}
+      {pesquisar && motor === "completo" && (
         <p
           className={searx?.ok ? "criar-help" : "generation-error"}
           role="status"

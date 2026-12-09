@@ -314,6 +314,11 @@ test("caixa única por slide, falando: mostra o que entendeu e só aplica depois
 
   await speak.click();
   await expect(confirm).toContainText("não existe a posição 30");
+  // O erro aparece em vermelho, como os outros erros do painel.
+  await expect(confirm.getByRole("alert")).toHaveCSS(
+    "color",
+    "rgb(161, 33, 33)",
+  );
   await expect(confirm.getByRole("button", { name: "Confirmar" })).toHaveCount(
     0,
   );

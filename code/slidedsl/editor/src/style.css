@@ -63,6 +63,10 @@
 .generation-error {
   color: #a12121;
 }
+/* Erros do painel de criação e edição (comando impossível, foto, documento, lista): a mesma cor. */
+.criar-panel [role="alert"] {
+  color: #a12121;
+}
 .generation-progress {
   color: #486383;
 }

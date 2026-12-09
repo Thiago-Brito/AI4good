@@ -33,14 +33,18 @@ export function OpenAISettings({
 }) {
   const [draft, setDraft] = useState("");
   const [note, setNote] = useState("");
+  // Aviso de falha (chave recusada, sem internet, formato errado) aparece em vermelho, como os outros erros.
+  const [failed, setFailed] = useState(false);
   const [working, setWorking] = useState(false);
   const openai = providers?.openai;
   const run = async (action: () => Promise<string>) => {
     setWorking(true);
     setNote("");
+    setFailed(false);
     try {
       setNote(await action());
     } catch (e) {
+      setFailed(true);
       setNote(e instanceof Error ? e.message : String(e));
     } finally {
       setWorking(false);
@@ -124,7 +128,10 @@ export function OpenAISettings({
             if (name && name !== openai?.default_model)
               void request<Providers>("openai/config", { model: name })
                 .then(onProviders)
-                .catch((e) => setNote(e instanceof Error ? e.message : ""));
+                .catch((e) => {
+                  setFailed(true);
+                  setNote(e instanceof Error ? e.message : "");
+                });
           }}
         />
       </label>
@@ -132,14 +139,14 @@ export function OpenAISettings({
         type="button"
         disabled={locked || !openai?.configured || !model.trim()}
         onClick={() =>
-          void run(
-            async () =>
-              (
-                await request<{ ok: boolean; message: string }>("openai/test", {
-                  model: model.trim(),
-                })
-              ).message,
-          )
+          void run(async () => {
+            const result = await request<{ ok: boolean; message: string }>(
+              "openai/test",
+              { model: model.trim() },
+            );
+            if (!result.ok) throw new Error(result.message);
+            return result.message;
+          })
         }
       >
         Testar chave
@@ -154,7 +161,11 @@ export function OpenAISettings({
         Usar o GPT (OpenAI) em vez do modelo local
       </label>
       {note && (
-        <p className="criar-help" role="status" aria-label="Aviso do GPT">
+        <p
+          className={failed ? "generation-error" : "criar-help"}
+          role="status"
+          aria-label="Aviso do GPT"
+        >
           {note}
         </p>
       )}
