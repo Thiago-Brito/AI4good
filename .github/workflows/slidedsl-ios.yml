@@ -1,0 +1,70 @@
+# Gera um .ipa SEM assinatura do app SlideDSL para instalar no iPhone com
+# AltStore/SideStore (Apple ID grátis, válido por 7 dias). Roda só sob demanda.
+name: SlideDSL iOS (ipa sem assinatura)
+
+on:
+  workflow_dispatch:
+  # workflow_dispatch só aparece quando o arquivo está na main; até lá, um push
+  # na feat/feira que mexa no app dispara o build.
+  push:
+    branches: [feat/feira]
+    paths:
+      - 'code/slidedsl/mobile/app/**'
+      - 'code/slidedsl/packages/slidedsl-core/**'
+      - '.github/workflows/slidedsl-ios.yml'
+
+jobs:
+  ipa:
+    runs-on: macos-15
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Espelhar o núcleo ao lado do app (como o mobile_build.ps1)
+        run: |
+          rsync -a --exclude node_modules --exclude dist --exclude outputs \
+            code/slidedsl/packages/slidedsl-core/ code/slidedsl/mobile/slidedsl-core/
+          cd code/slidedsl/mobile/slidedsl-core
+          npm ci --no-audit --no-fund
+          npm run build
+
+      - name: Dependências, typecheck e testes do app
+        working-directory: code/slidedsl/mobile/app
+        run: |
+          npm install --no-audit --no-fund
+          npm run typecheck
+          npm test
+
+      - name: Prebuild iOS
+        working-directory: code/slidedsl/mobile/app
+        run: npx expo prebuild --platform ios --clean
+
+      - name: Compilar (Release, sem assinatura)
+        working-directory: code/slidedsl/mobile/app/ios
+        run: |
+          set -o pipefail
+          WS=$(ls -d *.xcworkspace | head -1)
+          SCHEME="${WS%.xcworkspace}"
+          xcodebuild -workspace "$WS" -scheme "$SCHEME" -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build | tail -200
+          APP=$(ls -d build/Build/Products/Release-iphoneos/*.app | head -1)
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          zip -qry SlideDSL-unsigned.ipa Payload
+          ls -lh SlideDSL-unsigned.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SlideDSL-unsigned-ipa
+          path: code/slidedsl/mobile/app/ios/SlideDSL-unsigned.ipa
+          retention-days: 14

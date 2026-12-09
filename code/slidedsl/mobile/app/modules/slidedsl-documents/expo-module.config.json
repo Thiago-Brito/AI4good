@@ -1,4 +1,5 @@
 {
-  "platforms": ["android"],
-  "android": {"modules": ["br.slidedsl.documents.SlideDocumentsModule"]}
+  "platforms": ["android", "apple"],
+  "android": {"modules": ["br.slidedsl.documents.SlideDocumentsModule"]},
+  "apple": {"modules": ["SlideDocumentsModule"]}
 }
