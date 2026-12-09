@@ -43,3 +43,104 @@ def test_grafico_de_tempo_destaca_a_menor_barra_no_slide_e_no_svg():
     assert colors[0] == colors[2] != colors[1]
     colors, _ = _bar_colors("Alunos por turma", None, [32, 28, 35])
     assert len(set(colors)) == 1
+
+
+# ---- 1. "Mais curto" mantém os itens; 2. condensação da frase sem IA ----
+def test_condensar_frase_igual_ao_celular():
+    from slidedsl.alto_edit import clause_heads, condense
+
+    cases = json.loads((FIXTURES / "v091_condensar.json").read_text("utf-8"))
+    assert len(cases) >= 80
+    for case in cases:
+        where = f"{case['limite']} {case['estrito']} {case['frase']}"
+        assert clause_heads(case["frase"], case["estrito"]) == case["comecos"], where
+        assert condense(case["frase"], case["limite"], case["estrito"]) == case["saida"], where
+
+
+def test_condensar_nunca_corta_no_meio_e_mantem_numeros_e_nomes():
+    from slidedsl.alto import number_tokens
+    from slidedsl.alto_edit import condense, entity_words
+
+    text = "O carrossel guarda até 10 versões de cada slide (as mais antigas saem), porque a memória do celular é pequena."
+    assert condense(text, 80) == "O carrossel guarda até 10 versões de cada slide."
+    # Parêntese com número ou nome próprio fica; enumeração e aposto antes do verbo não são ponto de corte.
+    assert condense("A internet é uma rede de redes (ver RFC 791) que liga bilhões de aparelhos, quando há sinal.", 80) == \
+        "A internet é uma rede de redes (ver RFC 791) que liga bilhões de aparelhos."
+    assert condense("Em junho a horta já tinha 9 canteiros e produziu 48 kg de alface, couve e tomate para a merenda.", 80) == ""
+    assert condense("O sono, um processo ativo do cérebro, consolida a memória e regula o humor dos adolescentes.", 80) == ""
+    for case in json.loads((FIXTURES / "v091_condensar.json").read_text("utf-8")):
+        out = case["saida"]
+        if case["estrito"] and out and out != case["frase"].strip():
+            assert number_tokens(case["frase"]) <= number_tokens(out) | number_tokens("".join(
+                p for p in case["frase"].split("(")[1:])), case["frase"]
+            assert len(out) <= case["limite"]
+            assert entity_words(out) <= entity_words(case["frase"])
+
+
+def test_pedido_de_menos_itens_igual_ao_celular():
+    from slidedsl.alto_edit import asked_item_count, wants_fewer_items
+
+    cases = json.loads((FIXTURES / "v091_menos_itens.json").read_text("utf-8"))
+    assert len(cases) >= 20
+    for case in cases:
+        assert wants_fewer_items(case["pedido"]) == case["menos"], case["pedido"]
+        assert asked_item_count(case["pedido"]) == case["quantos"], case["pedido"]
+    assert not wants_fewer_items("encurte os detalhes mas mantenha as quatro etapas")
+    assert wants_fewer_items("deixa mais curto, só 3 etapas") and asked_item_count("só 3") == 3
+
+
+def _slide_from(data):
+    from slidedsl.alto import Item, Side
+
+    def items(rows):
+        return [Item(label=i["label"], detail=i.get("detail")) for i in rows]
+
+    return AltoSlide(kind=data["kind"], title=data.get("title"), cycle=data.get("cycle", False), notes=data.get("notes"),
+                     items=items(data.get("items", [])), sources=data.get("sources", []),
+                     sides=[Side(name=s["name"], items=items(s["items"])) for s in data.get("sides", [])])
+
+
+def test_encurtar_slide_igual_ao_celular_e_mantem_os_itens():
+    from slidedsl.alto_edit import encurtar_slide, visible_text
+
+    cases = json.loads((FIXTURES / "v091_encurtar.json").read_text("utf-8"))
+    assert len(cases) >= 8
+    for case in cases:
+        slide = _slide_from(case["slide"])
+        assert len(visible_text(slide)) == case["caracteres_antes"], case["nome"]
+        out = encurtar_slide(slide, case["meta"], case["menos"])
+        got = [{"label": i.label, "detail": i.detail} for i in [*out.items, *(i for s in out.sides for i in s.items)]]
+        assert got == case["itens"], (case["nome"], case["menos"])
+        assert len(visible_text(out)) == case["caracteres_depois"]
+    by = {(c["nome"], c["menos"]): c for c in cases}
+    # 4 etapas e 3 tópicos: "mais curto" encurta os detalhes e mantém os itens; com pedido de menos itens, sai um.
+    assert len(by["etapas4", False]["itens"]) == 4 and len(by["etapas4", True]["itens"]) == 3
+    assert len(by["topicos3", False]["itens"]) == 3 and len(by["topicos3", True]["itens"]) == 2
+    assert by["etapas4", False]["caracteres_depois"] <= by["etapas4", False]["meta"]
+
+
+def test_refazer_mais_curto_nao_aceita_versao_da_ia_com_item_a_menos():
+    from slidedsl.alto import AltoDeck, Item, parse_alto, print_alto
+    from slidedsl.alto_edit import refazer_slide, visible_text
+    from test_feira_edicao_noite import Model
+
+    steps = [("Escreve o roteiro", "O modelo escreve o roteiro e depois cada slide na SlideDSL Alto"),
+             ("Usa gramática limitada", "Uma gramática livre de contexto limita o que o modelo pode escrever"),
+             ("Transforma em .pptx", "O compilador transforma a SlideDSL Alto em uma representação intermediária com a posição de cada elemento"),
+             ("Verifica a precisão", "O verificador emite diagnósticos quando um texto não cabe")]
+    current = AltoSlide(kind="etapas", title="Como funciona, em 4 passos", items=[Item(label=a, detail=b) for a, b in steps])
+    source = print_alto(AltoDeck(title="SlideDSL", slides=[
+        AltoSlide(kind="capa", title="SlideDSL"), current,
+        AltoSlide(kind="conclusao", title="Experimente hoje", items=[Item(label="Teste o app"), Item(label="Teste o editor")])]))
+    three = {"titulo": "Como funciona", "itens": [{"rotulo": a, "detalhe": "Passo curto."} for a, _ in steps[:3]], "fontes": [], "notas": ""}
+    model = Model(three, kind="etapas")
+    kept = parse_alto(refazer_slide(source, 2, "deixa mais curto", {}, model)).slides[1]
+    # Sem pedido de menos itens: a versão da IA com 3 etapas não serve; o compilador encurta e as 4 etapas ficam.
+    assert [i.label for i in kept.items] == [a for a, _ in steps]
+    assert len(visible_text(kept)) <= int(len(visible_text(current)) * .9)
+    assert "Mantenha os 4 itens." in model.calls[0][0]
+    # Com "só 3 etapas", a versão da IA com 3 é aceita.
+    model = Model(three, kind="etapas")
+    fewer = parse_alto(refazer_slide(source, 2, "deixa mais curto, só 3 etapas", {}, model)).slides[1]
+    assert len(fewer.items) == 3 and fewer.items[0].detail == "Passo curto."
+    assert "Mantenha os 4 itens." not in model.calls[0][0]

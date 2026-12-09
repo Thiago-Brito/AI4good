@@ -1,0 +1,424 @@
+[
+ {
+  "nome": "etapas4",
+  "menos": false,
+  "slide": {
+   "kind": "etapas",
+   "title": "Como funciona, em 4 passos",
+   "items": [
+    {
+     "label": "Escreve o roteiro",
+     "detail": "O modelo escreve o roteiro e depois cada slide na SlideDSL Alto"
+    },
+    {
+     "label": "Usa gramática limitada",
+     "detail": "Uma gramática livre de contexto limita o que o modelo pode escrever"
+    },
+    {
+     "label": "Transforma em .pptx",
+     "detail": "O compilador transforma a SlideDSL Alto em uma representação intermediária com a posição de cada elemento"
+    },
+    {
+     "label": "Verifica a precisão",
+     "detail": "O verificador emite diagnósticos quando um texto não cabe"
+    }
+   ],
+   "sources": [
+    "F7",
+    "F8",
+    "F9",
+    "F10"
+   ],
+   "notes": "O modelo escreve o que o usuário quer."
+  },
+  "meta": 373,
+  "caracteres_antes": 415,
+  "caracteres_depois": 353,
+  "itens": [
+   {
+    "label": "Escreve o roteiro",
+    "detail": "O modelo escreve o roteiro"
+   },
+   {
+    "label": "Usa gramática limitada",
+    "detail": "Uma gramática livre de contexto limita o que o modelo pode escrever"
+   },
+   {
+    "label": "Transforma em .pptx",
+    "detail": "O compilador transforma a SlideDSL Alto em uma representação intermediária com a posição de cada elemento"
+   },
+   {
+    "label": "Verifica a precisão",
+    "detail": "O verificador emite diagnósticos"
+   }
+  ]
+ },
+ {
+  "nome": "etapas4",
+  "menos": true,
+  "slide": {
+   "kind": "etapas",
+   "title": "Como funciona, em 4 passos",
+   "items": [
+    {
+     "label": "Escreve o roteiro",
+     "detail": "O modelo escreve o roteiro e depois cada slide na SlideDSL Alto"
+    },
+    {
+     "label": "Usa gramática limitada",
+     "detail": "Uma gramática livre de contexto limita o que o modelo pode escrever"
+    },
+    {
+     "label": "Transforma em .pptx",
+     "detail": "O compilador transforma a SlideDSL Alto em uma representação intermediária com a posição de cada elemento"
+    },
+    {
+     "label": "Verifica a precisão",
+     "detail": "O verificador emite diagnósticos quando um texto não cabe"
+    }
+   ],
+   "sources": [
+    "F7",
+    "F8",
+    "F9",
+    "F10"
+   ],
+   "notes": "O modelo escreve o que o usuário quer."
+  },
+  "meta": 373,
+  "caracteres_antes": 415,
+  "caracteres_depois": 297,
+  "itens": [
+   {
+    "label": "Escreve o roteiro",
+    "detail": "O modelo escreve o roteiro"
+   },
+   {
+    "label": "Usa gramática limitada",
+    "detail": "Uma gramática livre de contexto limita o que o modelo pode escrever"
+   },
+   {
+    "label": "Transforma em .pptx",
+    "detail": "O compilador transforma a SlideDSL Alto em uma representação intermediária com a posição de cada elemento"
+   }
+  ]
+ },
+ {
+  "nome": "topicos3",
+  "menos": false,
+  "slide": {
+   "kind": "topicos",
+   "title": "O problema que resolve",
+   "items": [
+    {
+     "label": "Modelos pequenos erram muito",
+     "detail": "Modelos de linguagem pequenos erram muito quando escrevem um arquivo de slides direto: esquecem campos, estouram o espaço do slide e inventam formatos."
+    },
+    {
+     "label": "Serviços grandes custam dinheiro",
+     "detail": "Serviços grandes na nuvem resolvem isso, mas custam dinheiro, precisam de internet e recebem os dados do usuário."
+    },
+    {
+     "label": "O SlideDSL combina flexibilidade com precisão",
+     "detail": "O SlideDSL combina a flexibilidade da IA com a precisão de uma linguagem formal, para que um modelo pequeno e local consiga criar apresentações estruturadas."
+    }
+   ],
+   "sources": [
+    "F1"
+   ]
+  },
+  "meta": 506,
+  "caracteres_antes": 563,
+  "caracteres_depois": 421,
+  "itens": [
+   {
+    "label": "Modelos pequenos erram muito",
+    "detail": "Modelos de linguagem pequenos erram muito quando escrevem um arquivo de slides direto."
+   },
+   {
+    "label": "Serviços grandes custam dinheiro",
+    "detail": "Serviços grandes na nuvem resolvem isso, mas custam dinheiro, precisam de internet e recebem os dados do usuário."
+   },
+   {
+    "label": "O SlideDSL combina flexibilidade com precisão",
+    "detail": "O SlideDSL combina a flexibilidade da IA com a precisão de uma linguagem formal."
+   }
+  ]
+ },
+ {
+  "nome": "topicos3",
+  "menos": true,
+  "slide": {
+   "kind": "topicos",
+   "title": "O problema que resolve",
+   "items": [
+    {
+     "label": "Modelos pequenos erram muito",
+     "detail": "Modelos de linguagem pequenos erram muito quando escrevem um arquivo de slides direto: esquecem campos, estouram o espaço do slide e inventam formatos."
+    },
+    {
+     "label": "Serviços grandes custam dinheiro",
+     "detail": "Serviços grandes na nuvem resolvem isso, mas custam dinheiro, precisam de internet e recebem os dados do usuário."
+    },
+    {
+     "label": "O SlideDSL combina flexibilidade com precisão",
+     "detail": "O SlideDSL combina a flexibilidade da IA com a precisão de uma linguagem formal, para que um modelo pequeno e local consiga criar apresentações estruturadas."
+    }
+   ],
+   "sources": [
+    "F1"
+   ]
+  },
+  "meta": 506,
+  "caracteres_antes": 563,
+  "caracteres_depois": 291,
+  "itens": [
+   {
+    "label": "Modelos pequenos erram muito",
+    "detail": "Modelos de linguagem pequenos erram muito quando escrevem um arquivo de slides direto."
+   },
+   {
+    "label": "Serviços grandes custam dinheiro",
+    "detail": "Serviços grandes na nuvem resolvem isso, mas custam dinheiro, precisam de internet e recebem os dados do usuário."
+   }
+  ]
+ },
+ {
+  "nome": "sem_pausa",
+  "menos": false,
+  "slide": {
+   "kind": "topicos",
+   "title": "Horta",
+   "items": [
+    {
+     "label": "Rega diária",
+     "detail": "Os alunos regam os canteiros duas vezes"
+    },
+    {
+     "label": "Medição semanal",
+     "detail": "A turma mede a altura das plantas"
+    },
+    {
+     "label": "Colheita mensal",
+     "detail": "A merenda recebe alface couve tomate"
+    }
+   ],
+   "sources": []
+  },
+  "meta": 152,
+  "caracteres_antes": 169,
+  "caracteres_depois": 113,
+  "itens": [
+   {
+    "label": "Rega diária",
+    "detail": "Os alunos regam os canteiros duas vezes"
+   },
+   {
+    "label": "Medição semanal",
+    "detail": "A turma mede a altura das plantas"
+   }
+  ]
+ },
+ {
+  "nome": "sem_pausa",
+  "menos": true,
+  "slide": {
+   "kind": "topicos",
+   "title": "Horta",
+   "items": [
+    {
+     "label": "Rega diária",
+     "detail": "Os alunos regam os canteiros duas vezes"
+    },
+    {
+     "label": "Medição semanal",
+     "detail": "A turma mede a altura das plantas"
+    },
+    {
+     "label": "Colheita mensal",
+     "detail": "A merenda recebe alface couve tomate"
+    }
+   ],
+   "sources": []
+  },
+  "meta": 152,
+  "caracteres_antes": 169,
+  "caracteres_depois": 113,
+  "itens": [
+   {
+    "label": "Rega diária",
+    "detail": "Os alunos regam os canteiros duas vezes"
+   },
+   {
+    "label": "Medição semanal",
+    "detail": "A turma mede a altura das plantas"
+   }
+  ]
+ },
+ {
+  "nome": "ciclo3",
+  "menos": false,
+  "slide": {
+   "kind": "etapas",
+   "cycle": true,
+   "title": "O ciclo da água",
+   "items": [
+    {
+     "label": "Evaporação",
+     "detail": "A água passa do líquido para vapor ao evaporar do solo"
+    },
+    {
+     "label": "Condensação",
+     "detail": "O vapor esfria na atmosfera e forma as nuvens"
+    },
+    {
+     "label": "Precipitação",
+     "detail": "A água volta à superfície como chuva ou neve"
+    }
+   ],
+   "sources": []
+  },
+  "meta": 185,
+  "caracteres_antes": 206,
+  "caracteres_depois": 160,
+  "itens": [
+   {
+    "label": "Evaporação",
+    "detail": "A água passa do líquido para vapor"
+   },
+   {
+    "label": "Condensação",
+    "detail": "O vapor esfria na atmosfera"
+   },
+   {
+    "label": "Precipitação",
+    "detail": "A água volta à superfície como chuva"
+   }
+  ]
+ },
+ {
+  "nome": "ciclo3",
+  "menos": true,
+  "slide": {
+   "kind": "etapas",
+   "cycle": true,
+   "title": "O ciclo da água",
+   "items": [
+    {
+     "label": "Evaporação",
+     "detail": "A água passa do líquido para vapor ao evaporar do solo"
+    },
+    {
+     "label": "Condensação",
+     "detail": "O vapor esfria na atmosfera e forma as nuvens"
+    },
+    {
+     "label": "Precipitação",
+     "detail": "A água volta à superfície como chuva ou neve"
+    }
+   ],
+   "sources": []
+  },
+  "meta": 185,
+  "caracteres_antes": 206,
+  "caracteres_depois": 160,
+  "itens": [
+   {
+    "label": "Evaporação",
+    "detail": "A água passa do líquido para vapor"
+   },
+   {
+    "label": "Condensação",
+    "detail": "O vapor esfria na atmosfera"
+   },
+   {
+    "label": "Precipitação",
+    "detail": "A água volta à superfície como chuva"
+   }
+  ]
+ },
+ {
+  "nome": "comparacao",
+  "menos": false,
+  "slide": {
+   "kind": "comparacao",
+   "title": "Nuvem e aparelho",
+   "sides": [
+    {
+     "name": "Nuvem",
+     "items": [
+      {
+       "label": "Custa dinheiro",
+       "detail": "Serviços grandes na nuvem custam dinheiro, precisam de internet e recebem os dados do usuário."
+      }
+     ]
+    },
+    {
+     "name": "Aparelho",
+     "items": [
+      {
+       "label": "Funciona sem internet",
+       "detail": "O app gera a apresentação no próprio celular, quando não há rede nem conta."
+      }
+     ]
+    }
+   ],
+   "sources": []
+  },
+  "meta": 224,
+  "caracteres_antes": 249,
+  "caracteres_depois": 219,
+  "itens": [
+   {
+    "label": "Custa dinheiro",
+    "detail": "Serviços grandes na nuvem custam dinheiro, precisam de internet e recebem os dados do usuário."
+   },
+   {
+    "label": "Funciona sem internet",
+    "detail": "O app gera a apresentação no próprio celular."
+   }
+  ]
+ },
+ {
+  "nome": "comparacao",
+  "menos": true,
+  "slide": {
+   "kind": "comparacao",
+   "title": "Nuvem e aparelho",
+   "sides": [
+    {
+     "name": "Nuvem",
+     "items": [
+      {
+       "label": "Custa dinheiro",
+       "detail": "Serviços grandes na nuvem custam dinheiro, precisam de internet e recebem os dados do usuário."
+      }
+     ]
+    },
+    {
+     "name": "Aparelho",
+     "items": [
+      {
+       "label": "Funciona sem internet",
+       "detail": "O app gera a apresentação no próprio celular, quando não há rede nem conta."
+      }
+     ]
+    }
+   ],
+   "sources": []
+  },
+  "meta": 224,
+  "caracteres_antes": 249,
+  "caracteres_depois": 219,
+  "itens": [
+   {
+    "label": "Custa dinheiro",
+    "detail": "Serviços grandes na nuvem custam dinheiro, precisam de internet e recebem os dados do usuário."
+   },
+   {
+    "label": "Funciona sem internet",
+    "detail": "O app gera a apresentação no próprio celular."
+   }
+  ]
+ }
+]

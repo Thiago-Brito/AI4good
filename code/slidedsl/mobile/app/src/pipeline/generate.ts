@@ -184,6 +184,65 @@ export function cutClause(text: string | null | undefined, max: number, min = 12
   }
   return best && /[.!?]/.test(t[t.length - 1]) ? `${best}.` : best;
 }
+// ---- Condensação de uma frase do documento, sem IA (0.9.1) ----
+/** Tamanho a partir do qual o detalhe literal é condensado (o limite do campo com até 3 itens é 170). */
+export const DETAIL_TARGET = 110;
+// Onde a frase pode terminar antes, deixando uma oração completa. Sempre: fim de frase, ponto e vírgula, dois-pontos,
+// travessão e a vírgula seguida de conectivo, gerúndio ("…, passando de um estado a outro") ou aposto ("…, uma
+// linguagem de domínio"). `loose` (pedido de "mais curto" do usuário, onde perder um complemento é aceito): também
+// qualquer vírgula e o conectivo sem vírgula ("…emite diagnósticos | quando um texto não cabe").
+const AFTER_COMMA = String.raw`(?:para que|o que|que|mas|porque|pois|quando|enquanto|onde|e|ou seja|isto é|\p{L}+ndo|um|uma)`;
+// "com" e "para" ficam de fora: cortavam o complemento do verbo ("A água passa do líquido | para vapor").
+const LOOSE_BREAKS = ['para que', 'porque', 'pois', 'quando', 'enquanto', 'mas', 'que', 'e', 'sem', 'onde'];
+/** Palavra antes de "que" que pede a oração seguinte ("garante que…", "mostra que…"): ali não se corta. */
+const NEEDS_CLAUSE = new Set(['diz', 'dizem', 'disse', 'garante', 'garantem', 'mostra', 'mostram', 'mostrou', 'afirma', 'afirmam', 'indica', 'indicam',
+  'significa', 'permite', 'permitem', 'sabe', 'sabem', 'acha', 'acredita', 'revela', 'sugere', 'explica', 'prova', 'demonstra', 'estima-se', 'foi', 'era',
+  'tanto', 'tão', 'forma', 'modo', 'vez', 'já', 'sendo', 'visto', 'dado', 'logo', 'assim', 'ainda', 'mesmo', 'sempre', 'desde', 'mais', 'menos', 'isso', 'isto']);
+/** Nomes próprios e siglas (palavra com maiúscula fora do começo da frase), sem acento e em minúsculas. */
+export function entityWords(text: string): Set<string> {
+  const words = text.trim().split(/\s+/).map(w => w.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, ''));
+  return new Set(words.filter((w, k) => /\p{Lu}/u.test(w) && (k > 0 || /\p{Lu}/u.test(w.slice(1)))).map(wordKey));
+}
+/** Começos de frase completos onde `text` pode terminar (ver AFTER_COMMA). Fica de fora o começo com menos de 3
+ * palavras (6 antes de um aposto, que pode vir antes do verbo), que termina em palavra solta, com parêntese aberto ou
+ * no meio de uma enumeração ("alface, couve e tomate"; a lista depois de dois-pontos). `strict` (padrão): o começo tem
+ * de manter todos os números e nomes próprios da frase. Mesma regra de clause_heads (src/slidedsl/alto_edit.py). */
+export function clauseHeads(text: string | null | undefined, strict = true, lists = false): string[] {
+  const t = (text ?? '').trim(), numbers = numberTokens(t), names = entityWords(t);
+  const loose = strict ? '' : String.raw`|(,)\s|\s(${LOOSE_BREAKS.join('|')})\s`;
+  const pattern = new RegExp(String.raw`([.!?;:])\s|\s[—–-]\s|,\s(?=(${AFTER_COMMA})\s)${loose}`, 'giu');
+  const heads: string[] = [];
+  for (const m of t.matchAll(pattern)) {
+    const end = m[1] && /[.!?]/.test(m[1]), head = t.slice(0, m.index! + (end ? 1 : 0)).trimEnd(), bare = end ? head.slice(0, -1) : head;
+    const word = (m[2] ?? m[4] ?? '').toLowerCase(), comma = m[0].startsWith(','), tail = t.slice(m.index! + m[0].length);
+    const count = bare.split(/\s+/).length;
+    if (Array.from(bare).length < 12 || count < (word === 'um' || word === 'uma' ? 6 : m[4] ? 4 : 3) || stripDangling(bare) !== bare) continue;
+    if ((bare.match(/\(/g) ?? []).length !== (bare.match(/\)/g) ?? []).length) continue;
+    if (m[4] && (BEFORE_PAUSE.has(lastWord(bare)) || NEEDS_CLAUSE.has(lastWord(bare)))) continue;
+    // Enumeração: a vírgula (ou "e") vem depois de dois-pontos, ou é seguida de um trecho curto e outra vírgula/"e"/"ou".
+    // `lists` (último recurso do "mais curto", antes do corte na palavra): a vírgula dentro da enumeração também vale.
+    if ((comma || word === 'e') && (bare.includes(':') || (!(lists && comma) && /^(?:\S+\s){0,3}\S+(?:,\s|\s(?:e|ou)\s)/u.test(tail.replace(/^(?:e|que|mas)\s/u, ''))))) continue;
+    // "e" que fecha uma lista ("…custam dinheiro, precisam de internet | e recebem os dados") ou antes de 1–2 palavras finais ("texto | e voz").
+    if (word === 'e' && !comma && (tail.trim().split(/\s+/).length < 3 || (bare.includes(',') && bare.slice(bare.lastIndexOf(',') + 1).trim().split(/\s+/).length <= 4))) continue;
+    if (strict && (![...numbers].every(n => numberTokens(bare).has(n)) || ![...names].every(n => entityWords(bare).has(n)))) continue;
+    heads.push(head);
+  }
+  return [...new Set(heads)];
+}
+/** Frase do documento condensada para caber em `max`, sem IA e sem inventar: saem os parênteses (em `strict`, só os que
+ * não têm número nem nome próprio) e, se ainda não couber, a frase termina na oração completa mais longa que cabe
+ * (clauseHeads). Nunca corta no meio da oração; '' se nada cabe. Mesma regra de condense (src/slidedsl/alto_edit.py). */
+export function condense(text: string | null | undefined, max: number, strict = true): string {
+  let t = (text ?? '').trim();
+  const size = (x: string) => Array.from(x).length;
+  if (size(t) <= max) return t;
+  const free = (part: string) => !strict || (!numberTokens(part).size && !entityWords(`x ${part}`).size);
+  t = t.replace(/\s*\(([^()]*)\)/g, (all, inner: string) => (free(inner) ? '' : all)).replace(/\s+([,.;:!?])/g, '$1').replace(/\s{2,}/g, ' ').trim();
+  if (size(t) <= max) return t;
+  // A frase que terminava em ponto continua terminando em ponto (ele conta no limite).
+  const full = (h: string) => (/[.!?]$/.test(t) && !/[.!?]$/.test(h) ? `${h}.` : h);
+  return clauseHeads(t, strict).map(full).filter(h => size(h) <= max).sort((a, b) => size(b) - size(a))[0] ?? '';
+}
 /** Item de tópico a partir da afirmação de um fato: rótulo = primeira oração (até 48), detalhe = o resto (até 170). */
 export function factItem(claim: string): {rotulo: string; detalhe?: string} {
   const text = claim.trim().replace(/\.$/, '');
@@ -284,17 +343,25 @@ export function literalizeDetails(slide: AltoSlide, kind: string, candidates: st
   for (const p of pairs) {
     if (usedSlots.has(p.i) || usedFacts.includes(p.id)) continue;
     usedSlots.add(p.i); usedFacts.push(p.id); if (slots[p.i].obj) matched.add(slots[p.i].obj!);
-    const claim = String(facts[p.id].claim).trim(), limit = slots[p.i].limit;
+    const claim = String(facts[p.id].claim).trim(), limit = slots[p.i].limit, length = Array.from(claim).length;
     let cut = closeParens(String(trimTruncated(claim, {type: "string", maxLength: limit})));
     // Corte logo antes de "que" deixa o nome sem o resto da ideia ("…um número não tem fato [que o sustente]",
     // 09/12/2026): vale a última oração completa antes dele, se houver.
     if (/^\s*que\s/.test(claim.slice(cut.length))) cut = cutClause(claim, Array.from(cut).length).replace(/\.$/, '') || cut;
-    const normal = Array.from(claim).length <= limit ? claim : cut;
-    // Pedido de "mais curto" (edit.ts): o detalhe literal fica na última oração completa que cabe no limite do pedido;
-    // antes a frase do documento voltava inteira e o slide só encurtava perdendo um item (09/12/2026). Sem oração
-    // completa que caiba, fica o detalhe normal (um corte no meio da frase, "…livre de contexto limita", é pior).
+    // 0.9.1: a frase acima de DETAIL_TARGET (ou do limite do campo) é condensada sem IA: fica a oração completa mais
+    // longa que cabe e mantém todos os números e nomes próprios da frase (condense). Sem oração assim: a frase inteira
+    // se couber no campo; senão a oração completa mais longa que cabe no campo, se ela tiver os números que o corte
+    // acima tem (antes o corte parava no meio: "Ela evapora do solo — inclusive de lagos e rios — e sobe") e, por
+    // último, o corte acima. Legenda de valor não é condensada. Como nos outros
+    // cortes, o detalhe encurtado fica sem o ponto final.
+    const target = slots[p.i].value ? limit : Math.min(limit, DETAIL_TARGET);
+    const normal = (length > target ? condense(claim, target).replace(/\.$/, '') : '')
+      || (length <= limit ? claim : keepsNumbers(condense(claim, limit, false).replace(/\.$/, ''), cut) || cut);
+    // Pedido de "mais curto" (edit.ts): o detalhe literal fica na oração completa mais longa que cabe no limite do
+    // pedido; antes a frase do documento voltava inteira e o slide só encurtava perdendo um item (09/12/2026). Sem
+    // oração completa que caiba, fica o detalhe normal (um corte no meio da frase, "…livre de contexto limita", é pior).
     const tight = maxDetail && !slots[p.i].value ? Math.min(limit, maxDetail) : limit;
-    const clause = Array.from(normal).length > tight ? cutClause(claim, tight).replace(/\.$/, '') : '';
+    const clause = Array.from(normal).length > tight ? (condense(claim, tight) || condense(claim, tight, false)).replace(/\.$/, '') : '';
     slots[p.i].set(clause || normal);
   }
   if (!usedFacts.length) return slide;
@@ -307,6 +374,8 @@ export function literalizeDetails(slide: AltoSlide, kind: string, candidates: st
   out.sources = [...new Set([...(out.sources ?? []), ...usedFacts])];
   return out;
 }
+/** `text` se ele tem todos os números de `reference`; senão ''. */
+const keepsNumbers = (text: string, reference: string) => (text && [...numberTokens(reference)].every(n => numberTokens(text).has(n)) ? text : '');
 /** Número certo com a citação errada (bancada 0.7.4: "87,2%" está no F1, o modelo citou F5/F6) não é número
  * inventado: se outro fato tem o número, o compilador acrescenta esse fato às fontes antes de validar. */
 export function citeNumberFacts(slide: AltoSlide, facts: Facts): AltoSlide {
@@ -569,7 +638,7 @@ export interface SlideContext {
   fast?: boolean;
   /** Limites mais apertados só desta chamada (edit.ts, pedido de "mais curto"): número de itens, tamanho do detalhe e
    * tamanho do título ("deixe o título mais curto"). */
-  limits?: {maxItems?: number; maxDetail?: number; maxTitle?: number};
+  limits?: {maxItems?: number; minItems?: number; maxDetail?: number; maxTitle?: number};
   /** Quantos fatos entram no bloco "Fatos para este slide" (padrão: 3; ao refazer com pedido, EDIT_FACTS de edit.ts). Na
    * geração, 4 fatos em etapas não deram o 4º passo (teste de 09/12/2026: o 0.6B dividiu o 1º fato em dois passos). */
   factCount?: number;
@@ -587,15 +656,17 @@ export const FAST_NOTES = 160;
 /** Limite da mensagem do roteiro no app. O prompt pede até 45 caracteres e o schema do PC aceita 160; o 0.6B chegava a
  * 153 e a mensagem longa virava título cortado (09/12/2026). O que bate no limite é aparado por tidyOutline. */
 export const OUTLINE_MESSAGE_MAX = 100;
-/** Cópia do schema com os limites de `limits`: menos itens (nunca abaixo do mínimo do tipo) e detalhes mais curtos em
+/** Cópia do schema com os limites de `limits`: menos itens (nunca abaixo do mínimo do tipo), ou os mesmos, e detalhes mais curtos em
  * itens, lados e marcos. Vale para a gramática e para o modo JSON. */
-export function tightenSchema(schema: JsonSchema, limits: {maxItems?: number; maxDetail?: number; maxTitle?: number}): JsonSchema {
+export function tightenSchema(schema: JsonSchema, limits: {maxItems?: number; minItems?: number; maxDetail?: number; maxTitle?: number}): JsonSchema {
   const out = JSON.parse(JSON.stringify(schema)) as JsonSchema, p = (out.properties ?? {}) as Record<string, any>;
   const detail = (list: any) => {
     const d = list?.items?.properties?.detalhe;
     if (d && limits.maxDetail) d.maxLength = Math.min(Number(d.maxLength ?? limits.maxDetail), limits.maxDetail);
   };
   if (p.itens && limits.maxItems) p.itens.maxItems = Math.max(Number(p.itens.minItems ?? 1), Math.min(Number(p.itens.maxItems ?? limits.maxItems), limits.maxItems));
+  // `minItems` (pedido de "mais curto" sem pedir menos itens): o slide novo tem pelo menos os itens do atual, até o máximo do tipo.
+  if (p.itens && limits.minItems) p.itens.minItems = Math.max(Number(p.itens.minItems ?? 1), Math.min(Number(p.itens.maxItems ?? limits.minItems), limits.minItems));
   detail(p.itens); detail(p.marcos); detail(p.lados?.items?.properties?.itens);
   if (p.titulo && limits.maxTitle) p.titulo.maxLength = Math.min(Number(p.titulo.maxLength ?? limits.maxTitle), limits.maxTitle);
   return out;

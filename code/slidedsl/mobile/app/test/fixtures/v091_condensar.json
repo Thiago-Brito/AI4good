@@ -1,0 +1,1294 @@
+[
+ {
+  "frase": "Um modelo de linguagem pequeno, executado no próprio aparelho, organiza o conteúdo e o escreve em uma linguagem formal de slides.",
+  "limite": 110,
+  "estrito": true,
+  "saida": "",
+  "comecos": []
+ },
+ {
+  "frase": "Um modelo de linguagem pequeno, executado no próprio aparelho, organiza o conteúdo e o escreve em uma linguagem formal de slides.",
+  "limite": 80,
+  "estrito": true,
+  "saida": "",
+  "comecos": []
+ },
+ {
+  "frase": "Um modelo de linguagem pequeno, executado no próprio aparelho, organiza o conteúdo e o escreve em uma linguagem formal de slides.",
+  "limite": 60,
+  "estrito": false,
+  "saida": "",
+  "comecos": []
+ },
+ {
+  "frase": "Um modelo de linguagem pequeno, executado no próprio aparelho, organiza o conteúdo e o escreve em uma linguagem formal de slides.",
+  "limite": 40,
+  "estrito": false,
+  "saida": "",
+  "comecos": []
+ },
+ {
+  "frase": "Modelos de linguagem pequenos erram muito quando escrevem um arquivo de slides direto: esquecem campos, estouram o espaço do slide e inventam formatos.",
+  "limite": 110,
+  "estrito": true,
+  "saida": "Modelos de linguagem pequenos erram muito quando escrevem um arquivo de slides direto.",
+  "comecos": [
+   "Modelos de linguagem pequenos erram muito quando escrevem um arquivo de slides direto"
+  ]
+ },
+ {
+  "frase": "Modelos de linguagem pequenos erram muito quando escrevem um arquivo de slides direto: esquecem campos, estouram o espaço do slide e inventam formatos.",
+  "limite": 80,
+  "estrito": true,
+  "saida": "",
+  "comecos": [
+   "Modelos de linguagem pequenos erram muito quando escrevem um arquivo de slides direto"
+  ]
+ },
+ {
+  "frase": "Modelos de linguagem pequenos erram muito quando escrevem um arquivo de slides direto: esquecem campos, estouram o espaço do slide e inventam formatos.",
+  "limite": 60,
+  "estrito": false,
+  "saida": "Modelos de linguagem pequenos erram muito.",
+  "comecos": [
+   "Modelos de linguagem pequenos erram muito",
+   "Modelos de linguagem pequenos erram muito quando escrevem um arquivo de slides direto"
+  ]
+ },
+ {
+  "frase": "Modelos de linguagem pequenos erram muito quando escrevem um arquivo de slides direto: esquecem campos, estouram o espaço do slide e inventam formatos.",
+  "limite": 40,
+  "estrito": false,
+  "saida": "",
+  "comecos": [
+   "Modelos de linguagem pequenos erram muito",
+   "Modelos de linguagem pequenos erram muito quando escrevem um arquivo de slides direto"
+  ]
+ },
+ {
+  "frase": "Serviços grandes na nuvem resolvem isso, mas custam dinheiro, precisam de internet e recebem os dados do usuário.",
+  "limite": 110,
+  "estrito": true,
+  "saida": "",
+  "comecos": []
+ },
+ {
+  "frase": "Serviços grandes na nuvem resolvem isso, mas custam dinheiro, precisam de internet e recebem os dados do usuário.",
+  "limite": 80,
+  "estrito": true,
+  "saida": "",
+  "comecos": []
+ },
+ {
+  "frase": "Serviços grandes na nuvem resolvem isso, mas custam dinheiro, precisam de internet e recebem os dados do usuário.",
+  "limite": 60,
+  "estrito": false,
+  "saida": "",
+  "comecos": []
+ },
+ {
+  "frase": "Serviços grandes na nuvem resolvem isso, mas custam dinheiro, precisam de internet e recebem os dados do usuário.",
+  "limite": 40,
+  "estrito": false,
+  "saida": "",
+  "comecos": []
+ },
+ {
+  "frase": "O SlideDSL combina a flexibilidade da IA com a precisão de uma linguagem formal, para que um modelo pequeno e local consiga criar apresentações estruturadas.",
+  "limite": 110,
+  "estrito": true,
+  "saida": "O SlideDSL combina a flexibilidade da IA com a precisão de uma linguagem formal.",
+  "comecos": [
+   "O SlideDSL combina a flexibilidade da IA com a precisão de uma linguagem formal"
+  ]
+ },
+ {
+  "frase": "O SlideDSL combina a flexibilidade da IA com a precisão de uma linguagem formal, para que um modelo pequeno e local consiga criar apresentações estruturadas.",
+  "limite": 80,
+  "estrito": true,
+  "saida": "O SlideDSL combina a flexibilidade da IA com a precisão de uma linguagem formal.",
+  "comecos": [
+   "O SlideDSL combina a flexibilidade da IA com a precisão de uma linguagem formal"
+  ]
+ },
+ {
+  "frase": "O SlideDSL combina a flexibilidade da IA com a precisão de uma linguagem formal, para que um modelo pequeno e local consiga criar apresentações estruturadas.",
+  "limite": 60,
+  "estrito": false,
+  "saida": "",
+  "comecos": [
+   "O SlideDSL combina a flexibilidade da IA com a precisão de uma linguagem formal",
+   "O SlideDSL combina a flexibilidade da IA com a precisão de uma linguagem formal, para que um modelo pequeno"
+  ]
+ },
+ {
+  "frase": "O SlideDSL combina a flexibilidade da IA com a precisão de uma linguagem formal, para que um modelo pequeno e local consiga criar apresentações estruturadas.",
+  "limite": 40,
+  "estrito": false,
+  "saida": "",
+  "comecos": [
+   "O SlideDSL combina a flexibilidade da IA com a precisão de uma linguagem formal",
+   "O SlideDSL combina a flexibilidade da IA com a precisão de uma linguagem formal, para que um modelo pequeno"
+  ]
+ },
+ {
+  "frase": "O modelo escreve o roteiro e depois cada slide na SlideDSL Alto, uma linguagem específica de domínio com tipos de slide como capa, tópicos, comparação, etapas, números e gráfico.",
+  "limite": 110,
+  "estrito": true,
+  "saida": "O modelo escreve o roteiro e depois cada slide na SlideDSL Alto.",
+  "comecos": [
+   "O modelo escreve o roteiro e depois cada slide na SlideDSL Alto"
+  ]
+ },
+ {
+  "frase": "O modelo escreve o roteiro e depois cada slide na SlideDSL Alto, uma linguagem específica de domínio com tipos de slide como capa, tópicos, comparação, etapas, números e gráfico.",
+  "limite": 80,
+  "estrito": true,
+  "saida": "O modelo escreve o roteiro e depois cada slide na SlideDSL Alto.",
+  "comecos": [
+   "O modelo escreve o roteiro e depois cada slide na SlideDSL Alto"
+  ]
+ },
+ {
+  "frase": "O modelo escreve o roteiro e depois cada slide na SlideDSL Alto, uma linguagem específica de domínio com tipos de slide como capa, tópicos, comparação, etapas, números e gráfico.",
+  "limite": 60,
+  "estrito": false,
+  "saida": "O modelo escreve o roteiro.",
+  "comecos": [
+   "O modelo escreve o roteiro",
+   "O modelo escreve o roteiro e depois cada slide na SlideDSL Alto"
+  ]
+ },
+ {
+  "frase": "O modelo escreve o roteiro e depois cada slide na SlideDSL Alto, uma linguagem específica de domínio com tipos de slide como capa, tópicos, comparação, etapas, números e gráfico.",
+  "limite": 40,
+  "estrito": false,
+  "saida": "O modelo escreve o roteiro.",
+  "comecos": [
+   "O modelo escreve o roteiro",
+   "O modelo escreve o roteiro e depois cada slide na SlideDSL Alto"
+  ]
+ },
+ {
+  "frase": "Uma gramática livre de contexto limita o que o modelo pode escrever: a saída sempre tem o formato certo e respeita os limites de texto.",
+  "limite": 110,
+  "estrito": true,
+  "saida": "Uma gramática livre de contexto limita o que o modelo pode escrever.",
+  "comecos": [
+   "Uma gramática livre de contexto limita o que o modelo pode escrever"
+  ]
+ },
+ {
+  "frase": "Uma gramática livre de contexto limita o que o modelo pode escrever: a saída sempre tem o formato certo e respeita os limites de texto.",
+  "limite": 80,
+  "estrito": true,
+  "saida": "Uma gramática livre de contexto limita o que o modelo pode escrever.",
+  "comecos": [
+   "Uma gramática livre de contexto limita o que o modelo pode escrever"
+  ]
+ },
+ {
+  "frase": "Uma gramática livre de contexto limita o que o modelo pode escrever: a saída sempre tem o formato certo e respeita os limites de texto.",
+  "limite": 60,
+  "estrito": false,
+  "saida": "",
+  "comecos": [
+   "Uma gramática livre de contexto limita o que o modelo pode escrever"
+  ]
+ },
+ {
+  "frase": "Uma gramática livre de contexto limita o que o modelo pode escrever: a saída sempre tem o formato certo e respeita os limites de texto.",
+  "limite": 40,
+  "estrito": false,
+  "saida": "",
+  "comecos": [
+   "Uma gramática livre de contexto limita o que o modelo pode escrever"
+  ]
+ },
+ {
+  "frase": "O compilador transforma a SlideDSL Alto em uma representação intermediária com a posição de cada elemento e gera o arquivo .pptx.",
+  "limite": 110,
+  "estrito": true,
+  "saida": "",
+  "comecos": []
+ },
+ {
+  "frase": "O compilador transforma a SlideDSL Alto em uma representação intermediária com a posição de cada elemento e gera o arquivo .pptx.",
+  "limite": 80,
+  "estrito": true,
+  "saida": "",
+  "comecos": []
+ },
+ {
+  "frase": "O compilador transforma a SlideDSL Alto em uma representação intermediária com a posição de cada elemento e gera o arquivo .pptx.",
+  "limite": 60,
+  "estrito": false,
+  "saida": "",
+  "comecos": [
+   "O compilador transforma a SlideDSL Alto em uma representação intermediária com a posição de cada elemento"
+  ]
+ },
+ {
+  "frase": "O compilador transforma a SlideDSL Alto em uma representação intermediária com a posição de cada elemento e gera o arquivo .pptx.",
+  "limite": 40,
+  "estrito": false,
+  "saida": "",
+  "comecos": [
+   "O compilador transforma a SlideDSL Alto em uma representação intermediária com a posição de cada elemento"
+  ]
+ },
+ {
+  "frase": "O verificador emite diagnósticos quando um texto não cabe, um número não tem fato que o sustente ou um slide fica fraco.",
+  "limite": 110,
+  "estrito": true,
+  "saida": "O verificador emite diagnósticos quando um texto não cabe.",
+  "comecos": [
+   "O verificador emite diagnósticos quando um texto não cabe"
+  ]
+ },
+ {
+  "frase": "O verificador emite diagnósticos quando um texto não cabe, um número não tem fato que o sustente ou um slide fica fraco.",
+  "limite": 80,
+  "estrito": true,
+  "saida": "O verificador emite diagnósticos quando um texto não cabe.",
+  "comecos": [
+   "O verificador emite diagnósticos quando um texto não cabe"
+  ]
+ },
+ {
+  "frase": "O verificador emite diagnósticos quando um texto não cabe, um número não tem fato que o sustente ou um slide fica fraco.",
+  "limite": 60,
+  "estrito": false,
+  "saida": "O verificador emite diagnósticos quando um texto não cabe.",
+  "comecos": [
+   "O verificador emite diagnósticos",
+   "O verificador emite diagnósticos quando um texto não cabe",
+   "O verificador emite diagnósticos quando um texto não cabe, um número não tem fato"
+  ]
+ },
+ {
+  "frase": "O verificador emite diagnósticos quando um texto não cabe, um número não tem fato que o sustente ou um slide fica fraco.",
+  "limite": 40,
+  "estrito": false,
+  "saida": "O verificador emite diagnósticos.",
+  "comecos": [
+   "O verificador emite diagnósticos",
+   "O verificador emite diagnósticos quando um texto não cabe",
+   "O verificador emite diagnósticos quando um texto não cabe, um número não tem fato"
+  ]
+ },
+ {
+  "frase": "O app gera a apresentação no próprio celular, sem internet, a partir de texto, voz ou documento em PDF, DOCX, TXT ou MD.",
+  "limite": 110,
+  "estrito": true,
+  "saida": "",
+  "comecos": []
+ },
+ {
+  "frase": "O app gera a apresentação no próprio celular, sem internet, a partir de texto, voz ou documento em PDF, DOCX, TXT ou MD.",
+  "limite": 80,
+  "estrito": true,
+  "saida": "",
+  "comecos": []
+ },
+ {
+  "frase": "O app gera a apresentação no próprio celular, sem internet, a partir de texto, voz ou documento em PDF, DOCX, TXT ou MD.",
+  "limite": 60,
+  "estrito": false,
+  "saida": "",
+  "comecos": []
+ },
+ {
+  "frase": "O app gera a apresentação no próprio celular, sem internet, a partir de texto, voz ou documento em PDF, DOCX, TXT ou MD.",
+  "limite": 40,
+  "estrito": false,
+  "saida": "",
+  "comecos": []
+ },
+ {
+  "frase": "Ele usa o modelo Qwen3 de 0,6 bilhão de parâmetros com ajuste LoRA para a SlideDSL.",
+  "limite": 110,
+  "estrito": true,
+  "saida": "Ele usa o modelo Qwen3 de 0,6 bilhão de parâmetros com ajuste LoRA para a SlideDSL.",
+  "comecos": []
+ },
+ {
+  "frase": "Ele usa o modelo Qwen3 de 0,6 bilhão de parâmetros com ajuste LoRA para a SlideDSL.",
+  "limite": 80,
+  "estrito": true,
+  "saida": "",
+  "comecos": []
+ },
+ {
+  "frase": "Ele usa o modelo Qwen3 de 0,6 bilhão de parâmetros com ajuste LoRA para a SlideDSL.",
+  "limite": 60,
+  "estrito": false,
+  "saida": "",
+  "comecos": []
+ },
+ {
+  "frase": "Ele usa o modelo Qwen3 de 0,6 bilhão de parâmetros com ajuste LoRA para a SlideDSL.",
+  "limite": 40,
+  "estrito": false,
+  "saida": "",
+  "comecos": []
+ },
+ {
+  "frase": "O núcleo do compilador foi reescrito em TypeScript e confere com o do PC em 261 de 261 apresentações de teste.",
+  "limite": 110,
+  "estrito": true,
+  "saida": "O núcleo do compilador foi reescrito em TypeScript e confere com o do PC em 261 de 261 apresentações de teste.",
+  "comecos": []
+ },
+ {
+  "frase": "O núcleo do compilador foi reescrito em TypeScript e confere com o do PC em 261 de 261 apresentações de teste.",
+  "limite": 80,
+  "estrito": true,
+  "saida": "",
+  "comecos": []
+ },
+ {
+  "frase": "O núcleo do compilador foi reescrito em TypeScript e confere com o do PC em 261 de 261 apresentações de teste.",
+  "limite": 60,
+  "estrito": false,
+  "saida": "O núcleo do compilador foi reescrito em TypeScript.",
+  "comecos": [
+   "O núcleo do compilador foi reescrito em TypeScript"
+  ]
+ },
+ {
+  "frase": "O núcleo do compilador foi reescrito em TypeScript e confere com o do PC em 261 de 261 apresentações de teste.",
+  "limite": 40,
+  "estrito": false,
+  "saida": "",
+  "comecos": [
+   "O núcleo do compilador foi reescrito em TypeScript"
+  ]
+ },
+ {
+  "frase": "No computador, um editor no navegador cria a apresentação com um modelo local maior, o Qwen3 4B, e permite revisar cada slide.",
+  "limite": 110,
+  "estrito": true,
+  "saida": "No computador, um editor no navegador cria a apresentação com um modelo local maior, o Qwen3 4B.",
+  "comecos": [
+   "No computador, um editor no navegador cria a apresentação com um modelo local maior, o Qwen3 4B"
+  ]
+ },
+ {
+  "frase": "No computador, um editor no navegador cria a apresentação com um modelo local maior, o Qwen3 4B, e permite revisar cada slide.",
+  "limite": 80,
+  "estrito": true,
+  "saida": "",
+  "comecos": [
+   "No computador, um editor no navegador cria a apresentação com um modelo local maior, o Qwen3 4B"
+  ]
+ },
+ {
+  "frase": "No computador, um editor no navegador cria a apresentação com um modelo local maior, o Qwen3 4B, e permite revisar cada slide.",
+  "limite": 60,
+  "estrito": false,
+  "saida": "",
+  "comecos": [
+   "No computador, um editor no navegador cria a apresentação com um modelo local maior, o Qwen3 4B"
+  ]
+ },
+ {
+  "frase": "No computador, um editor no navegador cria a apresentação com um modelo local maior, o Qwen3 4B, e permite revisar cada slide.",
+  "limite": 40,
+  "estrito": false,
+  "saida": "",
+  "comecos": [
+   "No computador, um editor no navegador cria a apresentação com um modelo local maior, o Qwen3 4B"
+  ]
+ },
+ {
+  "frase": "As mesmas funções valem no celular e no PC: uma caixa de edição por slide, escrita ou falada, foto anexada ao pedido, carrossel com até 10 versões por slide, desfazer e refazer com até 30 estados e a aba Minhas apresentações.",
+  "limite": 110,
+  "estrito": true,
+  "saida": "",
+  "comecos": []
+ },
+ {
+  "frase": "As mesmas funções valem no celular e no PC: uma caixa de edição por slide, escrita ou falada, foto anexada ao pedido, carrossel com até 10 versões por slide, desfazer e refazer com até 30 estados e a aba Minhas apresentações.",
+  "limite": 80,
+  "estrito": true,
+  "saida": "",
+  "comecos": []
+ },
+ {
+  "frase": "As mesmas funções valem no celular e no PC: uma caixa de edição por slide, escrita ou falada, foto anexada ao pedido, carrossel com até 10 versões por slide, desfazer e refazer com até 30 estados e a aba Minhas apresentações.",
+  "limite": 60,
+  "estrito": false,
+  "saida": "As mesmas funções valem no celular e no PC.",
+  "comecos": [
+   "As mesmas funções valem no celular",
+   "As mesmas funções valem no celular e no PC"
+  ]
+ },
+ {
+  "frase": "As mesmas funções valem no celular e no PC: uma caixa de edição por slide, escrita ou falada, foto anexada ao pedido, carrossel com até 10 versões por slide, desfazer e refazer com até 30 estados e a aba Minhas apresentações.",
+  "limite": 40,
+  "estrito": false,
+  "saida": "As mesmas funções valem no celular.",
+  "comecos": [
+   "As mesmas funções valem no celular",
+   "As mesmas funções valem no celular e no PC"
+  ]
+ },
+ {
+  "frase": "No emulador de celular, gerar 5 slides levou 1.628 segundos na versão 0.8.0 e 341 segundos na versão 0.8.1.",
+  "limite": 110,
+  "estrito": true,
+  "saida": "No emulador de celular, gerar 5 slides levou 1.628 segundos na versão 0.8.0 e 341 segundos na versão 0.8.1.",
+  "comecos": []
+ },
+ {
+  "frase": "No emulador de celular, gerar 5 slides levou 1.628 segundos na versão 0.8.0 e 341 segundos na versão 0.8.1.",
+  "limite": 80,
+  "estrito": true,
+  "saida": "",
+  "comecos": []
+ },
+ {
+  "frase": "No emulador de celular, gerar 5 slides levou 1.628 segundos na versão 0.8.0 e 341 segundos na versão 0.8.1.",
+  "limite": 60,
+  "estrito": false,
+  "saida": "No emulador de celular.",
+  "comecos": [
+   "No emulador de celular",
+   "No emulador de celular, gerar 5 slides levou 1.628 segundos na versão 0.8.0"
+  ]
+ },
+ {
+  "frase": "No emulador de celular, gerar 5 slides levou 1.628 segundos na versão 0.8.0 e 341 segundos na versão 0.8.1.",
+  "limite": 40,
+  "estrito": false,
+  "saida": "No emulador de celular.",
+  "comecos": [
+   "No emulador de celular",
+   "No emulador de celular, gerar 5 slides levou 1.628 segundos na versão 0.8.0"
+  ]
+ },
+ {
+  "frase": "Refazer um slide com a IA levou 68 segundos na versão 0.8.1 e 35 segundos na versão 0.9.0.",
+  "limite": 110,
+  "estrito": true,
+  "saida": "Refazer um slide com a IA levou 68 segundos na versão 0.8.1 e 35 segundos na versão 0.9.0.",
+  "comecos": []
+ },
+ {
+  "frase": "Refazer um slide com a IA levou 68 segundos na versão 0.8.1 e 35 segundos na versão 0.9.0.",
+  "limite": 80,
+  "estrito": true,
+  "saida": "",
+  "comecos": []
+ },
+ {
+  "frase": "Refazer um slide com a IA levou 68 segundos na versão 0.8.1 e 35 segundos na versão 0.9.0.",
+  "limite": 60,
+  "estrito": false,
+  "saida": "Refazer um slide com a IA levou 68 segundos na versão 0.8.1.",
+  "comecos": [
+   "Refazer um slide com a IA levou 68 segundos na versão 0.8.1"
+  ]
+ },
+ {
+  "frase": "Refazer um slide com a IA levou 68 segundos na versão 0.8.1 e 35 segundos na versão 0.9.0.",
+  "limite": 40,
+  "estrito": false,
+  "saida": "",
+  "comecos": [
+   "Refazer um slide com a IA levou 68 segundos na versão 0.8.1"
+  ]
+ },
+ {
+  "frase": "Tempo para gerar 5 slides no emulador: 0.8.0 1628 segundos; 0.8.1 341 segundos; 0.9.0 248 segundos.",
+  "limite": 110,
+  "estrito": true,
+  "saida": "Tempo para gerar 5 slides no emulador: 0.8.0 1628 segundos; 0.8.1 341 segundos; 0.9.0 248 segundos.",
+  "comecos": []
+ },
+ {
+  "frase": "Tempo para gerar 5 slides no emulador: 0.8.0 1628 segundos; 0.8.1 341 segundos; 0.9.0 248 segundos.",
+  "limite": 80,
+  "estrito": true,
+  "saida": "",
+  "comecos": []
+ },
+ {
+  "frase": "Tempo para gerar 5 slides no emulador: 0.8.0 1628 segundos; 0.8.1 341 segundos; 0.9.0 248 segundos.",
+  "limite": 60,
+  "estrito": false,
+  "saida": "Tempo para gerar 5 slides no emulador: 0.8.0 1628 segundos.",
+  "comecos": [
+   "Tempo para gerar 5 slides no emulador",
+   "Tempo para gerar 5 slides no emulador: 0.8.0 1628 segundos",
+   "Tempo para gerar 5 slides no emulador: 0.8.0 1628 segundos; 0.8.1 341 segundos"
+  ]
+ },
+ {
+  "frase": "Tempo para gerar 5 slides no emulador: 0.8.0 1628 segundos; 0.8.1 341 segundos; 0.9.0 248 segundos.",
+  "limite": 40,
+  "estrito": false,
+  "saida": "Tempo para gerar 5 slides no emulador.",
+  "comecos": [
+   "Tempo para gerar 5 slides no emulador",
+   "Tempo para gerar 5 slides no emulador: 0.8.0 1628 segundos",
+   "Tempo para gerar 5 slides no emulador: 0.8.0 1628 segundos; 0.8.1 341 segundos"
+  ]
+ },
+ {
+  "frase": "A horta da escola começou em março de 2026 com 4 canteiros e 32 alunos do sexto ano.",
+  "limite": 110,
+  "estrito": true,
+  "saida": "A horta da escola começou em março de 2026 com 4 canteiros e 32 alunos do sexto ano.",
+  "comecos": []
+ },
+ {
+  "frase": "A horta da escola começou em março de 2026 com 4 canteiros e 32 alunos do sexto ano.",
+  "limite": 80,
+  "estrito": true,
+  "saida": "",
+  "comecos": []
+ },
+ {
+  "frase": "A horta da escola começou em março de 2026 com 4 canteiros e 32 alunos do sexto ano.",
+  "limite": 60,
+  "estrito": false,
+  "saida": "A horta da escola começou em março de 2026 com 4 canteiros.",
+  "comecos": [
+   "A horta da escola começou em março de 2026 com 4 canteiros"
+  ]
+ },
+ {
+  "frase": "A horta da escola começou em março de 2026 com 4 canteiros e 32 alunos do sexto ano.",
+  "limite": 40,
+  "estrito": false,
+  "saida": "",
+  "comecos": [
+   "A horta da escola começou em março de 2026 com 4 canteiros"
+  ]
+ },
+ {
+  "frase": "Em junho a horta já tinha 9 canteiros e produziu 48 kg de alface, couve e tomate para a merenda.",
+  "limite": 110,
+  "estrito": true,
+  "saida": "Em junho a horta já tinha 9 canteiros e produziu 48 kg de alface, couve e tomate para a merenda.",
+  "comecos": []
+ },
+ {
+  "frase": "Em junho a horta já tinha 9 canteiros e produziu 48 kg de alface, couve e tomate para a merenda.",
+  "limite": 80,
+  "estrito": true,
+  "saida": "",
+  "comecos": []
+ },
+ {
+  "frase": "Em junho a horta já tinha 9 canteiros e produziu 48 kg de alface, couve e tomate para a merenda.",
+  "limite": 60,
+  "estrito": false,
+  "saida": "Em junho a horta já tinha 9 canteiros.",
+  "comecos": [
+   "Em junho a horta já tinha 9 canteiros"
+  ]
+ },
+ {
+  "frase": "Em junho a horta já tinha 9 canteiros e produziu 48 kg de alface, couve e tomate para a merenda.",
+  "limite": 40,
+  "estrito": false,
+  "saida": "Em junho a horta já tinha 9 canteiros.",
+  "comecos": [
+   "Em junho a horta já tinha 9 canteiros"
+  ]
+ },
+ {
+  "frase": "Os alunos regam os canteiros duas vezes por dia e medem a altura das plantas toda sexta-feira.",
+  "limite": 110,
+  "estrito": true,
+  "saida": "Os alunos regam os canteiros duas vezes por dia e medem a altura das plantas toda sexta-feira.",
+  "comecos": []
+ },
+ {
+  "frase": "Os alunos regam os canteiros duas vezes por dia e medem a altura das plantas toda sexta-feira.",
+  "limite": 80,
+  "estrito": true,
+  "saida": "",
+  "comecos": []
+ },
+ {
+  "frase": "Os alunos regam os canteiros duas vezes por dia e medem a altura das plantas toda sexta-feira.",
+  "limite": 60,
+  "estrito": false,
+  "saida": "Os alunos regam os canteiros duas vezes por dia.",
+  "comecos": [
+   "Os alunos regam os canteiros duas vezes por dia"
+  ]
+ },
+ {
+  "frase": "Os alunos regam os canteiros duas vezes por dia e medem a altura das plantas toda sexta-feira.",
+  "limite": 40,
+  "estrito": false,
+  "saida": "",
+  "comecos": [
+   "Os alunos regam os canteiros duas vezes por dia"
+  ]
+ },
+ {
+  "frase": "O ciclo da água é o permanente processo de transformação da água na natureza, passando de um estado para outro (líquido, sólido ou gasoso).",
+  "limite": 110,
+  "estrito": true,
+  "saida": "O ciclo da água é o permanente processo de transformação da água na natureza.",
+  "comecos": [
+   "O ciclo da água é o permanente processo de transformação da água na natureza"
+  ]
+ },
+ {
+  "frase": "O ciclo da água é o permanente processo de transformação da água na natureza, passando de um estado para outro (líquido, sólido ou gasoso).",
+  "limite": 80,
+  "estrito": true,
+  "saida": "O ciclo da água é o permanente processo de transformação da água na natureza.",
+  "comecos": [
+   "O ciclo da água é o permanente processo de transformação da água na natureza"
+  ]
+ },
+ {
+  "frase": "O ciclo da água é o permanente processo de transformação da água na natureza, passando de um estado para outro (líquido, sólido ou gasoso).",
+  "limite": 60,
+  "estrito": false,
+  "saida": "",
+  "comecos": [
+   "O ciclo da água é o permanente processo de transformação da água na natureza"
+  ]
+ },
+ {
+  "frase": "O ciclo da água é o permanente processo de transformação da água na natureza, passando de um estado para outro (líquido, sólido ou gasoso).",
+  "limite": 40,
+  "estrito": false,
+  "saida": "",
+  "comecos": [
+   "O ciclo da água é o permanente processo de transformação da água na natureza"
+  ]
+ },
+ {
+  "frase": "A essa transformação e circulação da água dá-se o nome de ciclo da água ou ciclo hidrológico, que se desenvolve através dos processos de evaporação, condensação, precipitação, infiltração e transpiração.",
+  "limite": 110,
+  "estrito": true,
+  "saida": "A essa transformação e circulação da água dá-se o nome de ciclo da água ou ciclo hidrológico.",
+  "comecos": [
+   "A essa transformação e circulação da água dá-se o nome de ciclo da água ou ciclo hidrológico"
+  ]
+ },
+ {
+  "frase": "A essa transformação e circulação da água dá-se o nome de ciclo da água ou ciclo hidrológico, que se desenvolve através dos processos de evaporação, condensação, precipitação, infiltração e transpiração.",
+  "limite": 80,
+  "estrito": true,
+  "saida": "",
+  "comecos": [
+   "A essa transformação e circulação da água dá-se o nome de ciclo da água ou ciclo hidrológico"
+  ]
+ },
+ {
+  "frase": "A essa transformação e circulação da água dá-se o nome de ciclo da água ou ciclo hidrológico, que se desenvolve através dos processos de evaporação, condensação, precipitação, infiltração e transpiração.",
+  "limite": 60,
+  "estrito": false,
+  "saida": "",
+  "comecos": [
+   "A essa transformação e circulação da água dá-se o nome de ciclo da água ou ciclo hidrológico"
+  ]
+ },
+ {
+  "frase": "A essa transformação e circulação da água dá-se o nome de ciclo da água ou ciclo hidrológico, que se desenvolve através dos processos de evaporação, condensação, precipitação, infiltração e transpiração.",
+  "limite": 40,
+  "estrito": false,
+  "saida": "",
+  "comecos": [
+   "A essa transformação e circulação da água dá-se o nome de ciclo da água ou ciclo hidrológico"
+  ]
+ },
+ {
+  "frase": "Estima-se que 97,5% da água existente no mundo é salgada e não é adequada ao nosso consumo direto nem à irrigação da plantação.",
+  "limite": 110,
+  "estrito": true,
+  "saida": "",
+  "comecos": []
+ },
+ {
+  "frase": "Estima-se que 97,5% da água existente no mundo é salgada e não é adequada ao nosso consumo direto nem à irrigação da plantação.",
+  "limite": 80,
+  "estrito": true,
+  "saida": "",
+  "comecos": []
+ },
+ {
+  "frase": "Estima-se que 97,5% da água existente no mundo é salgada e não é adequada ao nosso consumo direto nem à irrigação da plantação.",
+  "limite": 60,
+  "estrito": false,
+  "saida": "Estima-se que 97,5% da água existente no mundo é salgada.",
+  "comecos": [
+   "Estima-se que 97,5% da água existente no mundo é salgada"
+  ]
+ },
+ {
+  "frase": "Estima-se que 97,5% da água existente no mundo é salgada e não é adequada ao nosso consumo direto nem à irrigação da plantação.",
+  "limite": 40,
+  "estrito": false,
+  "saida": "",
+  "comecos": [
+   "Estima-se que 97,5% da água existente no mundo é salgada"
+  ]
+ },
+ {
+  "frase": "Ela evapora do solo — inclusive de lagos e rios — e sobe para a atmosfera, formando grandes fluxos de vapor d'água capazes de percorrer longas distâncias, antes de finalmente cair de volta à Terra como chuva ou neve.",
+  "limite": 110,
+  "estrito": true,
+  "saida": "",
+  "comecos": []
+ },
+ {
+  "frase": "Ela evapora do solo — inclusive de lagos e rios — e sobe para a atmosfera, formando grandes fluxos de vapor d'água capazes de percorrer longas distâncias, antes de finalmente cair de volta à Terra como chuva ou neve.",
+  "limite": 80,
+  "estrito": true,
+  "saida": "",
+  "comecos": []
+ },
+ {
+  "frase": "Ela evapora do solo — inclusive de lagos e rios — e sobe para a atmosfera, formando grandes fluxos de vapor d'água capazes de percorrer longas distâncias, antes de finalmente cair de volta à Terra como chuva ou neve.",
+  "limite": 60,
+  "estrito": false,
+  "saida": "Ela evapora do solo — inclusive de lagos e rios.",
+  "comecos": [
+   "Ela evapora do solo",
+   "Ela evapora do solo — inclusive de lagos e rios",
+   "Ela evapora do solo — inclusive de lagos e rios — e sobe para a atmosfera",
+   "Ela evapora do solo — inclusive de lagos e rios — e sobe para a atmosfera, formando grandes fluxos de vapor d'água capazes de percorrer longas distâncias"
+  ]
+ },
+ {
+  "frase": "Ela evapora do solo — inclusive de lagos e rios — e sobe para a atmosfera, formando grandes fluxos de vapor d'água capazes de percorrer longas distâncias, antes de finalmente cair de volta à Terra como chuva ou neve.",
+  "limite": 40,
+  "estrito": false,
+  "saida": "Ela evapora do solo.",
+  "comecos": [
+   "Ela evapora do solo",
+   "Ela evapora do solo — inclusive de lagos e rios",
+   "Ela evapora do solo — inclusive de lagos e rios — e sobe para a atmosfera",
+   "Ela evapora do solo — inclusive de lagos e rios — e sobe para a atmosfera, formando grandes fluxos de vapor d'água capazes de percorrer longas distâncias"
+  ]
+ },
+ {
+  "frase": "Muitas regiões enfrentaram a escassez de água em 2024, o ano mais quente já registrado no planeta.",
+  "limite": 110,
+  "estrito": true,
+  "saida": "Muitas regiões enfrentaram a escassez de água em 2024, o ano mais quente já registrado no planeta.",
+  "comecos": []
+ },
+ {
+  "frase": "Muitas regiões enfrentaram a escassez de água em 2024, o ano mais quente já registrado no planeta.",
+  "limite": 80,
+  "estrito": true,
+  "saida": "",
+  "comecos": []
+ },
+ {
+  "frase": "Muitas regiões enfrentaram a escassez de água em 2024, o ano mais quente já registrado no planeta.",
+  "limite": 60,
+  "estrito": false,
+  "saida": "Muitas regiões enfrentaram a escassez de água em 2024.",
+  "comecos": [
+   "Muitas regiões enfrentaram a escassez de água em 2024"
+  ]
+ },
+ {
+  "frase": "Muitas regiões enfrentaram a escassez de água em 2024, o ano mais quente já registrado no planeta.",
+  "limite": 40,
+  "estrito": false,
+  "saida": "",
+  "comecos": [
+   "Muitas regiões enfrentaram a escassez de água em 2024"
+  ]
+ },
+ {
+  "frase": "Além disso, eliminam água no estado líquido em um processo conhecido como gutação.",
+  "limite": 110,
+  "estrito": true,
+  "saida": "Além disso, eliminam água no estado líquido em um processo conhecido como gutação.",
+  "comecos": []
+ },
+ {
+  "frase": "Além disso, eliminam água no estado líquido em um processo conhecido como gutação.",
+  "limite": 80,
+  "estrito": true,
+  "saida": "",
+  "comecos": []
+ },
+ {
+  "frase": "Além disso, eliminam água no estado líquido em um processo conhecido como gutação.",
+  "limite": 60,
+  "estrito": false,
+  "saida": "",
+  "comecos": []
+ },
+ {
+  "frase": "Além disso, eliminam água no estado líquido em um processo conhecido como gutação.",
+  "limite": 40,
+  "estrito": false,
+  "saida": "",
+  "comecos": []
+ },
+ {
+  "frase": "Os animais, por sua vez, devolvem a água para o meio por meio de urina, fezes, respiração e transpiração.",
+  "limite": 110,
+  "estrito": true,
+  "saida": "Os animais, por sua vez, devolvem a água para o meio por meio de urina, fezes, respiração e transpiração.",
+  "comecos": []
+ },
+ {
+  "frase": "Os animais, por sua vez, devolvem a água para o meio por meio de urina, fezes, respiração e transpiração.",
+  "limite": 80,
+  "estrito": true,
+  "saida": "",
+  "comecos": []
+ },
+ {
+  "frase": "Os animais, por sua vez, devolvem a água para o meio por meio de urina, fezes, respiração e transpiração.",
+  "limite": 60,
+  "estrito": false,
+  "saida": "Os animais, por sua vez.",
+  "comecos": [
+   "Os animais, por sua vez"
+  ]
+ },
+ {
+  "frase": "Os animais, por sua vez, devolvem a água para o meio por meio de urina, fezes, respiração e transpiração.",
+  "limite": 40,
+  "estrito": false,
+  "saida": "Os animais, por sua vez.",
+  "comecos": [
+   "Os animais, por sua vez"
+  ]
+ },
+ {
+  "frase": "O processo de decomposição dos seres vivos também garante que parte da água incorporada neles retorne ao meio.",
+  "limite": 110,
+  "estrito": true,
+  "saida": "O processo de decomposição dos seres vivos também garante que parte da água incorporada neles retorne ao meio.",
+  "comecos": []
+ },
+ {
+  "frase": "O processo de decomposição dos seres vivos também garante que parte da água incorporada neles retorne ao meio.",
+  "limite": 80,
+  "estrito": true,
+  "saida": "",
+  "comecos": []
+ },
+ {
+  "frase": "O processo de decomposição dos seres vivos também garante que parte da água incorporada neles retorne ao meio.",
+  "limite": 60,
+  "estrito": false,
+  "saida": "",
+  "comecos": []
+ },
+ {
+  "frase": "O processo de decomposição dos seres vivos também garante que parte da água incorporada neles retorne ao meio.",
+  "limite": 40,
+  "estrito": false,
+  "saida": "",
+  "comecos": []
+ },
+ {
+  "frase": "Dos 2,5% de água doce, a maior parte (69%) é de difícil acesso, pois está concentrada nas geleiras",
+  "limite": 110,
+  "estrito": true,
+  "saida": "Dos 2,5% de água doce, a maior parte (69%) é de difícil acesso, pois está concentrada nas geleiras",
+  "comecos": [
+   "Dos 2,5% de água doce, a maior parte (69%) é de difícil acesso"
+  ]
+ },
+ {
+  "frase": "Dos 2,5% de água doce, a maior parte (69%) é de difícil acesso, pois está concentrada nas geleiras",
+  "limite": 80,
+  "estrito": true,
+  "saida": "Dos 2,5% de água doce, a maior parte (69%) é de difícil acesso",
+  "comecos": [
+   "Dos 2,5% de água doce, a maior parte (69%) é de difícil acesso"
+  ]
+ },
+ {
+  "frase": "Dos 2,5% de água doce, a maior parte (69%) é de difícil acesso, pois está concentrada nas geleiras",
+  "limite": 60,
+  "estrito": false,
+  "saida": "Dos 2,5% de água doce, a maior parte é de difícil acesso",
+  "comecos": [
+   "Dos 2,5% de água doce",
+   "Dos 2,5% de água doce, a maior parte (69%) é de difícil acesso"
+  ]
+ },
+ {
+  "frase": "Dos 2,5% de água doce, a maior parte (69%) é de difícil acesso, pois está concentrada nas geleiras",
+  "limite": 40,
+  "estrito": false,
+  "saida": "Dos 2,5% de água doce",
+  "comecos": [
+   "Dos 2,5% de água doce",
+   "Dos 2,5% de água doce, a maior parte (69%) é de difícil acesso"
+  ]
+ },
+ {
+  "frase": "Uns 20 a 22 min (0.7.4 foi 20,7 min), com menos slides repetidos e sem titulo cortado no meio.",
+  "limite": 110,
+  "estrito": true,
+  "saida": "Uns 20 a 22 min (0.7.4 foi 20,7 min), com menos slides repetidos e sem titulo cortado no meio.",
+  "comecos": []
+ },
+ {
+  "frase": "Uns 20 a 22 min (0.7.4 foi 20,7 min), com menos slides repetidos e sem titulo cortado no meio.",
+  "limite": 80,
+  "estrito": true,
+  "saida": "",
+  "comecos": []
+ },
+ {
+  "frase": "Uns 20 a 22 min (0.7.4 foi 20,7 min), com menos slides repetidos e sem titulo cortado no meio.",
+  "limite": 60,
+  "estrito": false,
+  "saida": "",
+  "comecos": []
+ },
+ {
+  "frase": "Uns 20 a 22 min (0.7.4 foi 20,7 min), com menos slides repetidos e sem titulo cortado no meio.",
+  "limite": 40,
+  "estrito": false,
+  "saida": "",
+  "comecos": []
+ },
+ {
+  "frase": "Em um contexto de redução de longo prazo das reservas de água doce da Terra e de recuo contínuo das geleiras",
+  "limite": 110,
+  "estrito": true,
+  "saida": "Em um contexto de redução de longo prazo das reservas de água doce da Terra e de recuo contínuo das geleiras",
+  "comecos": []
+ },
+ {
+  "frase": "Em um contexto de redução de longo prazo das reservas de água doce da Terra e de recuo contínuo das geleiras",
+  "limite": 80,
+  "estrito": true,
+  "saida": "",
+  "comecos": []
+ },
+ {
+  "frase": "Em um contexto de redução de longo prazo das reservas de água doce da Terra e de recuo contínuo das geleiras",
+  "limite": 60,
+  "estrito": false,
+  "saida": "",
+  "comecos": [
+   "Em um contexto de redução de longo prazo das reservas de água doce da Terra"
+  ]
+ },
+ {
+  "frase": "Em um contexto de redução de longo prazo das reservas de água doce da Terra e de recuo contínuo das geleiras",
+  "limite": 40,
+  "estrito": false,
+  "saida": "",
+  "comecos": [
+   "Em um contexto de redução de longo prazo das reservas de água doce da Terra"
+  ]
+ },
+ {
+  "frase": "A horta da escola começou em março de 2026 com 4 canteiros e 32 alunos do sexto ano.",
+  "limite": 110,
+  "estrito": true,
+  "saida": "A horta da escola começou em março de 2026 com 4 canteiros e 32 alunos do sexto ano.",
+  "comecos": []
+ },
+ {
+  "frase": "A horta da escola começou em março de 2026 com 4 canteiros e 32 alunos do sexto ano.",
+  "limite": 80,
+  "estrito": true,
+  "saida": "",
+  "comecos": []
+ },
+ {
+  "frase": "A horta da escola começou em março de 2026 com 4 canteiros e 32 alunos do sexto ano.",
+  "limite": 60,
+  "estrito": false,
+  "saida": "A horta da escola começou em março de 2026 com 4 canteiros.",
+  "comecos": [
+   "A horta da escola começou em março de 2026 com 4 canteiros"
+  ]
+ },
+ {
+  "frase": "A horta da escola começou em março de 2026 com 4 canteiros e 32 alunos do sexto ano.",
+  "limite": 40,
+  "estrito": false,
+  "saida": "",
+  "comecos": [
+   "A horta da escola começou em março de 2026 com 4 canteiros"
+  ]
+ },
+ {
+  "frase": "Em junho a horta já tinha 9 canteiros e produziu 48 kg de alface, couve e tomate para a merenda.",
+  "limite": 110,
+  "estrito": true,
+  "saida": "Em junho a horta já tinha 9 canteiros e produziu 48 kg de alface, couve e tomate para a merenda.",
+  "comecos": []
+ },
+ {
+  "frase": "Em junho a horta já tinha 9 canteiros e produziu 48 kg de alface, couve e tomate para a merenda.",
+  "limite": 80,
+  "estrito": true,
+  "saida": "",
+  "comecos": []
+ },
+ {
+  "frase": "Em junho a horta já tinha 9 canteiros e produziu 48 kg de alface, couve e tomate para a merenda.",
+  "limite": 60,
+  "estrito": false,
+  "saida": "Em junho a horta já tinha 9 canteiros.",
+  "comecos": [
+   "Em junho a horta já tinha 9 canteiros"
+  ]
+ },
+ {
+  "frase": "Em junho a horta já tinha 9 canteiros e produziu 48 kg de alface, couve e tomate para a merenda.",
+  "limite": 40,
+  "estrito": false,
+  "saida": "Em junho a horta já tinha 9 canteiros.",
+  "comecos": [
+   "Em junho a horta já tinha 9 canteiros"
+  ]
+ },
+ {
+  "frase": "Os alunos regam os canteiros duas vezes por dia e medem a altura das plantas toda sexta-feira.",
+  "limite": 110,
+  "estrito": true,
+  "saida": "Os alunos regam os canteiros duas vezes por dia e medem a altura das plantas toda sexta-feira.",
+  "comecos": []
+ },
+ {
+  "frase": "Os alunos regam os canteiros duas vezes por dia e medem a altura das plantas toda sexta-feira.",
+  "limite": 80,
+  "estrito": true,
+  "saida": "",
+  "comecos": []
+ },
+ {
+  "frase": "Os alunos regam os canteiros duas vezes por dia e medem a altura das plantas toda sexta-feira.",
+  "limite": 60,
+  "estrito": false,
+  "saida": "Os alunos regam os canteiros duas vezes por dia.",
+  "comecos": [
+   "Os alunos regam os canteiros duas vezes por dia"
+  ]
+ },
+ {
+  "frase": "Os alunos regam os canteiros duas vezes por dia e medem a altura das plantas toda sexta-feira.",
+  "limite": 40,
+  "estrito": false,
+  "saida": "",
+  "comecos": [
+   "Os alunos regam os canteiros duas vezes por dia"
+  ]
+ },
+ {
+  "frase": "O visitante pode anexar uma foto ao pedido e a IA refaz o slide com ela.",
+  "limite": 110,
+  "estrito": true,
+  "saida": "O visitante pode anexar uma foto ao pedido e a IA refaz o slide com ela.",
+  "comecos": []
+ },
+ {
+  "frase": "O visitante pode anexar uma foto ao pedido e a IA refaz o slide com ela.",
+  "limite": 80,
+  "estrito": true,
+  "saida": "O visitante pode anexar uma foto ao pedido e a IA refaz o slide com ela.",
+  "comecos": []
+ },
+ {
+  "frase": "O visitante pode anexar uma foto ao pedido e a IA refaz o slide com ela.",
+  "limite": 60,
+  "estrito": false,
+  "saida": "O visitante pode anexar uma foto ao pedido.",
+  "comecos": [
+   "O visitante pode anexar uma foto ao pedido"
+  ]
+ },
+ {
+  "frase": "O visitante pode anexar uma foto ao pedido e a IA refaz o slide com ela.",
+  "limite": 40,
+  "estrito": false,
+  "saida": "",
+  "comecos": [
+   "O visitante pode anexar uma foto ao pedido"
+  ]
+ },
+ {
+  "frase": "Cada slide tem uma caixa de edição que aceita texto ou voz.",
+  "limite": 110,
+  "estrito": true,
+  "saida": "Cada slide tem uma caixa de edição que aceita texto ou voz.",
+  "comecos": []
+ },
+ {
+  "frase": "Cada slide tem uma caixa de edição que aceita texto ou voz.",
+  "limite": 80,
+  "estrito": true,
+  "saida": "Cada slide tem uma caixa de edição que aceita texto ou voz.",
+  "comecos": []
+ },
+ {
+  "frase": "Cada slide tem uma caixa de edição que aceita texto ou voz.",
+  "limite": 60,
+  "estrito": false,
+  "saida": "Cada slide tem uma caixa de edição que aceita texto ou voz.",
+  "comecos": [
+   "Cada slide tem uma caixa de edição"
+  ]
+ },
+ {
+  "frase": "Cada slide tem uma caixa de edição que aceita texto ou voz.",
+  "limite": 40,
+  "estrito": false,
+  "saida": "Cada slide tem uma caixa de edição.",
+  "comecos": [
+   "Cada slide tem uma caixa de edição"
+  ]
+ },
+ {
+  "frase": "O professor garante que a turma cuida da horta, mas só às sextas.",
+  "limite": 110,
+  "estrito": true,
+  "saida": "O professor garante que a turma cuida da horta, mas só às sextas.",
+  "comecos": [
+   "O professor garante que a turma cuida da horta"
+  ]
+ },
+ {
+  "frase": "O professor garante que a turma cuida da horta, mas só às sextas.",
+  "limite": 80,
+  "estrito": true,
+  "saida": "O professor garante que a turma cuida da horta, mas só às sextas.",
+  "comecos": [
+   "O professor garante que a turma cuida da horta"
+  ]
+ },
+ {
+  "frase": "O professor garante que a turma cuida da horta, mas só às sextas.",
+  "limite": 60,
+  "estrito": false,
+  "saida": "O professor garante que a turma cuida da horta.",
+  "comecos": [
+   "O professor garante que a turma cuida da horta"
+  ]
+ },
+ {
+  "frase": "O professor garante que a turma cuida da horta, mas só às sextas.",
+  "limite": 40,
+  "estrito": false,
+  "saida": "",
+  "comecos": [
+   "O professor garante que a turma cuida da horta"
+  ]
+ },
+ {
+  "frase": "O carrossel guarda até 10 versões de cada slide (as mais antigas saem), porque a memória do celular é pequena.",
+  "limite": 110,
+  "estrito": true,
+  "saida": "O carrossel guarda até 10 versões de cada slide (as mais antigas saem), porque a memória do celular é pequena.",
+  "comecos": [
+   "O carrossel guarda até 10 versões de cada slide (as mais antigas saem)"
+  ]
+ },
+ {
+  "frase": "O carrossel guarda até 10 versões de cada slide (as mais antigas saem), porque a memória do celular é pequena.",
+  "limite": 80,
+  "estrito": true,
+  "saida": "O carrossel guarda até 10 versões de cada slide.",
+  "comecos": [
+   "O carrossel guarda até 10 versões de cada slide (as mais antigas saem)"
+  ]
+ },
+ {
+  "frase": "O carrossel guarda até 10 versões de cada slide (as mais antigas saem), porque a memória do celular é pequena.",
+  "limite": 60,
+  "estrito": false,
+  "saida": "O carrossel guarda até 10 versões de cada slide.",
+  "comecos": [
+   "O carrossel guarda até 10 versões de cada slide (as mais antigas saem)"
+  ]
+ },
+ {
+  "frase": "O carrossel guarda até 10 versões de cada slide (as mais antigas saem), porque a memória do celular é pequena.",
+  "limite": 40,
+  "estrito": false,
+  "saida": "",
+  "comecos": [
+   "O carrossel guarda até 10 versões de cada slide (as mais antigas saem)"
+  ]
+ },
+ {
+  "frase": "A internet é uma rede de redes (ver RFC 791) que liga bilhões de aparelhos, quando há sinal.",
+  "limite": 110,
+  "estrito": true,
+  "saida": "A internet é uma rede de redes (ver RFC 791) que liga bilhões de aparelhos, quando há sinal.",
+  "comecos": [
+   "A internet é uma rede de redes (ver RFC 791) que liga bilhões de aparelhos"
+  ]
+ },
+ {
+  "frase": "A internet é uma rede de redes (ver RFC 791) que liga bilhões de aparelhos, quando há sinal.",
+  "limite": 80,
+  "estrito": true,
+  "saida": "A internet é uma rede de redes (ver RFC 791) que liga bilhões de aparelhos.",
+  "comecos": [
+   "A internet é uma rede de redes (ver RFC 791) que liga bilhões de aparelhos"
+  ]
+ },
+ {
+  "frase": "A internet é uma rede de redes (ver RFC 791) que liga bilhões de aparelhos, quando há sinal.",
+  "limite": 60,
+  "estrito": false,
+  "saida": "A internet é uma rede de redes.",
+  "comecos": [
+   "A internet é uma rede de redes (ver RFC 791)",
+   "A internet é uma rede de redes (ver RFC 791) que liga bilhões de aparelhos"
+  ]
+ },
+ {
+  "frase": "A internet é uma rede de redes (ver RFC 791) que liga bilhões de aparelhos, quando há sinal.",
+  "limite": 40,
+  "estrito": false,
+  "saida": "A internet é uma rede de redes.",
+  "comecos": [
+   "A internet é uma rede de redes (ver RFC 791)",
+   "A internet é uma rede de redes (ver RFC 791) que liga bilhões de aparelhos"
+  ]
+ },
+ {
+  "frase": "O sono, um processo ativo do cérebro, consolida a memória e regula o humor dos adolescentes.",
+  "limite": 110,
+  "estrito": true,
+  "saida": "O sono, um processo ativo do cérebro, consolida a memória e regula o humor dos adolescentes.",
+  "comecos": []
+ },
+ {
+  "frase": "O sono, um processo ativo do cérebro, consolida a memória e regula o humor dos adolescentes.",
+  "limite": 80,
+  "estrito": true,
+  "saida": "",
+  "comecos": []
+ },
+ {
+  "frase": "O sono, um processo ativo do cérebro, consolida a memória e regula o humor dos adolescentes.",
+  "limite": 60,
+  "estrito": false,
+  "saida": "",
+  "comecos": []
+ },
+ {
+  "frase": "O sono, um processo ativo do cérebro, consolida a memória e regula o humor dos adolescentes.",
+  "limite": 40,
+  "estrito": false,
+  "saida": "",
+  "comecos": []
+ }
+]

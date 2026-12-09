@@ -1,0 +1,117 @@
+[
+ {
+  "pedido": "deixa mais curto",
+  "menos": false,
+  "quantos": null
+ },
+ {
+  "pedido": "encurte os detalhes mas mantenha as quatro etapas",
+  "menos": false,
+  "quantos": null
+ },
+ {
+  "pedido": "deixa mais curto, só 3 etapas",
+  "menos": true,
+  "quantos": 3
+ },
+ {
+  "pedido": "deixa mais curto com menos itens",
+  "menos": true,
+  "quantos": null
+ },
+ {
+  "pedido": "menos tópicos",
+  "menos": true,
+  "quantos": null
+ },
+ {
+  "pedido": "só 3",
+  "menos": true,
+  "quantos": 3
+ },
+ {
+  "pedido": "Só 2 itens.",
+  "menos": true,
+  "quantos": 2
+ },
+ {
+  "pedido": "no máximo 3 passos",
+  "menos": true,
+  "quantos": 3
+ },
+ {
+  "pedido": "tire um",
+  "menos": true,
+  "quantos": null
+ },
+ {
+  "pedido": "tire um item",
+  "menos": true,
+  "quantos": null
+ },
+ {
+  "pedido": "remova o último item",
+  "menos": true,
+  "quantos": null
+ },
+ {
+  "pedido": "tira a última etapa",
+  "menos": true,
+  "quantos": null
+ },
+ {
+  "pedido": "apague dois tópicos",
+  "menos": true,
+  "quantos": null
+ },
+ {
+  "pedido": "tire um pouco do texto",
+  "menos": false,
+  "quantos": null
+ },
+ {
+  "pedido": "use só 3 palavras por item",
+  "menos": false,
+  "quantos": null
+ },
+ {
+  "pedido": "fale só 30 segundos",
+  "menos": false,
+  "quantos": null
+ },
+ {
+  "pedido": "resuma",
+  "menos": false,
+  "quantos": null
+ },
+ {
+  "pedido": "explique para crianças",
+  "menos": false,
+  "quantos": null
+ },
+ {
+  "pedido": "corte um",
+  "menos": true,
+  "quantos": null
+ },
+ {
+  "pedido": "apenas quatro pontos",
+  "menos": true,
+  "quantos": 4
+ },
+ {
+  "pedido": "menos texto",
+  "menos": false,
+  "quantos": null
+ },
+ {
+  "pedido": "tire o último",
+  "menos": true,
+  "quantos": null
+ },
+ {
+  "pedido": "somente 3 minutos de leitura",
+  "menos": false,
+  "quantos": null
+ }
+]

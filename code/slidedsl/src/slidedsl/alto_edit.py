@@ -102,6 +102,33 @@ def wants_shorter(instrucao: str) -> bool:
     return re.search(SHORTER, text) is not None and not any(w in text for w in SHORTER_PART)
 
 
+# Pedido de menos itens ("menos itens", "só 3", "no máximo 3 etapas", "tire um", "remova o último item"). Só com ele o
+# "mais curto" tira um item; sem ele, os textos de cada item são encurtados e os itens ficam (0.9.1). Mesma expressão
+# em edit.ts.
+_ITEM_WORDS = "(?:itens|item|topicos|topico|etapas|etapa|passos|passo|pontos|ponto|marcos|marco|cartoes|cartao)"
+_COUNT_WORDS = {"um": 1, "uma": 1, "dois": 2, "duas": 2, "tres": 3, "quatro": 4, "cinco": 5}
+FEWER = (rf"\bmenos {_ITEM_WORDS}\b|\b(?:so|somente|apenas|no maximo) (\d|dois|duas|tres|quatro|cinco)"
+         rf"(?: {_ITEM_WORDS}\b|(?=$|[,.;!?]))|\b(?:tir|remov|exclu|apag|cort)\w* "
+         rf"(?:(?:um|uma|o ultimo|a ultima|\d|dois|duas) {_ITEM_WORDS}\b|(?:um|uma|o ultimo|a ultima)$)")
+
+
+def _fewer_match(instrucao: str):
+    import re
+
+    return re.search(FEWER, _plain(instrucao).rstrip(".!?"))
+
+
+def wants_fewer_items(instrucao: str) -> bool:
+    return _fewer_match(instrucao) is not None
+
+
+def asked_item_count(instrucao: str) -> int | None:
+    """"só 3", "no máximo 3 etapas": quantos itens o pedido quer (None se não diz)."""
+    m = _fewer_match(instrucao)
+    word = m.group(1) if m else None
+    return (_COUNT_WORDS.get(word) or int(word)) if word else None
+
+
 def has_number_fact(facts) -> bool:
     """Há algum fato com número (para um slide de números ou gráfico não sair com valores inventados)?"""
     from .alto import number_tokens
@@ -141,6 +168,119 @@ def cut_clause(text: str, limit: int, minimum: int = 12) -> str:
     return best + "." if best and t[-1] in ".!?" else best
 
 
+# ---- Condensação de uma frase sem IA (0.9.1): porte de clauseHeads/condense de generate.ts ----
+_TRAILING_PAIRS = {"com base", "por meio", "de acordo", "a partir", "por causa", "ao longo", "em relação"}
+_BEFORE_PAUSE = {"mais", "menos", "sempre", "assim", "ainda", "mesmo", "desde", "cada", "tanto", "usar", "usa", "serve",
+                 "servem"}
+_NEEDS_CLAUSE = {"diz", "dizem", "disse", "garante", "garantem", "mostra", "mostram", "mostrou", "afirma", "afirmam",
+                 "indica", "indicam", "significa", "permite", "permitem", "sabe", "sabem", "acha", "acredita", "revela",
+                 "sugere", "explica", "prova", "demonstra", "estima-se", "foi", "era", "tanto", "tão", "forma", "modo",
+                 "vez", "já", "sendo", "visto", "dado", "logo", "assim", "ainda", "mesmo", "sempre", "desde", "mais",
+                 "menos", "isso", "isto"}
+_AFTER_COMMA = r"(?:para que|o que|que|mas|porque|pois|quando|enquanto|onde|e|ou seja|isto é|[^\W\d_]+ndo|um|uma)"
+_LOOSE_BREAKS = ["para que", "porque", "pois", "quando", "enquanto", "mas", "que", "e", "sem", "onde"]
+
+
+def _last_word(text: str) -> str:
+    import re
+
+    return re.sub(r"[,;:]$", "", (text.split() or [""])[-1].lower())
+
+
+def _strip_dangling(text: str) -> str:
+    import re
+
+    w = text.split()
+    while True:
+        last = re.sub(r"[,;:]$", "", w[-1].lower()) if w else ""
+        if len(w) > 3 and f"{w[-2].lower()} {last}" in _TRAILING_PAIRS:
+            del w[-2:]
+        elif len(w) > 2 and last in _TRAILING:
+            w.pop()
+        else:
+            break
+    return re.sub(r"[\s,;:—–-]+$", "", " ".join(w))
+
+
+def entity_words(text: str) -> set[str]:
+    """Nomes próprios e siglas (palavra com maiúscula fora do começo da frase), sem acento e em minúsculas."""
+    import re
+    import unicodedata
+
+    found = set()
+    for k, raw in enumerate(text.split()):
+        w = re.sub(r"^[\W_]+|[\W_]+$", "", raw)
+        if any(c.isupper() for c in (w if k else w[1:])):
+            plain = "".join(c for c in unicodedata.normalize("NFKD", w.lower()) if not unicodedata.combining(c))
+            found.add(re.sub(r"[\W_]", "", plain))
+    return found
+
+
+def clause_heads(text: str | None, strict: bool = True, lists: bool = False) -> list[str]:
+    """Começos de frase completos onde `text` pode terminar: fim de frase, ponto e vírgula, dois-pontos, travessão e a
+    vírgula seguida de conectivo, gerúndio ou aposto; sem `strict` (pedido de "mais curto"), também qualquer vírgula
+    e o conectivo sem vírgula. Fica de fora o começo curto, que termina em palavra solta, com parêntese aberto ou no
+    meio de uma enumeração. `strict`: o começo mantém todos os números e nomes próprios. Mesma regra de clauseHeads
+    (generate.ts)."""
+    import re
+    from .alto import number_tokens
+
+    t = (text or "").strip()
+    numbers, names = number_tokens(t), entity_words(t)
+    loose = "" if strict else rf"|(,)\s|\s({'|'.join(_LOOSE_BREAKS)})\s"
+    pattern = rf"([.!?;:])\s|\s[—–-]\s|,\s(?=({_AFTER_COMMA})\s){loose}"
+    heads: list[str] = []
+    for m in re.finditer(pattern, t, re.IGNORECASE):
+        end = bool(m.group(1)) and m.group(1) in ".!?"
+        head = t[:m.start() + (1 if end else 0)].rstrip()
+        bare = head[:-1] if end else head
+        bare_word = m.group(4) if not strict else None
+        word = (m.group(2) or bare_word or "").lower()
+        comma, tail = m.group(0).startswith(","), t[m.end():]
+        count = len(bare.split())
+        if len(bare) < 12 or count < (6 if word in ("um", "uma") else 4 if bare_word else 3) or _strip_dangling(bare) != bare:
+            continue
+        if bare.count("(") != bare.count(")"):
+            continue
+        if bare_word and (_last_word(bare) in _BEFORE_PAUSE or _last_word(bare) in _NEEDS_CLAUSE):
+            continue
+        # `lists` (último recurso do "mais curto", antes do corte na palavra): a vírgula dentro da enumeração também vale.
+        if (comma or word == "e") and (":" in bare or (not (lists and comma) and re.search(
+                r"^(?:\S+\s){0,3}\S+(?:,\s|\s(?:e|ou)\s)", re.sub(r"^(?:e|que|mas)\s", "", tail)))):
+            continue
+        if word == "e" and not comma and (len(tail.split()) < 3 or (
+                "," in bare and len(bare[bare.rindex(",") + 1:].split()) <= 4)):
+            continue
+        if strict and not (numbers <= number_tokens(bare) and names <= entity_words(bare)):
+            continue
+        if head not in heads:
+            heads.append(head)
+    return heads
+
+
+def condense(text: str | None, limit: int, strict: bool = True) -> str:
+    """Frase condensada para caber em `limit`, sem IA e sem inventar: saem os parênteses (em `strict`, só os que não
+    têm número nem nome próprio) e, se ainda não couber, a frase termina na oração completa mais longa que cabe
+    (clause_heads). Nunca corta no meio da oração; "" se nada cabe. Mesma regra de condense (generate.ts)."""
+    import re
+    from .alto import number_tokens
+
+    t = (text or "").strip()
+    if len(t) <= limit:
+        return t
+
+    def drop(m):
+        inner = m.group(1)
+        return "" if not strict or (not number_tokens(inner) and not entity_words(f"x {inner}")) else m.group(0)
+
+    t = re.sub(r"\s{2,}", " ", re.sub(r"\s+([,.;:!?])", r"\1", re.sub(r"\s*\(([^()]*)\)", drop, t))).strip()
+    if len(t) <= limit:
+        return t
+    # A frase que terminava em ponto continua terminando em ponto (ele conta no limite).
+    full = [h + "." if t[-1] in ".!?" and h[-1] not in ".!?" else h for h in clause_heads(t, strict)]
+    return next(iter(sorted((h for h in full if len(h) <= limit), key=lambda h: -len(h))), "")
+
+
 # Palavras em que o corte na palavra inteira também não pode terminar ("…organiza os objetos antes"); igual em edit.ts.
 _SOFT_END = {"antes", "depois", "como", "mais", "menos", "quando", "onde", "porque", "pois", "mas", "muito", "cada",
              "seu", "sua", "seus", "suas", "são", "foi", "ser", "está", "tem", "pode"}
@@ -155,26 +295,51 @@ def _word_cut(detail: str, limit: int) -> str:
     return short + "." if detail.endswith(".") else short
 
 
-def encurtar_slide(slide: AltoSlide, goal: int) -> AltoSlide:
-    """Encurtamento sem IA até o texto visível ter no máximo `goal` caracteres: os rótulos ficam; cada detalhe é
-    cortado na última oração completa que cabe em 60% dele; se não bastar, sai o último item (com 3 ou mais) e, por
-    fim, os detalhes são cortados na palavra inteira. Mesma regra de shortenSlide (edit.ts)."""
+def encurtar_slide(slide: AltoSlide, goal: int, fewer: bool = False) -> AltoSlide:
+    """Encurtamento sem IA até o texto visível ter no máximo `goal` caracteres. Primeiro os textos de cada item: o
+    detalhe fica na oração completa mais longa que cabe em 60% dele (sem ela, na oração completa mais curta) e o
+    rótulo com mais de 32 caracteres, na oração que cabe em 60%. Só se ainda não couber sai o último item (com 3 ou
+    mais; 4 no ciclo) e, por fim, os detalhes são cortados na palavra inteira. `fewer` (o pedido fala em menos
+    itens): o último item sai logo. Mesma regra de shortenSlide (edit.ts)."""
     out = slide.model_copy(deep=True)
-    details = [*out.items, *(i for side in out.sides for i in side.items), *out.milestones]
+
+    def holders():
+        return [*out.items, *(i for side in out.sides for i in side.items), *out.milestones]
+
+    def limit(text, floor=40):
+        return max(floor, int(len(text) * .6))
+
+    def droppable():
+        return len(out.items) >= (4 if out.cycle else 3)
+
+    if fewer and droppable():
+        out.items.pop()
     cut = set()
-    for holder in details:
+    for holder in holders():
         detail = (holder.detail or "").strip()
-        short = cut_clause(detail, max(40, int(len(detail) * .6))) if detail else ""
+        if not detail:
+            continue
+        short = condense(detail, limit(detail), False) or next(iter(sorted(
+            (h for h in clause_heads(detail, False) if len(h) < len(detail)), key=len)), "")
         if short and len(short) < len(detail):
             holder.detail = short
             cut.add(id(holder))
-    if len(visible_text(out)) > goal and len(out.items) >= (4 if out.cycle else 3):
+    if len(visible_text(out)) > goal:
+        for holder in holders():
+            label = (holder.label or "").strip()
+            short = condense(label, limit(label, 24), False).rstrip(".") if len(label) > 32 else ""
+            if short:
+                holder.label = short
+    if len(visible_text(out)) > goal and not fewer and droppable():
         out.items.pop()
     if len(visible_text(out)) > goal:
-        for holder in details:
+        for holder in holders():
             detail = (holder.detail or "").strip()
             if id(holder) not in cut and len(detail) > 40:
-                holder.detail = _word_cut(detail, max(40, int(len(detail) * .6)))
+                dot = "." if detail[-1] in ".!?" else ""
+                heads = [h if h[-1] in ".!?" else h + dot for h in clause_heads(detail, False, True)]
+                holder.detail = next(iter(sorted((h for h in heads if len(h) <= limit(detail)), key=lambda h: -len(h))),
+                                     "") or _word_cut(detail, limit(detail))
     return out
 
 
@@ -198,6 +363,9 @@ def refazer_slide(deck_slda, numero, instrucao, fatos, modelo, *, roteiro=None, 
             raise ValueError(NEEDS_NUMBERS)
     keeps_kind = kinds == [current_kind]
     shorter = keeps_kind and wants_shorter(instrucao)
+    # Pedido de menos itens ("só 3", "tire um"): só com ele o "mais curto" pode tirar um item (0.9.1).
+    count = len(current.items)
+    fewer = keeps_kind and wants_fewer_items(instrucao) and count >= (4 if current.cycle else 3)
     before = visible_text(current)
     variants = []
     for kind in kinds:
@@ -216,7 +384,8 @@ def refazer_slide(deck_slda, numero, instrucao, fatos, modelo, *, roteiro=None, 
             + (KEEP_KIND.format(kind=current_kind) if keeps_kind
                else f"Mude o tipo do slide para: {', '.join(kinds)}.\n")
             + (f"O texto do slide atual tem {len(before)} caracteres: a nova versão precisa ter no máximo "
-               f"{int(len(before) * .7)}. Mantenha os rótulos e encurte cada detalhe para uma frase curta.\n"
+               f"{int(len(before) * .7)}. Mantenha os rótulos e encurte cada detalhe para uma frase curta."
+               + ("" if fewer or not count else f" Mantenha os {count} itens.") + "\n"
                if shorter else "")
             + "Regras por tipo: " + json.dumps(KIND_RULES, ensure_ascii=False)
             + "\nFatos: " + facts_block(list(facts), facts, all_facts=True))
@@ -296,10 +465,14 @@ def refazer_slide(deck_slda, numero, instrucao, fatos, modelo, *, roteiro=None, 
                            + ". Escreva de novo, bem mais curto: uma frase curta por detalhe.", 62)
             if size(second) < size(slide):
                 slide = second
-        if size(slide) > goal:
+        def complete(candidate):
+            # Os itens ficam, salvo pedido de menos itens: a versão da IA que perdeu um item não serve.
+            return fewer or (candidate is not None and len(candidate.items) >= count)
+
+        if size(slide) > goal or not complete(slide):
             # A IA não encurtou: o compilador encurta (parte da versão da IA só se ela não ficou mais longa).
-            start = slide if size(slide) <= len(before) else current
-            cut = encurtar_slide(start, goal)
+            start = slide if size(slide) <= len(before) and complete(slide) else current
+            cut = encurtar_slide(start, goal, fewer)
             if len(visible_text(cut)) >= len(before):
                 raise ValueError(ALREADY_SHORT)
             parsed = parse_alto('deck "edição" {\n' + print_slide(cut) + '\n}')

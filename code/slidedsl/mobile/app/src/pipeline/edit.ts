@@ -3,7 +3,7 @@
 // resultado for inválido, a edição é recusada e a versão anterior continua.
 import {buildAlto, renderPptx, type AltoDeck, type AltoSlide, type Diagnostic, type Facts, type SlideKind} from '@slidedsl/core';
 import {resolveImages, type ImageSource} from './images.js';
-import {cutClause, factWeight, jsonToSlide, knownWords, numberTokens, shortTitle, tidyTitle, writeSlide, type GenerationResult, type PlanSlide, type SlideContext} from './generate.js';
+import {clauseHeads, condense, cutClause, factWeight, jsonToSlide, knownWords, numberTokens, shortTitle, tidyTitle, writeSlide, type GenerationResult, type PlanSlide, type SlideContext} from './generate.js';
 import {chartFromTable, pickTable, tablesFromDocument} from './chart.js';
 import {collectDocument} from './sources.js';
 import {splitSentences, literalClaim} from './sentences.js';
@@ -284,6 +284,18 @@ const SHORTER_GOAL = 0.9;  // "mais curto" = no máximo 90% dos caracteres visí
 // "muda o título para algo mais curto" pede outro título, não o slide inteiro mais curto.
 const SHORTER_PART = ['titulo', 'rotulo', 'legenda'];
 export const wantsShorter = (instruction: string) => { const text = plainText(instruction); return SHORTER.test(text) && !SHORTER_PART.some(w => text.includes(w)); };
+// Pedido de menos itens ("menos itens", "só 3", "no máximo 3 etapas", "tire um", "remova o último item"). Só com ele o
+// "mais curto" tira um item; sem ele, os textos de cada item são encurtados e os itens ficam (0.9.1: antes o "mais
+// curto" em slide com 3 ou mais itens sempre tirava um, e as 4 etapas viravam 3). Mesma expressão em alto_edit.py.
+const ITEM_WORDS = '(?:itens|item|topicos|topico|etapas|etapa|passos|passo|pontos|ponto|marcos|marco|cartoes|cartao)';
+const COUNT_WORDS: Record<string, number> = {um: 1, uma: 1, dois: 2, duas: 2, tres: 3, quatro: 4, cinco: 5};
+const FEWER = new RegExp(String.raw`\bmenos ${ITEM_WORDS}\b|\b(?:so|somente|apenas|no maximo) (\d|dois|duas|tres|quatro|cinco)(?: ${ITEM_WORDS}\b|(?=$|[,.;!?]))|\b(?:tir|remov|exclu|apag|cort)\w* (?:(?:um|uma|o ultimo|a ultima|\d|dois|duas) ${ITEM_WORDS}\b|(?:um|uma|o ultimo|a ultima)$)`);
+export const wantsFewerItems = (instruction: string) => FEWER.test(plainText(instruction).replace(/[.!?]+$/, ''));
+/** "só 3", "no máximo 3 etapas": quantos itens o pedido quer (null se não diz). */
+export const askedItemCount = (instruction: string): number | null => {
+  const word = plainText(instruction).match(FEWER)?.[1];
+  return word ? COUNT_WORDS[word] ?? Number(word) : null;
+};
 /** "deixe o título curto", "encurte o título": pedido de título mais curto (o resto do slide fica). */
 export const wantsShorterTitle = (instruction: string) => { const text = plainText(instruction); return SHORTER.test(text) && text.includes('titulo'); };
 /** Fatos no prompt ao refazer um slide com pedido (a geração usa 3; 4 em etapas). */
@@ -341,23 +353,38 @@ export function tidyDetails(slide: AltoSlide | null): AltoSlide | null {
   return slide;
 }
 
-/** Encurtamento sem IA até o texto visível ter no máximo `goal` caracteres: os rótulos ficam; cada detalhe é cortado
- * na última oração completa que cabe em 60% dele; se não bastar, sai o último item (com 3 ou mais) e, por fim, os
- * detalhes são cortados na palavra inteira. Mesma regra de encurtar_slide (alto_edit.py). */
-export function shortenSlide(slide: AltoSlide, goal: number): AltoSlide {
+/** Encurtamento sem IA até o texto visível ter no máximo `goal` caracteres. Primeiro os textos de cada item: o detalhe
+ * fica na oração completa mais longa que cabe em 60% dele (sem ela, na oração completa mais curta) e o rótulo com mais
+ * de 32 caracteres, na oração que cabe em 60%. Só se ainda não couber sai o último item (com 3 ou mais; 4 no ciclo) e,
+ * por fim, os detalhes são cortados na palavra inteira. `fewer` (o pedido fala em menos itens): o último item sai
+ * logo. Mesma regra de encurtar_slide (alto_edit.py). */
+export function shortenSlide(slide: AltoSlide, goal: number, fewer = false): AltoSlide {
   const out = clone(slide);
-  const details: {detail?: string | null}[] = [...(out.items ?? []), ...(out.sides ?? []).flatMap(side => side.items), ...(out.milestones ?? [])];
-  const limit = (detail: string) => Math.max(40, Math.floor(Array.from(detail).length * 0.6));
+  const holders: {label?: string; detail?: string | null}[] = [...(out.items ?? []), ...(out.sides ?? []).flatMap(side => side.items), ...(out.milestones ?? [])];
+  const limit = (text: string, floor = 40) => Math.max(floor, Math.floor(Array.from(text).length * 0.6));
+  const length = (text: string) => Array.from(text).length;
+  const droppable = () => (out.items?.length ?? 0) >= (out.cycle ? 4 : 3);
+  if (fewer && droppable()) holders.splice(holders.indexOf(out.items!.pop()!), 1);
   const cut = new Set<object>();
-  for (const holder of details) {
-    const detail = (holder.detail ?? '').trim(), short = detail ? cutClause(detail, limit(detail)) : '';
-    if (short && short.length < detail.length) { holder.detail = short; cut.add(holder); }
-  }
-  if (size(out) > goal && (out.items?.length ?? 0) >= (out.cycle ? 4 : 3)) out.items!.pop();
-  if (size(out) > goal) for (const holder of details) {
+  for (const holder of holders) {
     const detail = (holder.detail ?? '').trim();
-    if (cut.has(holder) || Array.from(detail).length <= 40) continue;
-    holder.detail = wordCut(detail, limit(detail));
+    if (!detail) continue;
+    const short = condense(detail, limit(detail), false)
+      || clauseHeads(detail, false).filter(h => length(h) < length(detail)).sort((a, b) => length(a) - length(b))[0] || '';
+    if (short && length(short) < length(detail)) { holder.detail = short; cut.add(holder); }
+  }
+  if (size(out) > goal) for (const holder of holders) {
+    const label = (holder.label ?? '').trim();
+    const short = length(label) > 32 ? condense(label, limit(label, 24), false).replace(/\.$/, '') : '';
+    if (short) holder.label = short;
+  }
+  if (size(out) > goal && !fewer && droppable()) holders.splice(holders.indexOf(out.items!.pop()!), 1);
+  if (size(out) > goal) for (const holder of holders) {
+    const detail = (holder.detail ?? '').trim();
+    if (cut.has(holder) || length(detail) <= 40) continue;
+    const dot = /[.!?]$/.test(detail) ? '.' : '';
+    const head = clauseHeads(detail, false, true).map(h => (/[.!?]$/.test(h) ? h : h + dot)).filter(h => length(h) <= limit(detail)).sort((a, b) => length(b) - length(a))[0];
+    holder.detail = head || wordCut(detail, limit(detail));
   }
   return out;
 }
@@ -380,6 +407,7 @@ export async function redoSlide(result: GenerationResult, index: number, instruc
   // Fatos do slide para este pedido: os do roteiro e os do documento que o pedido cita (até 4, na ordem do documento).
   const plan2 = {...plan, tipo: kinds[0], fatos: requestFacts(instruction, plan.fatos ?? [], result.facts)};
   const shorter = plan2.tipo === currentKind && wantsShorter(instruction);
+  const fewer = plan2.tipo === currentKind && wantsFewerItems(instruction);
   const titleLength = Array.from(current.title ?? '').length;
   const shorterTitle = plan2.tipo === currentKind && wantsShorterTitle(instruction) && titleLength > 30;
   // Até 2 tentativas de 2 chamadas: a 2ª só se a 1ª devolver o mesmo texto (o 0.6B copiava a versão atual) ou, em
@@ -391,12 +419,16 @@ export async function redoSlide(result: GenerationResult, index: number, instruc
     progress: stage => options.onProgress?.(stage), before: slides.slice(0, index), after: slides.slice(index + 1),
     n: slides.length, signal: options.signal, literalDetails: result.literalDetails, fast: result.fast};
   const text = visibleText(current), length = Array.from(text).length;
+  // Itens desta chamada. Pedido de menos itens ("só 3", "tire um"): um a menos (ou o número pedido), com 3 ou mais.
+  // "Mais curto" sem esse pedido: exatamente os itens atuais (0.9.1; antes a gramática impunha um item a menos).
+  const count = current.items?.length ?? 0, canDrop = count >= (current.cycle ? 4 : 3);
+  const fewerItems = fewer && canDrop ? Math.max(2, Math.min(count - 1, askedItemCount(instruction) ?? count - 1)) : 0;
+  if (fewerItems) ctx.limits = {maxItems: fewerItems};
   if (shorter) {
-    // Limites desta chamada: no máximo os itens atuais (um a menos com 3 ou mais) e detalhe de até 60% do maior atual.
-    const count = current.items?.length ?? 0;
+    // Detalhe de até 60% do maior atual.
     const longest = Math.max(0, ...[...(current.items ?? []), ...(current.sides ?? []).flatMap(side => side.items), ...(current.milestones ?? [])]
       .map(i => Array.from(i.detail ?? '').length));
-    ctx.limits = {maxItems: count >= (current.cycle ? 4 : 3) ? count - 1 : count || undefined, maxDetail: longest ? Math.max(50, Math.round(longest * 0.6)) : undefined};
+    ctx.limits = {maxItems: fewerItems || count || undefined, minItems: fewerItems ? undefined : count || undefined, maxDetail: longest ? Math.max(50, Math.round(longest * 0.6)) : undefined};
   }
   // "Deixe o título curto": o título desta chamada cabe em até 60% do atual (mínimo 24); a gramática impõe o limite.
   // Antes o 0.6B devolvia o mesmo título (teste de 09/12/2026, capa com 62 caracteres).
@@ -427,9 +459,12 @@ export async function redoSlide(result: GenerationResult, index: number, instruc
       tidyDetails(second.accepted);
       if (second.accepted && (!accepted || size(second.accepted) < size(accepted))) ({accepted, diagnostics} = second);
     }
-    if (!accepted || size(accepted) > goal) {
+    // Os itens ficam, salvo pedido de menos itens: a versão da IA que perdeu um item (o detalhe sem fato sai em
+    // literalizeDetails) não serve.
+    const complete = (slide: AltoSlide) => !!fewerItems || (slide.items?.length ?? 0) >= count;
+    if (!accepted || size(accepted) > goal || !complete(accepted)) {
       // A IA não encurtou: o compilador encurta (parte da versão da IA só se ela não ficou mais longa).
-      const cut = shortenSlide(accepted && size(accepted) <= length ? accepted : current, goal);
+      const cut = shortenSlide(accepted && size(accepted) <= length && complete(accepted) ? accepted : current, goal, !!fewerItems);
       if (size(cut) >= length) throw new EditError(ALREADY_SHORT);
       accepted = cut;
     }
