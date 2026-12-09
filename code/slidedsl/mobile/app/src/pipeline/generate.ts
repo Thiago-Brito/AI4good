@@ -708,10 +708,10 @@ export async function writeSlide(ctx: SlideContext, plan: PlanSlide, i: number, 
   // Em slide de números/gráfico o número É o conteúdo: número fora dos fatos citados (A007) também bloqueia
   // depois do reparo, e o compilador monta o slide com os fatos (teste do TCC: "90%" e notas 4/4/4/5 inventados).
   const blocking = (d: Diagnostic) => d.severity === 'ERRO' || (NUMERIC_KINDS.has(kind) && d.code === 'A007');
-  const accept = (data: unknown) => {
+  const acceptWith = (data: unknown, maxDetail: number | undefined) => {
     let slide = jsonToSlide(kind, data as Record<string, any>);
     slide = dropPromptLeaks(slide, plan.mensagem);
-    if (ctx.literalDetails && ids.length) slide = literalizeDetails(slide, kind, [...(plan.fatos ?? []), ...(slide.sources ?? [])], facts, ctx.limits?.maxDetail);
+    if (ctx.literalDetails && ids.length) slide = literalizeDetails(slide, kind, [...(plan.fatos ?? []), ...(slide.sources ?? [])], facts, maxDetail);
     if (ids.length) slide = citeNumberFacts(slide, facts);
     // A capa não tem "fontes": nas notas dela valem os números de qualquer fato.
     if (ids.length) slide.notes = supportedNotes(slide.notes, kind === 'capa' ? ids : slide.sources ?? [], facts) || null;
@@ -727,6 +727,19 @@ export async function writeSlide(ctx: SlideContext, plan: PlanSlide, i: number, 
     if (!ids.length) slide.notes = `conteúdo sem fontes\n${slide.notes ?? ''}`;
     const built = buildAlto({...deck, slides: [...ctx.before, slide, ...ctx.after]}, facts);
     return {slide, diagnostics: built.diagnostics.filter(d => d.slide == null || d.slide === i + 1)};
+  };
+  // Detalhe literal que não cabe no layout (A010 em "detail": 4 etapas sob um título de 2 linhas): o mesmo texto do
+  // modelo é aceito de novo com o detalhe condensado em limites menores, sem outra chamada. Antes ia ao reparo, o 0.6B
+  // devolvia o mesmo bloco e a edição falhava (pedido das quatro etapas, 09/12/2026).
+  const accept = (data: unknown) => {
+    let out = acceptWith(data, ctx.limits?.maxDetail);
+    const tooLong = (ds: Diagnostic[]) => ds.some(d => d.code === 'A010' && /\.detail$/.test(String((d.evidence as Record<string, unknown> | undefined)?.path ?? '')));
+    if (ctx.literalDetails && ids.length) for (const max of [90, 70, 50]) {
+      if (!tooLong(out.diagnostics)) break;
+      if (ctx.limits?.maxDetail && ctx.limits.maxDetail <= max) continue;
+      out = acceptWith(data, max);
+    }
+    return out;
   };
   for (let attempt = 0; attempt <= 1; attempt++) {
     progress(attempt ? `Reparando slide ${i + 1}/${n}` : `Slide ${i + 1}/${n}`, i + 1);

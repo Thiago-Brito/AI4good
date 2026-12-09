@@ -325,6 +325,19 @@ export function requestFacts(instruction: string, planned: string[], facts: Fact
   const order = Object.keys(facts), wanted = stemsOf(instruction);
   const known = planned.filter(id => id in facts);
   if (!wanted.size) return known;
+  // Pedido que enumera 3 ou mais partes ("o modelo escreve, a gramática limita, o compilador gera o pptx e o
+  // verificador confere"): um fato por parte, o que tem mais palavras dela, na ordem do pedido. Antes a parte com uma
+  // palavra só no fato ("verificador") ficava sem fato e o detalhe literal apagava o item (emulador, 0.9.1: 3 etapas).
+  const parts = plainText(instruction).split(/[.,;:]| e /).map(stemsOf).filter(part => part.size > 0 && part.size <= 4);
+  if (parts.length >= 3) {
+    const picked: string[] = [];
+    for (const part of parts) {
+      const rows = order.filter(id => !picked.includes(id)).map(id => { const own = stemsOf(String(facts[id].claim ?? '')); return {id, hits: [...part].filter(w => own.has(w)).length}; });
+      const best = rows.reduce((a, b) => b.hits > a.hits ? b : a, {id: '', hits: 0});
+      if (best.hits) picked.push(best.id);
+    }
+    if (picked.length >= 3) { const first = picked.slice(0, Math.max(limit, 1)); return [...first, ...known.filter(id => !first.includes(id))]; }
+  }
   const score = (id: string) => { const own = stemsOf(String(facts[id].claim ?? '')); return [...wanted].filter(w => own.has(w)).length; };
   const rows = order.map(id => ({id, score: score(id), planned: known.includes(id)})).filter(r => r.planned || r.score >= 3);
   const rank = (r: {score: number; planned: boolean}) => r.score + (r.planned ? 2 : 0);

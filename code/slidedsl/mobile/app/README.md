@@ -78,7 +78,7 @@ permanece com seu provedor; a cópia privada é apagada ao trocar de documento.
 
 Resultados desta rodada e pendências do aparelho: `docs/APK_DOCUMENTOS_RELATORIO.md`.
 
-## Feira (APK 0.9.1)
+## Feira (APK 0.9.2)
 
 Plano em `docs/PLANO_FEIRA.md`; medições e roteiro em `docs/RESULTADOS_FEIRA.md`. Na tela de resultado, cada slide tem:
 

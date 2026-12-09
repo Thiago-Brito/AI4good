@@ -52,6 +52,13 @@ test('pedido de conteúdo ao refazer: os fatos que o pedido cita entram no promp
   assert.deepEqual(requestFacts('fale do compilador que transforma e gera o arquivo', ['F5', 'F6'], FACTS).slice(0, 3), ['F3', 'F5', 'F6']);
   // Pedido sem palavra de conteúdo: o roteiro fica como está.
   assert.deepEqual(requestFacts('deixa mais curto', ['F6', 'F5'], FACTS), ['F6', 'F5']);
+  // Pedido que enumera as partes: um fato por parte, na ordem do pedido, mesmo quando a parte só tem uma palavra do fato
+  // ("verificador") e o roteiro traz outros fatos. No emulador (0.9.1) o roteiro tinha 2 fatos, o do verificador ficava
+  // de fora e o 4º item era apagado pelo detalhe literal: 3 etapas em vez de 4.
+  assert.deepEqual(requestFacts(ask, ['F5', 'F3'], FACTS), ['F1', 'F2', 'F3', 'F4', 'F5']);
+  assert.deepEqual(requestFacts('Escreva quatro etapas na ordem certa. o verificador confere, o compilador gera o pptx, a gramatica limita e o modelo escreve', ['F5'], FACTS).slice(0, 4), ['F4', 'F3', 'F2', 'F1']);
+  // Duas partes só: vale a regra antiga (fato de fora precisa de 3 palavras do pedido).
+  assert.deepEqual(requestFacts('fale do verificador, com calma', ['F5', 'F6'], FACTS), ['F5', 'F6']);
 });
 
 /** Apresentação de 5 slides com fatos (como a gerada com documento): capa, tópicos, etapas, tópicos, conclusão. */
