@@ -267,9 +267,6 @@ export function literalizeDetails(slide: AltoSlide, kind: string, candidates: st
   for (const side of out.sides ?? []) for (const it of side.items) if (it.detail) slots.push({text: `${side.name} ${it.label} ${it.detail}`, limit: 80, obj: it, set: v => { it.detail = v; }});
   for (const m of out.milestones ?? []) if (m.detail) slots.push({text: `${m.date} ${m.label} ${m.detail}`, limit: 90, set: v => { m.detail = v; }});
   for (const v of out.values ?? []) slots.push({text: `${v.value} ${v.label}`, limit: (out.values?.length ?? 0) <= 2 ? 170 : 110, value: v.value, set: x => { v.label = x; }});
-  // Pedido de "mais curto" (edit.ts): o detalhe literal também respeita o limite do pedido; antes a frase do documento
-  // voltava inteira e o slide só encurtava perdendo um item (teste de 09/12/2026). A legenda de valor não muda.
-  if (maxDetail) for (const s of slots) if (!s.value) s.limit = Math.min(s.limit, maxDetail);
   const info = new Map(pool.map(id => { const f = `${facts[id].claim} ${facts[id].quote ?? ''}`; return [id, {nums: numberTokens(f), words: contentWords(f)}]; }));
   const score = (s: Slot, id: string) => {
     const {nums, words} = info.get(id)!;
@@ -288,14 +285,17 @@ export function literalizeDetails(slide: AltoSlide, kind: string, candidates: st
     if (usedSlots.has(p.i) || usedFacts.includes(p.id)) continue;
     usedSlots.add(p.i); usedFacts.push(p.id); if (slots[p.i].obj) matched.add(slots[p.i].obj!);
     const claim = String(facts[p.id].claim).trim(), limit = slots[p.i].limit;
-    // Com o limite do pedido de "mais curto", o corte é na última oração completa (cutClause); sem oração que caiba,
-    // o corte de sempre, sem artigo ou preposição no fim ("…limita o").
-    const clause = maxDetail && !slots[p.i].value ? cutClause(claim, limit).replace(/\.$/, '') : '';
     let cut = closeParens(String(trimTruncated(claim, {type: "string", maxLength: limit})));
     // Corte logo antes de "que" deixa o nome sem o resto da ideia ("…um número não tem fato [que o sustente]",
     // 09/12/2026): vale a última oração completa antes dele, se houver.
     if (/^\s*que\s/.test(claim.slice(cut.length))) cut = cutClause(claim, Array.from(cut).length).replace(/\.$/, '') || cut;
-    slots[p.i].set(Array.from(claim).length <= limit ? claim : clause || (maxDetail ? shortTitle(cut, limit) : cut));
+    const normal = Array.from(claim).length <= limit ? claim : cut;
+    // Pedido de "mais curto" (edit.ts): o detalhe literal fica na última oração completa que cabe no limite do pedido;
+    // antes a frase do documento voltava inteira e o slide só encurtava perdendo um item (09/12/2026). Sem oração
+    // completa que caiba, fica o detalhe normal (um corte no meio da frase, "…livre de contexto limita", é pior).
+    const tight = maxDetail && !slots[p.i].value ? Math.min(limit, maxDetail) : limit;
+    const clause = Array.from(normal).length > tight ? cutClause(claim, tight).replace(/\.$/, '') : '';
+    slots[p.i].set(clause || normal);
   }
   if (!usedFacts.length) return slide;
   // Item com detalhe que não combina com nenhum fato é texto do próprio modelo pequeno, onde ficaram os erros (bancada de

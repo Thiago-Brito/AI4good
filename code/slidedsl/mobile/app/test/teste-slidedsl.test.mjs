@@ -120,6 +120,8 @@ test('"mais curto" com detalhes literais: a frase do documento também respeita 
   assert.equal(short.items[0].detail, 'O modelo escreve o roteiro e depois cada slide na SlideDSL Alto');
   assert.equal(short.items[1].detail, 'Uma gramática livre de contexto limita o que o modelo pode escrever');
   assert.ok(short.items.every(i => Array.from(i.detail).length <= 70));
+  // Sem oração completa que caiba no limite do pedido, fica o detalhe normal (nada de "…livre de contexto limita").
+  assert.equal(literalizeDetails(slide, 'topicos', ['F1', 'F2'], FACTS, 50).items[1].detail, FACTS.F2.claim);
   // Corte normal (sem pedido de "mais curto") que cairia logo antes de "que": fica a oração completa anterior.
   const facts = {F1: {...FACTS.F1, claim: 'O verificador emite diagnósticos quando um texto não cabe, um número não tem fato que o sustente ou um slide fica fraco.'}};
   const four = {kind: 'etapas', title: 'Como funciona', items: [1, 2, 3].map(k => ({label: `Passo ${k}`})).concat([{label: 'O verificador confere', detail: 'O verificador emite diagnósticos quando um texto não cabe no slide.'}]), sources: ['F1']};
