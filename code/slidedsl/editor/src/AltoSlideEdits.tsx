@@ -120,14 +120,93 @@ function DocumentEdit({
   );
 }
 
-function SlideEdit({
+/** Versões de um slide guardadas pelo servidor (slide_versions.py): até 10, da mais antiga à mais nova. */
+export type SlideVersions = {
+  items: { alto: string; ir: Slide }[];
+  current: number;
+};
+
+/** Carrossel de versões do slide (etapa 6 da feira): as setas mostram a prévia de cada versão e "Usar esta versão"
+ * põe em uso a que está na tela, sem apagar as outras. Igual ao carrossel do celular (lá, deslizando). */
+function VersionCarousel({
   deck,
   slide,
+  versions,
   disabled,
   edit,
 }: {
   deck: Deck;
   slide: Slide;
+  versions: SlideVersions;
+  disabled: boolean;
+  edit: (payload: Record<string, unknown>) => Promise<void>;
+}) {
+  const [shown, setShown] = useState(versions.current);
+  const total = versions.items.length;
+  const number = slide.number;
+  // A versão em uso mostra o slide como está agora (número e estilo atuais).
+  const preview =
+    shown === versions.current
+      ? slide
+      : { ...versions.items[shown].ir, number };
+  return (
+    <div
+      className="version-carousel"
+      role="group"
+      aria-label={`Versões do slide ${number}`}
+    >
+      <Preview
+        deck={deck}
+        slide={preview}
+        selected=""
+        diagnostics={[]}
+        onSelect={() => {}}
+      />
+      <div className="version-carousel-bar">
+        <button
+          type="button"
+          aria-label={`Versão anterior do slide ${number}`}
+          disabled={shown === 0}
+          onClick={() => setShown(shown - 1)}
+        >
+          ‹
+        </button>
+        <small aria-label={`Versão do slide ${number}`} aria-live="polite">
+          Versão {shown + 1} de {total}
+          {shown === versions.current ? " · em uso" : ""}
+        </small>
+        <button
+          type="button"
+          aria-label={`Próxima versão do slide ${number}`}
+          disabled={shown === total - 1}
+          onClick={() => setShown(shown + 1)}
+        >
+          ›
+        </button>
+        <button
+          type="button"
+          disabled={disabled || shown === versions.current}
+          onClick={() =>
+            void edit({ acao: "usar_versao", slide: number, versao: shown + 1 })
+          }
+        >
+          Usar esta versão
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function SlideEdit({
+  deck,
+  slide,
+  versions,
+  disabled,
+  edit,
+}: {
+  deck: Deck;
+  slide: Slide;
+  versions?: SlideVersions | null;
   disabled: boolean;
   edit: (payload: Record<string, unknown>) => Promise<void>;
 }) {
@@ -210,13 +289,24 @@ function SlideEdit({
   return (
     <article aria-label={`Editar slide ${number}`}>
       <h4>Slide {number}</h4>
-      <Preview
-        deck={deck}
-        slide={slide}
-        selected=""
-        diagnostics={[]}
-        onSelect={() => {}}
-      />
+      {versions && versions.items.length > 1 ? (
+        <VersionCarousel
+          key={`${versions.items.length}-${versions.current}`}
+          deck={deck}
+          slide={slide}
+          versions={versions}
+          disabled={disabled}
+          edit={edit}
+        />
+      ) : (
+        <Preview
+          deck={deck}
+          slide={slide}
+          selected=""
+          diagnostics={[]}
+          onSelect={() => {}}
+        />
+      )}
       <form
         className="edit-box"
         onSubmit={(e) => {
@@ -452,8 +542,11 @@ export function AltoSlideEdits({
   canUndo,
   canRedo,
   version,
+  slideVersions,
   edit,
 }: {
+  /** Versões por slide (`result.versoes_slides`), alinhadas com os slides; null = slide nunca editado. */
+  slideVersions?: (SlideVersions | null)[] | null;
   deck: Deck;
   disabled: boolean;
   canUndo: boolean;
@@ -507,11 +600,12 @@ export function AltoSlideEdits({
         </select>
       </label>
       <div className="alto-slide-edits">
-        {deck.slides.map((slide) => (
+        {deck.slides.map((slide, index) => (
           <SlideEdit
             key={slide.number}
             deck={deck}
             slide={slide}
+            versions={slideVersions?.[index]}
             disabled={disabled}
             edit={edit}
           />

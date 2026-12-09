@@ -233,6 +233,7 @@ def _add_facts(out, added, topic):
 
 
 def edit_job(id, payload):
+    from . import slide_versions
     from .alto_edit import ajustar_alto, export_edit, refazer_slide
     from .model_usage import RecordedModel
     from .research import Dossier
@@ -290,6 +291,10 @@ def edit_job(id, payload):
                                                payload.get("instrucao") or "", facts, edit_model,
                                                tipo=payload.get("tipo"), inserir=bool(payload.get("inserir")))
                 facts = {**facts, **added}
+            elif action == "usar_versao":
+                # Carrossel de versões do slide: troca o slide pela versão escolhida; as outras continuam guardadas.
+                source = slide_versions.chosen_source(job["result"].get("versoes_slides"), source,
+                                                      payload["slide"], payload.get("versao") or 0)
             elif action == "inserir_foto":
                 from .alto_edit import inserir_foto
                 from .media import resolve_asset
@@ -319,7 +324,14 @@ def edit_job(id, payload):
             if (out / "dossie.json").exists():
                 Dossier.load(out / "dossie.json").save(revision / "dossie.json")
             result = deepcopy(job["result"])
-            result.update(alto=source, source=built.dsl, ir=built.validation.ir.model_dump(mode="json"),
+            new_ir = built.validation.ir.model_dump(mode="json")
+            # Versões por slide: ficam dentro de `result`, então o desfazer/avançar acima as leva junto.
+            if action == "usar_versao":
+                versions = slide_versions.choose(result["versoes_slides"], payload["slide"], payload["versao"], new_ir["slides"])
+            else:
+                versions = slide_versions.track(result.get("versoes_slides"), result["alto"], result["ir"]["slides"],
+                                                source, new_ir["slides"])
+            result.update(alto=source, source=built.dsl, ir=new_ir, versoes_slides=versions,
                 folder=str(revision.relative_to(project_root())),
                 diagnostics=[d.model_dump() for d in built.all_diagnostics], validation=built.report())
             result["report"].update(valid=True, pptx=str(revision / "apresentacao.pptx"), theme=built.deck.theme)

@@ -1,4 +1,5 @@
-import {buildAlto, renderPptx, type AltoDeck, type AltoSlide, type Diagnostic, type Facts, type SlideKind, type Presentation} from '@slidedsl/core';
+import {buildAlto, renderPptx, type AltoDeck, type AltoSlide, type Diagnostic, type Facts, type SlideKind, type Presentation, type Slide} from '@slidedsl/core';
+import type {DeckVersions} from './slideVersions.js';
 import {prompts, schemaErrors, schemaWithFacts} from './contracts.js';
 import type {ExtractMode} from './sentences.js';
 import {collectFacts, type SourceChoice, type FetchText, type ReadDocument, type DocumentUsage} from './sources.js';
@@ -25,6 +26,8 @@ export interface GenerationResult {
   literalDetails?: boolean;
   /** Modo rápido (modo feira): reparo só com erro e notas curtas; as edições herdam. */
   fast?: boolean;
+  /** Versões por slide (slideVersions.ts), alinhadas com os slides; ausente = nenhum slide editado ainda. */
+  slideVersions?: DeckVersions<AltoSlide, PlanSlide, Slide>;
 }
 export class GenerationError extends Error {
   constructor(message: string, readonly diagnostics: Diagnostic[]) { super(message); }

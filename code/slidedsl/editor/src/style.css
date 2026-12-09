@@ -508,6 +508,13 @@ textarea {
   border: 1px solid #1f3a68;
   border-radius: 8px;
 }
+.alto-slide-edits .version-carousel-bar {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
 .alto-slide-edits .voice-confirm {
   display: grid;
   gap: 6px;

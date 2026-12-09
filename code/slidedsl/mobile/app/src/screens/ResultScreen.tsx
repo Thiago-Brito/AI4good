@@ -1,8 +1,9 @@
-import {useState} from 'react';
-import {Image, Text, TextInput, View} from 'react-native';
+import {useRef, useState} from 'react';
+import {Image, ScrollView, Text, TextInput, View} from 'react-native';
 import type {Slide} from '@slidedsl/core';
 import type {GenerationResult} from '../pipeline/generate';
 import {DOCUMENT_KINDS, editableFields, THEMES, type EditKind, type OwnPhoto} from '../pipeline/edit';
+import {slideVersionLabel} from '../pipeline/slideVersions';
 import {parseEditRequest, planVoiceAction, type VoiceAction} from '../pipeline/voiceCommands';
 import VoiceInput from '../VoiceInput';
 import {Button, styles} from '../ui';
@@ -13,6 +14,8 @@ export interface SlideEditor {
   canRedo: boolean; redoVersion: () => void;
   /** "Versão 3 de 5". */
   version: string;
+  /** Carrossel de versões do slide: põe em uso a versão `version` (índice); as outras continuam guardadas. */
+  applySlideVersion: (index: number, version: number) => void;
   move: (from: number, to: number) => void; remove: (index: number) => void;
   editTexts: (index: number, changes: Record<string, string>) => void;
   /** Refaz o slide com a IA; com `photo`, a foto anexada ao pedido entra no slide refeito. */
@@ -41,6 +44,7 @@ function SlideCard({result, slide, index, editor}: {result: GenerationResult; sl
   const current = result.deck.slides[index], [photoQuery, setPhotoQuery] = useState(current.image_query ?? '');
   const fields = editableFields(result.deck.slides[index]), [draft, setDraft] = useState<Record<string, string>>({});
   const n = result.deck.slides.length, kind = result.deck.slides[index].kind;
+  const versions = result.slideVersions?.[index];
   // Caixa única de edição deste slide (etapa 6 da feira): o pedido escrito ou falado passa primeiro por
   // voiceCommands.ts (comandos sem IA); o que não é comando vai para a IA. Nada é aplicado sem o toque em Confirmar.
   const [asked, setAsked] = useState<{text: string; action?: VoiceAction; question?: string; target?: number; problem?: string} | null>(null);
@@ -77,7 +81,10 @@ function SlideCard({result, slide, index, editor}: {result: GenerationResult; sl
   };
   return <View style={styles.card}>
     <Text style={styles.label}>Slide {slide.number} · {kind}</Text>
-    <Thumbnail slide={slide} dark={result.ir.theme !== 'claro'} images={result.images.data}/>
+    {versions && versions.items.length > 1
+      ? <VersionCarousel key={`${versions.items.length}-${versions.current}`} number={slide.number} versions={versions} current={slide} dark={result.ir.theme !== 'claro'}
+          images={result.images.data} busy={editor.busy} onUse={k => editor.applySlideVersion(index, k)}/>
+      : <Thumbnail slide={slide} dark={result.ir.theme !== 'claro'} images={result.images.data}/>}
     <View style={styles.editBox}>
       <TextInput accessibilityLabel={`Edição do slide ${slide.number}`} style={styles.editInput} multiline maxLength={300} editable={!editor.busy}
         placeholder="Escreva ou fale a edição: “deixe mais curto”, “o título é…”, “sobe”" value={request} onChangeText={setRequest}/>
@@ -160,6 +167,30 @@ function SlideCard({result, slide, index, editor}: {result: GenerationResult; sl
       <Text style={styles.text}>Toque em um campo e depois em “Ditar no campo”: a fala é acrescentada ao fim do texto.</Text>
       <Button disabled={editor.busy || !Object.keys(draft).length} onPress={() => {editor.editTexts(index, draft); setMode('view');}}>Salvar texto</Button>
     </> : null}
+  </View>;
+}
+/** Carrossel de versões do slide (etapa 6 da feira): deslize para os lados (ou use ‹ ›) para ver a prévia de cada
+ * versão; "Usar esta versão" põe em uso a que está na tela, sem apagar as outras. Abre na versão em uso. */
+function VersionCarousel({number, versions, current, dark, images, busy, onUse}: {number: number; versions: NonNullable<NonNullable<GenerationResult['slideVersions']>[number]>;
+    current: Slide; dark: boolean; images: Record<string, string>; busy: boolean; onUse: (version: number) => void}) {
+  const [width, setWidth] = useState(0), [shown, setShown] = useState(versions.current), total = versions.items.length;
+  const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const go = (k: number) => { const to = Math.max(0, Math.min(total - 1, k)); setShown(to); scroll.current?.scrollTo({x: to * width, animated: true}); };
+  return <View accessibilityLabel={`Versões do slide ${number}`} onLayout={e => setWidth(e.nativeEvent.layout.width)}>
+    {width ? <ScrollView ref={scroll} horizontal pagingEnabled showsHorizontalScrollIndicator={false} contentOffset={{x: versions.current * width, y: 0}}
+      onContentSizeChange={() => scroll.current?.scrollTo({x: shown * width, animated: false})}
+      onMomentumScrollEnd={e => setShown(Math.max(0, Math.min(total - 1, Math.round(e.nativeEvent.contentOffset.x / width))))}>
+      {versions.items.map((item, k) => <View key={k} style={{width}}>
+        {/* A versão em uso mostra o slide como está agora (número e estilo atuais). */}
+        <Thumbnail slide={k === versions.current ? current : {...item.preview, number}} dark={dark} images={images}/>
+      </View>)}
+    </ScrollView> : null}
+    <View style={[styles.row, {alignItems: 'center', marginTop: 6}]}>
+      <Button secondary disabled={shown === 0} onPress={() => go(shown - 1)}>‹</Button>
+      <Text accessibilityLabel={`Versão do slide ${number}`} accessibilityLiveRegion="polite" style={styles.text}>{slideVersionLabel(shown, total)}{shown === versions.current ? ' · em uso' : ''}</Text>
+      <Button secondary disabled={shown === total - 1} onPress={() => go(shown + 1)}>›</Button>
+      <Button disabled={busy || shown === versions.current} onPress={() => onUse(shown)}>Usar esta versão</Button>
+    </View>
   </View>;
 }
 /** Miniatura com o fundo do tema e as fotos do slide, como no .pptx (render.ts do núcleo). */

@@ -11,6 +11,7 @@ import type {DocumentText} from './documents.js';
 import {Recorder} from './usage.js';
 import {checkCancelled, type TextModel} from './types.js';
 import {withPrefix} from './prefixCache.js';
+import {chooseSlideVersion, trackSlideVersions} from './slideVersions.js';
 
 export class EditError extends Error {
   constructor(message: string, readonly diagnostics: Diagnostic[] = []) { super(message); }
@@ -43,6 +44,24 @@ export function lightVersion(result: GenerationResult): GenerationResult {
 /** Volta a um estado do histórico: o deck já foi validado quando era o atual; só o .pptx é gerado de novo. */
 export async function restoreVersion(state: GenerationResult): Promise<GenerationResult> {
   return {...state, pptx: await renderPptx(state.ir, {images: state.images.data})};
+}
+
+/** Versões por slide depois de uma edição que levou `before` a `after` (regra em slideVersions.ts). */
+export function withSlideVersions(before: GenerationResult, after: GenerationResult): GenerationResult {
+  const view = (r: GenerationResult) => ({slides: r.deck.slides, plans: r.outline.slides, previews: r.ir.slides});
+  return {...after, slideVersions: trackSlideVersions(before.slideVersions, view(before), view(after))};
+}
+
+/** Carrossel de versões: troca o slide `index` pela versão `version` (índice na lista). As outras versões continuam
+ * guardadas e uma edição nova parte da escolhida. Não passa por withSlideVersions: nada entra na lista. */
+export async function applySlideVersion(result: GenerationResult, index: number, version: number): Promise<GenerationResult> {
+  const entry = result.slideVersions?.[index], chosen = entry?.items[version];
+  if (!entry || !chosen) throw new EditError('Este slide não tem essa versão.');
+  if (entry.current === version) throw new EditError('Essa já é a versão em uso.');
+  const slides = [...result.deck.slides], plans = [...result.outline.slides];
+  slides[index] = chosen.slide; plans[index] = chosen.plan;
+  const rebuilt = await rebuild(result, slides, plans);
+  return {...rebuilt, slideVersions: chooseSlideVersion(result.slideVersions!, index, version, rebuilt.ir.slides[index])};
 }
 
 export const THEMES: NonNullable<AltoDeck['theme']>[] = ['claro', 'escuro', 'editorial', 'vibrante', 'natural', 'noturno'];

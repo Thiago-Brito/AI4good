@@ -319,7 +319,8 @@ class AltoEditPayload(BaseModel):
     model_config = ConfigDict(extra="forbid")
     # "desfazer" volta uma versão e "avancar" refaz a versão desfeita (botões "Desfazer" e "Refazer" do editor);
     # "refazer" é reescrever um slide com a IA (com `foto_arquivo`, a foto anexada entra no slide refeito).
-    acao: Literal["refazer", "ajustar", "sem_foto", "excluir", "desfazer", "avancar", "inserir_foto", "documento"]
+    acao: Literal["refazer", "ajustar", "sem_foto", "excluir", "desfazer", "avancar", "inserir_foto", "documento",
+                  "usar_versao"]
     slide: int = Field(default=1, ge=1)
     instrucao: str | None = Field(default=None, max_length=2000)
     tema: Literal["auto", "claro", "escuro", "editorial", "vibrante", "natural", "noturno"] | None = None
@@ -331,6 +332,8 @@ class AltoEditPayload(BaseModel):
     titulo: str | None = Field(default=None, max_length=160)
     subtitulo: str | None = Field(default=None, max_length=300)
     depois: int | None = Field(default=None, ge=0)
+    # usar_versao: troca o slide `slide` pela versão `versao` (de 1 a 10) do carrossel; as outras continuam guardadas.
+    versao: int | None = Field(default=None, ge=1, le=10)
     # documento: id devolvido por POST /api/documents; o tipo sai da instrução, salvo `tipo`; `inserir` cria um
     # slide novo depois do slide `slide` em vez de substituí-lo.
     documento: str | None = Field(default=None, pattern=r"^[a-f0-9]{32}$")

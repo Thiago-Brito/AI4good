@@ -13,7 +13,7 @@ import {ModelKeeper} from './src/pipeline/modelKeeper';
 import {exportTestData, GOOGLE_SLIDES_HINT, PPTX_MIME, savePptx, shareFile, storePptx} from './src/storage/exports';
 import {benchmark, loadModel, type LocalModel} from './src/llm/llamaRn';
 import {benchmarkCall, generate, GenerationError, type GenerationResult, type Progress} from './src/pipeline/generate';
-import {changePhoto, deleteSlide, editTexts, editWithDocument, insertPhotoSlide, lightVersion, moveSlide, NEEDS_MODEL, redoSlide, removePhoto, restoreVersion, setOwnPhoto, setTheme, type EditKind, type OwnPhoto} from './src/pipeline/edit';
+import {applySlideVersion, changePhoto, deleteSlide, editTexts, editWithDocument, insertPhotoSlide, lightVersion, moveSlide, NEEDS_MODEL, redoSlide, removePhoto, restoreVersion, setOwnPhoto, setTheme, withSlideVersions, type EditKind, type OwnPhoto} from './src/pipeline/edit';
 import {noVersions, pushVersion, redoVersion, undoVersion, versionLabel, type Versions} from './src/pipeline/history';
 import {pickPhoto, type PhotoOrigin} from './src/storage/photos';
 import type {ImageSource} from './src/pipeline/images';
@@ -301,12 +301,15 @@ export default function App() {
   /** Aplica uma edição: recompila (em edit.ts), grava o novo .pptx e empilha a versão atual no histórico (o ramo
    * desfeito, se houver, é descartado).
    * `change` devolve null quando o usuário desiste (ex.: fecha a galeria sem escolher): nada muda. */
-  async function applyEdit(change: (current: GenerationResult) => Promise<GenerationResult | null>, done: string) {
+  async function applyEdit(change: (current: GenerationResult) => Promise<GenerationResult | null>, done: string, tracked = true) {
     if (!result || busy) return;
     setBusy(true); setMessage('');
     try {
-      const started = Date.now(), next = await change(result);
-      if (!next) return;
+      const started = Date.now(), changed = await change(result);
+      if (!changed) return;
+      // Versões por slide: o slide que mudou ganha uma versão (a anterior fica no carrossel). `tracked` falso =
+      // a própria edição já acertou a lista (escolha de uma versão do carrossel).
+      const next = tracked ? withSlideVersions(result, changed) : changed;
       // Chamadas à IA desta edição entram nos dados do teste exportados.
       const added = next.calls.slice(result.calls.length);
       if (added.length) setData(d => d ? {...d, edits: [...(d.edits ?? []), {done, wall_ms: Date.now() - started, calls: added}]} : d);
@@ -369,6 +372,7 @@ export default function App() {
     sharedDocument: sharedDocument?.name ?? null,
     useDocument: (index: number, instruction: string, kind: EditKind | undefined, insert: boolean) => void useDocument(index, instruction, kind, insert),
     undo: () => void stepVersion(true), redoVersion: () => void stepVersion(false),
+    applySlideVersion: (index: number, version: number) => void applyEdit(r => applySlideVersion(r, index, version), `Slide ${index + 1}: versão ${version + 1} em uso.`, false),
     move: (from: number, to: number) => void applyEdit(r => moveSlide(r, from, to), `Slide ${from + 1} movido para a posição ${to + 1}.`),
     remove: (index: number) => void applyEdit(r => deleteSlide(r, index), `Slide ${index + 1} excluído.`),
     editTexts: (index: number, changes: Record<string, string>) => void applyEdit(r => editTexts(r, index, changes), `Texto do slide ${index + 1} salvo.`),

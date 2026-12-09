@@ -5,6 +5,7 @@ import { UsageSummary } from "./UsageSummary";
 import { BaseDocuments } from "./BaseDocuments";
 import type { BaseDocument } from "./BaseDocuments";
 import { AltoSlideEdits } from "./AltoSlideEdits";
+import type { SlideVersions } from "./AltoSlideEdits";
 import { OpenAISettings } from "./OpenAISettings";
 import type { Providers } from "./OpenAISettings";
 
@@ -52,6 +53,8 @@ type CriarResult = {
   alto?: string;
   source?: string;
   ir?: Deck | null;
+  /** Versões por slide, alinhadas com os slides (carrossel de versões). */
+  versoes_slides?: (SlideVersions | null)[] | null;
   diagnostics?: Diagnostic[];
 };
 type CriarJob = {
@@ -728,6 +731,7 @@ export function CriarPanel({
       {result?.alto && result.ir && (
         <AltoSlideEdits
           deck={result.ir}
+          slideVersions={result.versoes_slides}
           disabled={disabled || editing}
           canUndo={Boolean(job?.history?.length)}
           canRedo={Boolean(job?.future?.length)}
