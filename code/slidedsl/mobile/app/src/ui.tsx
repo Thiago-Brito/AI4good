@@ -21,5 +21,7 @@ export const styles = StyleSheet.create({
   button: {backgroundColor: '#14233D', borderRadius: 12, paddingVertical: 14, paddingHorizontal: 15, alignItems: 'center'},
   secondary: {backgroundColor: '#E3EAF4'}, disabled: {opacity: 0.4},
   buttonText: {color: '#FFF', fontSize: 16, fontWeight: '600'},
+  // Mensagem de estado: a cor vem do tipo (STATUS_COLORS em pipeline/status.ts); `error` é só para erro.
+  status: {fontSize: 15},
   error: {fontSize: 15, color: '#B42318'}, warning: {fontSize: 15, color: '#855600', backgroundColor: '#FFF4D6', padding: 10, borderRadius: 8},
 });

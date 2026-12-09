@@ -28,3 +28,29 @@ test('gráfico de tempo destaca a menor barra; vendas, a maior; sem direção co
   c = barColors('Alunos por turma', null, [32, 28, 35]);
   assert.equal(new Set(c).size, 1);
 });
+
+// ---- 5. Telas: tipo da mensagem e rótulo do modelo ----
+import {errorStatus, status, NO_STATUS, STATUS_COLORS} from '../outputs/tests/pipeline/status.js';
+import {models, modelLabel, usedModelLabel} from '../outputs/tests/models.js';
+
+test('mensagem de estado: informação é neutra, sucesso é verde e só erro é vermelho', () => {
+  assert.deepEqual(status('Documento selecionado: horta.md'), {text: 'Documento selecionado: horta.md', kind: 'info'});
+  assert.deepEqual(status('Edição desfeita.', 'success'), {text: 'Edição desfeita.', kind: 'success'});
+  assert.deepEqual(errorStatus(new Error('Baixe o modelo na tela Modelo antes de gerar.')), {text: 'Baixe o modelo na tela Modelo antes de gerar.', kind: 'error'});
+  assert.deepEqual(errorStatus('falhou'), {text: 'falhou', kind: 'error'});
+  assert.deepEqual(NO_STATUS, {text: '', kind: 'info'});
+  assert.equal(STATUS_COLORS.error, '#B42318');
+  assert.equal(new Set(Object.values(STATUS_COLORS)).size, 3);
+  // Vermelho (canal R dominante) só no erro.
+  const red = c => parseInt(c.slice(1, 3), 16) > 2 * Math.max(parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16));
+  assert.deepEqual(Object.entries(STATUS_COLORS).filter(([, c]) => red(c)).map(([k]) => k), ['error']);
+});
+test('rótulo do modelo: "· importar .gguf" some depois de importado, também nas apresentações já salvas', () => {
+  const lora = models.find(m => m.id === 'qwen3-0.6b-slidedsl');
+  assert.equal(modelLabel(lora, false), 'Qwen3 0.6B SlideDSL (LoRA) · importar .gguf');
+  assert.equal(modelLabel(lora, true), 'Qwen3 0.6B SlideDSL (LoRA)');
+  assert.equal(usedModelLabel('Qwen3 0.6B SlideDSL (LoRA) · importar .gguf'), 'Qwen3 0.6B SlideDSL (LoRA)');
+  // Os outros rótulos não mudam.
+  for (const m of models.filter(x => x.url)) { assert.equal(modelLabel(m, true), m.label); assert.equal(modelLabel(m, false), m.label); }
+  assert.equal(usedModelLabel('GPT (OpenAI) · gpt-5-mini'), 'GPT (OpenAI) · gpt-5-mini');
+});

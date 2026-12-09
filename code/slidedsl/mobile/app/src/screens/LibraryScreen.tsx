@@ -1,6 +1,7 @@
 import {useState} from 'react';
 import {Text, TextInput, View} from 'react-native';
 import {presentationDate, type SavedMeta} from '../pipeline/library';
+import {usedModelLabel} from '../models';
 import {Button, styles} from '../ui';
 import {Thumbnail} from './ResultScreen';
 
@@ -22,7 +23,7 @@ export default function LibraryScreen({items, actions}: {items: SavedMeta[]; act
     {items.map(item => <View key={item.id} style={styles.card} accessibilityLabel={`Apresentação ${item.title}`}>
       <Thumbnail slide={item.preview} dark={item.dark} images={{}}/>
       <Text style={styles.label}>{item.title}{item.id === actions.currentId ? ' · aberta' : ''}</Text>
-      <Text style={styles.text}>{presentationDate(item.updatedAt)} · {item.slides} slides · {item.model}{item.versions > 1 ? ` · ${item.versions} versões` : ''}</Text>
+      <Text style={styles.text}>{presentationDate(item.updatedAt)} · {item.slides} slides · {usedModelLabel(item.model)}{item.versions > 1 ? ` · ${item.versions} versões` : ''}</Text>
       {renaming?.id === item.id ? <>
         <TextInput accessibilityLabel={`Novo nome de ${item.title}`} style={styles.input} maxLength={120} value={renaming.name}
           onChangeText={name => setRenaming({id: item.id, name})}/>

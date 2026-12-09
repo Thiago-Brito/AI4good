@@ -7,7 +7,8 @@ import RequestScreen from './src/screens/RequestScreen';
 import ModelScreen from './src/screens/ModelScreen';
 import ResultScreen from './src/screens/ResultScreen';
 import {Button, styles} from './src/ui';
-import {models, suggestedModel, modelAllowed} from './src/models';
+import {models, suggestedModel, modelAllowed, modelLabel} from './src/models';
+import {errorStatus, NO_STATUS, status, STATUS_COLORS, type Status, type StatusKind} from './src/pipeline/status';
 import {ensureVerified, isDownloaded, isVerified, modelUri} from './src/storage/models';
 import {ModelKeeper} from './src/pipeline/modelKeeper';
 import {exportTestData, GOOGLE_SLIDES_HINT, PPTX_MIME, savePptx, shareFile, storePptx} from './src/storage/exports';
@@ -58,7 +59,18 @@ export default function App() {
   // bancada de 24/11: −69% de slides montados pelo compilador e −11% de tempo projetado) ou JSON Schema.
   const [grammarSlides, setGrammarSlides] = useState(true);
   const [photos, setPhotos] = useState(false);
-  const [busy, setBusy] = useState(false), [message, setMessage] = useState('');
+  const [busy, setBusy] = useState(false), [shown, setShown] = useState<Status>(NO_STATUS);
+  // Mensagem de estado com tipo: informação (neutra), sucesso (verde) ou erro (vermelho). Antes tudo saía em vermelho.
+  const setMessage = (text: string, kind: StatusKind = 'info') => setShown(status(text, kind));
+  const setError = (e: unknown) => setShown(errorStatus(e));
+  // O modelo selecionado já está no aparelho? Aí o rótulo não diz mais "· importar .gguf". Conferido ao trocar de
+  // modelo e ao mudar de tela (o download ou a importação acontecem na tela Modelo).
+  const [onDevice, setOnDevice] = useState(false);
+  useEffect(() => {
+    let current = true;
+    void isDownloaded(selected).then(ready => { if (current) setOnDevice(ready); }).catch(() => {});
+    return () => { current = false; };
+  }, [selected, screen]);
   const [progress, setProgress] = useState<Progress>({stage: '', total: slides});
   const [result, setResult] = useState<GenerationResult | null>(null), [file, setFile] = useState('');
   // Histórico de versões da apresentação aberta (etapa 6.3): até 30 estados, sem o .pptx (refeito ao voltar).
@@ -75,7 +87,7 @@ export default function App() {
       const meta = presentationMeta(id, state, history, model ?? savedMeta.current?.model ?? '', savedMeta.current ?? undefined);
       await savePresentation(meta, lightVersion(state), history, pptxUri);
       savedMeta.current = meta; void refreshLibrary();
-    } catch (e) { setMessage(`Não foi possível salvar em Minhas apresentações: ${e instanceof Error ? e.message : String(e)}`); }
+    } catch (e) { setMessage(`Não foi possível salvar em Minhas apresentações: ${e instanceof Error ? e.message : String(e)}`, 'error'); }
   }
   const [data, setData] = useState<ReturnType<typeof testData> | null>(null);
   const [calls, setCalls] = useState(0);
@@ -129,7 +141,7 @@ export default function App() {
   const estimate = estimated === null ? null : formatDuration(estimated);
   const modelKey = `${selected.id}|${gpu ? 'gpu' : 'cpu'}|${variant}`;
   const updateGpt = (next: {enabled: boolean; model: string}) => { gptRef.current = next; setGptState(next); setGptFailed(false); void saveSettings(); };
-  const backToLocal = () => { updateGpt({...gptRef.current, enabled: false}); setMessage(`Modelo local em uso: ${selected.label}.`); };
+  const backToLocal = () => { updateGpt({...gptRef.current, enabled: false}); setMessage(`Modelo local em uso: ${modelLabel(selected, onDevice)}.`); };
   const openai: OpenAIPanel = {enabled: useGpt, model: gpt.model, keyHint: keyHint(gptKey),
     setEnabled: on => updateGpt({...gptRef.current, enabled: on}), setModel: model => updateGpt({...gptRef.current, model}),
     saveKey: async key => {
@@ -149,7 +161,7 @@ export default function App() {
     if (on) {
       const ready = Object.fromEntries(await Promise.all(FAIR_MODELS.map(async id => [id, await isDownloaded(models.find(m => m.id === id)!)])));
       const id = fairModel(ready);
-      if (!id) { setMessage('Modo feira: baixe o Qwen3 0.6B ou importe o Qwen3 0.6B SlideDSL (LoRA) antes.'); return; }
+      if (!id) { setMessage('Modo feira: baixe o Qwen3 0.6B ou importe o Qwen3 0.6B SlideDSL (LoRA) antes.', 'error'); return; }
       setSelected(models.find(m => m.id === id)!); setSlides(n => Math.min(n, FAIR_SLIDES)); setGrammarSlides(true);
     }
     setFairState(on); fairRef.current = on;
@@ -163,13 +175,13 @@ export default function App() {
       if (!await isDownloaded(selected)) throw Error('Baixe ou importe o modelo selecionado antes de medir.');
       await ensureVerified(selected, () => setMessage('Conferindo SHA-256 do modelo'));
       await keeper.release();
-      const rows = await benchmark(modelUri(selected), benchmarkCall(), setMessage);
+      const rows = await benchmark(modelUri(selected), benchmarkCall(), stage => setMessage(stage));
       const next = {model: selected.id, rows, at: new Date().toISOString()};
       benchRef.current = next; setBench(next); await saveSettings();
       const winner = bestVariant(rows);
       setMessage(winner.id === 'padrao' ? 'Teste concluído: nenhum ajuste ganhou do padrão por 5% ou mais; o padrão fica.'
-        : `Teste concluído: “${VARIANTS.find(v => v.id === winner.id)?.label}” foi ${Math.round(winner.gain * 100)}% mais rápido no teste. Para usar, ligue “Usar o ajuste do teste” e compare o tempo de uma geração.`);
-    } catch (e) { setMessage(e instanceof Error ? e.message : String(e)); }
+        : `Teste concluído: “${VARIANTS.find(v => v.id === winner.id)?.label}” foi ${Math.round(winner.gain * 100)}% mais rápido no teste. Para usar, ligue “Usar o ajuste do teste” e compare o tempo de uma geração.`, 'success');
+    } catch (e) { setError(e); }
     finally { setBusy(false); }
   }
   const loadStats = useRef({ms: 0, reused: false});
@@ -219,7 +231,7 @@ export default function App() {
           setSharedDocument(previous => { if (previous) void deleteDocument(previous).catch(() => {}); return document; });
           setMessage(`Documento recebido: ${document.name}. Usar neste slide? Abra “Usar documento” no slide desejado, ou vá em Pedido para criar outra apresentação com ele.`);
         } else acceptDocument(document);
-      } catch (e) {if (mounted) setMessage(e instanceof Error ? e.message : String(e));}
+      } catch (e) {if (mounted) setError(e);}
     }
     const subscription = onIncomingDocument(() => void receive());
     void receive();
@@ -230,7 +242,7 @@ export default function App() {
     return () => {if (documentUri) void deleteDocument({uri: documentUri, name: '', mime: '', bytes: 0}).catch(() => {});};
   }, [documentUri]);
   async function act(action: () => Promise<unknown>) {
-    try {await action();} catch (e) {setMessage(e instanceof Error ? e.message : String(e));}
+    try {await action();} catch (e) {setError(e);}
   }
   async function run() {
     if (active.current) return;
@@ -294,7 +306,7 @@ export default function App() {
       const uri = await storePptx(generated.pptx);
       setResult(generated); setFile(uri); diagnostics = generated.diagnostics; status = 'success'; setScreen('result');
       savedMeta.current = null;
-      await persist(generated, noVersions(), uri, useGpt ? `GPT (OpenAI) · ${gptModel}` : selected.label);
+      await persist(generated, noVersions(), uri, useGpt ? `GPT (OpenAI) · ${gptModel}` : modelLabel(selected, true));
       // O tempo de uma geração pelo GPT não serve de estimativa para o modelo local.
       const next = useGpt ? runsRef.current : {...runsRef.current, [runKey(selected.id, variant)]: {slides: generated.deck.slides.length,
         seconds: Math.round((Date.now() - started) / 1000), calls: generated.calls.length, at: new Date().toISOString()}};
@@ -304,7 +316,7 @@ export default function App() {
       error = e instanceof Error ? e.message : String(e);
       if (e instanceof GenerationError) diagnostics = e.diagnostics;
       if (e instanceof OpenAIError) setGptFailed(true);
-      setMessage(error); setScreen('request');
+      setMessage(error, 'error'); setScreen('request');
     } finally {
       const end = await deviceSnapshot();
       setData(testData({calls: records, device_start: snapshot, device_end: end,
@@ -334,11 +346,11 @@ export default function App() {
       if (added.length) setData(d => d ? {...d, edits: [...(d.edits ?? []), {done, wall_ms: Date.now() - started, calls: added}]} : d);
       const uri = await storePptx(next.pptx);
       const history = pushVersion(versions, lightVersion(result));
-      setVersions(history); setResult(next); setFile(uri); setMessage(done);
+      setVersions(history); setResult(next); setFile(uri); setMessage(done, 'success');
       if (savedMeta.current) await persist(next, history, uri);
     } catch (e) {
       if (e instanceof OpenAIError) setGptFailed(true);
-      setMessage(e instanceof Error ? e.message : String(e));
+      setError(e);
     }
     finally {setBusy(false);}
   }
@@ -385,16 +397,16 @@ export default function App() {
     setBusy(true); setMessage('');
     try {
       const restored = await restoreVersion(moved.state), uri = await storePptx(restored.pptx);
-      setVersions(moved.versions); setResult(restored); setFile(uri); setMessage(back ? 'Edição desfeita.' : 'Edição refeita.');
+      setVersions(moved.versions); setResult(restored); setFile(uri); setMessage(back ? 'Edição desfeita.' : 'Edição refeita.', 'success');
       if (savedMeta.current) await persist(restored, moved.versions, uri);
-    } catch (e) {setMessage(e instanceof Error ? e.message : String(e));}
+    } catch (e) {setError(e);}
     finally {setBusy(false);}
   }
   /** Ações da aba "Minhas apresentações". Abrir refaz o .pptx do estado salvo e volta com o carrossel e o Desfazer. */
   const libraryAct = async (action: () => Promise<void>) => {
     if (busy) return;
     setBusy(true); setMessage('');
-    try { await action(); } catch (e) { setMessage(e instanceof Error ? e.message : String(e)); }
+    try { await action(); } catch (e) { setError(e); }
     finally { setBusy(false); }
   };
   const libraryActions = {busy, currentId: result ? savedMeta.current?.id ?? null : null,
@@ -402,7 +414,7 @@ export default function App() {
       const saved = await openPresentation(id), restored = await restoreVersion(saved.result), uri = await storePptx(restored.pptx);
       savedMeta.current = saved.meta;
       setResult(restored); setVersions(saved.versions); setFile(uri); setData(null); setScreen('result');
-      setMessage(`“${saved.meta.title}” aberta. As versões e o histórico continuam de onde pararam.`);
+      setMessage(`“${saved.meta.title}” aberta. As versões e o histórico continuam de onde pararam.`, 'success');
     }),
     share: (id: string) => void libraryAct(() => shareFile(savedPptx(id), PPTX_MIME)),
     rename: (meta: SavedMeta, name: string) => void libraryAct(async () => {
@@ -414,7 +426,7 @@ export default function App() {
       await deletePresentation(id);
       // A que está aberta continua na tela, mas deixa de ser salva.
       if (savedMeta.current?.id === id) savedMeta.current = null;
-      await refreshLibrary(); setMessage('Apresentação apagada.');
+      await refreshLibrary(); setMessage('Apresentação apagada.', 'success');
     })};
   const editor = {busy, canUndo: versions.past.length > 0, canRedo: versions.future.length > 0, version: versionLabel(versions),
     sharedDocument: sharedDocument?.name ?? null,
@@ -426,7 +438,7 @@ export default function App() {
     editTexts: (index: number, changes: Record<string, string>) => void applyEdit(r => editTexts(r, index, changes), `Texto do slide ${index + 1} salvo.`),
     redo: (index: number, instruction: string, photo?: OwnPhoto) => void redo(index, instruction, photo),
     pickPhoto: async (origin: PhotoOrigin) => {
-      try { return await pickPhoto(origin); } catch (e) { setMessage(e instanceof Error ? e.message : String(e)); return null; }
+      try { return await pickPhoto(origin); } catch (e) { setError(e); return null; }
     },
     putPhoto: (index: number, photo: OwnPhoto) => void applyEdit(r => setOwnPhoto(r, index, photo), `Foto colocada no slide ${index + 1}.`),
     setTheme: (theme: Parameters<typeof setTheme>[1]) => void applyEdit(r => setTheme(r, theme), `Estilo ${theme} aplicado.`),
@@ -449,9 +461,9 @@ export default function App() {
       {result ? <Button secondary={screen !== 'result'} disabled={busy} onPress={() => setScreen('result')}>Resultado</Button> : null}
       <Button secondary={screen !== 'library'} disabled={busy} onPress={() => {void refreshLibrary(); setScreen('library');}}>Minhas apresentações</Button>
     </View>
-    {message ? <Text accessibilityLiveRegion="polite" style={styles.error}>{message}</Text> : null}
+    {shown.text ? <Text accessibilityLiveRegion="polite" style={[styles.status, {color: STATUS_COLORS[shown.kind]}]}>{shown.text}</Text> : null}
     {gptFailed && useGpt ? <Button secondary disabled={busy} onPress={backToLocal}>Voltar ao modelo local</Button> : null}
-    {screen === 'request' ? <><Text style={styles.text}>Selecionado: {useGpt ? `GPT (OpenAI) · ${gptModel}` : selected.label}{fair && !useGpt ? ` · modo feira${estimate ? ` · estimativa para ${slides} slides: ${estimate}` : ''}` : ''}</Text><RequestScreen request={request} setRequest={setRequest} slides={slides} setSlides={setSlides} source={source} setSource={setSource} onGenerate={() => void run()}/></> : null}
+    {screen === 'request' ? <><Text style={styles.text}>Selecionado: {useGpt ? `GPT (OpenAI) · ${gptModel}` : modelLabel(selected, onDevice)}{fair && !useGpt ? ` · modo feira${estimate ? ` · estimativa para ${slides} slides: ${estimate}` : ''}` : ''}</Text><RequestScreen request={request} setRequest={setRequest} slides={slides} setSlides={setSlides} source={source} setSource={setSource} onGenerate={() => void run()}/></> : null}
     {screen === 'model' ? <ModelScreen openai={openai} tuned={tuned} setTuned={setTuned} runDefault={runs[runKey(selected.id, 'padrao')]} runTuned={best.id === 'padrao' ? undefined : runs[runKey(selected.id, best.id)]}
       fair={fair} setFair={on => void setFair(on)} bench={measured} benchAt={bench?.model === selected.id ? bench.at : null}
       best={best} estimate={estimate} slides={slides} locked={busy} onBenchmark={() => void runBenchmark()} selected={selected} onSelect={setSelected} gpu={gpu} setGpu={setGpu} grammarSlides={grammarSlides} setGrammarSlides={setGrammarSlides} photos={photos} setPhotos={setPhotos}/> : null}
@@ -465,7 +477,7 @@ export default function App() {
     {screen === 'result' && result ? <ResultScreen result={result} file={file} editor={editor} onShare={() => void act(() => shareFile(file, PPTX_MIME))}
       // Sem login do Google no app: o .pptx vai pela folha de compartilhamento do sistema (Android e iOS).
       onGoogleSlides={() => void act(async () => {setMessage(GOOGLE_SLIDES_HINT); await shareFile(file, PPTX_MIME, 'Abrir no Google Slides');})}
-      onSave={() => void act(async () => {if (await savePptx(file)) setMessage('PowerPoint salvo na pasta escolhida.');})}/> : null}
+      onSave={() => void act(async () => {if (await savePptx(file)) setMessage('PowerPoint salvo na pasta escolhida.', 'success');})}/> : null}
     {screen === 'library' ? <LibraryScreen items={library} actions={libraryActions}/> : null}
     {data ? <Button secondary disabled={busy} onPress={() => void act(() => exportTestData(data))}>Exportar dados do teste</Button> : null}
     <StatusBar style="dark"/>

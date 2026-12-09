@@ -19,3 +19,9 @@ export const models: ModelSpec[] = [
 ];
 export function suggestedModel(ram: number | null): ModelSpec { return ram !== null && ram >= 6 * 1024 ** 3 ? models[1] : models[0]; }
 export function modelAllowed(model: ModelSpec, ram: number | null): boolean { return model.id !== 'qwen3-4b' || (ram !== null && ram >= 12 * 1024 ** 3); }
+const IMPORT_HINT = / · importar \.gguf$/;
+/** Rótulo do modelo para as telas: o aviso "· importar .gguf" só aparece enquanto o arquivo não está no aparelho
+ * (antes continuava depois de importado: "Qwen3 0.6B SlideDSL (LoRA) · importar .gguf" em Minhas apresentações). */
+export function modelLabel(model: Pick<ModelSpec, 'label'>, onDevice: boolean): string { return onDevice ? usedModelLabel(model.label) : model.label; }
+/** Nome de um modelo que já gerou algo (Minhas apresentações): sem o aviso de importação, também nos registros antigos. */
+export function usedModelLabel(label: string): string { return label.replace(IMPORT_HINT, ''); }
