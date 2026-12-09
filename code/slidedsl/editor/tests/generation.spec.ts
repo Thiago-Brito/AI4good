@@ -16,7 +16,7 @@ test("gera pelo formulário com SLM real, edita e exporta PowerPoint", async ({
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
   await openLegacyFlow(page);
-  await expect(page.getByLabel("Modelo local")).toHaveValue(
+  await expect(page.getByLabel("Modelo local", { exact: true })).toHaveValue(
     "qwen3:4b-instruct",
   );
   await expect(page.getByLabel("Estilo visual", { exact: true })).toBeVisible();
@@ -302,7 +302,9 @@ test("exibe caminhos e diagnósticos das correções sem substituir por exemplo 
   );
   await page.goto("/");
   await openLegacyFlow(page);
-  await expect(page.getByLabel("Modelo local")).toHaveValue("modelo-de-teste");
+  await expect(page.getByLabel("Modelo local", { exact: true })).toHaveValue(
+    "modelo-de-teste",
+  );
   await page
     .getByRole("button", { name: "Gerar apresentação", exact: true })
     .click();

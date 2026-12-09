@@ -16,7 +16,7 @@ test("requisitos, correção e edição com Ollama real", async ({
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
   await openLegacyFlow(page);
-  await expect(page.getByLabel("Modelo local")).toHaveValue(
+  await expect(page.getByLabel("Modelo local", { exact: true })).toHaveValue(
     "qwen3:4b-instruct",
   );
   await page
