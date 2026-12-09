@@ -302,6 +302,65 @@ def searxng_health():
     return searxng_status()
 
 
+def _job_id(id: str) -> str:
+    import re
+
+    if not re.fullmatch(r"[a-f0-9]{32}", id):
+        raise HTTPException(404, detail="Criação não encontrada.")
+    return id
+
+
+@app.get("/api/criar")
+def list_creations():
+    """"Minhas apresentações": criações prontas, da mais recente para a mais antiga."""
+    from .alto_jobs import list_jobs
+
+    return {"apresentacoes": list_jobs()}
+
+
+class RenamePayload(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    nome: str = Field(min_length=1, max_length=120)
+
+
+@app.patch("/api/criar/{id}")
+def rename_creation(id: str, payload: RenamePayload):
+    from .alto_jobs import rename_job
+
+    try:
+        return rename_job(_job_id(id), payload.nome)
+    except KeyError as exc:
+        raise HTTPException(404, detail="Criação não encontrada.") from exc
+    except ValueError as exc:
+        raise HTTPException(422, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(409, detail=str(exc)) from exc
+
+
+@app.delete("/api/criar/{id}", status_code=204)
+def delete_creation(id: str):
+    from .alto_jobs import delete_job
+
+    try:
+        delete_job(_job_id(id))
+    except KeyError as exc:
+        raise HTTPException(404, detail="Criação não encontrada.") from exc
+    except RuntimeError as exc:
+        raise HTTPException(409, detail=str(exc)) from exc
+
+
+@app.get("/api/criar/{id}/pptx")
+def download_creation(id: str):
+    from .alto_jobs import job_pptx
+
+    try:
+        path, name = job_pptx(_job_id(id))
+    except KeyError as exc:
+        raise HTTPException(404, detail="Arquivo .pptx não encontrado.") from exc
+    return FileResponse(path, filename=name,
+                        media_type="application/vnd.openxmlformats-officedocument.presentationml.presentation")
+
+
 @app.get("/api/criar/{id}")
 def creation_progress(id: str):
     import re

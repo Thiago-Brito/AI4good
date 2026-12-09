@@ -43,6 +43,94 @@ def read_job(id: str) -> dict:
     return job
 
 
+def _model_label(payload):
+    """Modelo que criou a apresentação, como aparece em "Minhas apresentações"."""
+    if payload.get("motor") == "celular":
+        return f"local · {payload.get('modelo_local') or 'padrão'}"
+    return " · ".join(str(payload[k]) for k in ("provider", "model") if payload.get(k)) or "desconhecido"
+
+
+_summaries: dict[str, tuple[float, dict]] = {}
+
+
+def list_jobs() -> list[dict]:
+    """"Minhas apresentações" (feira, etapa 6, item 3b): as criações prontas em outputs/criar/<id>/, da mais
+    recente para a mais antiga. Cada item traz título, datas, número de slides, a prévia do 1º slide e o modelo.
+    O resumo de cada trabalho fica em memória enquanto o job.json não muda."""
+    root = project_root() / "outputs/criar"
+    items = []
+    for path in root.glob("*/job.json") if root.is_dir() else ():
+        id = path.parent.name
+        if len(id) != 32 or any(c not in "0123456789abcdef" for c in id):
+            continue
+        try:
+            changed = path.stat().st_mtime
+            cached = _summaries.get(id)
+            if cached and cached[0] == changed:
+                items.append(cached[1])
+                continue
+            job = json.loads(path.read_text("utf-8"))
+            ir = (job.get("result") or {}).get("ir")
+            if job.get("state") != "completed" or not ir or not ir.get("slides") or not job["result"].get("alto"):
+                continue
+            payload = job.get("payload") or {}
+            created = next((e.get("at") for e in job.get("events") or [] if e.get("at")), None)
+            stamp = lambda t: datetime.fromtimestamp(t, timezone.utc).isoformat(timespec="seconds")  # noqa: E731
+            summary = dict(id=id, titulo=job.get("nome") or ir.get("title") or payload.get("pedido") or "Apresentação",
+                           criado_em=str(created or stamp(path.parent.stat().st_ctime)), atualizado_em=stamp(changed),
+                           slides=len(ir["slides"]), modelo=_model_label(payload), previa=ir["slides"][0],
+                           tema=ir.get("theme") or "claro", versoes=len(job.get("history") or []) + 1)
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            continue  # pasta incompleta ou job.json ilegível: fica fora da lista
+        _summaries[id] = (changed, summary)
+        items.append(summary)
+    return sorted(items, key=lambda item: item["atualizado_em"], reverse=True)
+
+
+def _idle_job(id):
+    job = read_job(id)
+    if jobs.get(id, {}).get("editing") or jobs.get(id, {}).get("state") in {"queued", "running"}:
+        raise RuntimeError("Aguarde a criação ou a edição em andamento terminar.")
+    return job
+
+
+def rename_job(id: str, name: str) -> dict:
+    """Renomeia a apresentação na lista (o título dentro dos slides não muda)."""
+    name = " ".join(name.split())
+    if not name:
+        raise ValueError("Escreva um nome para a apresentação.")
+    with lock:
+        job = _idle_job(id)
+        job["nome"] = name[:120]
+        jobs[id] = job
+        _persist(job)
+    return read_job(id)
+
+
+def delete_job(id: str) -> None:
+    """Apaga a apresentação e tudo o que foi gerado com ela (pasta outputs/criar/<id>/)."""
+    import shutil
+
+    with lock:
+        _idle_job(id)
+        jobs.pop(id, None)
+        _summaries.pop(id, None)
+        shutil.rmtree(folder(id))
+
+
+def job_pptx(id: str):
+    """Caminho do .pptx da versão atual da apresentação e o nome para baixar."""
+    job = read_job(id)
+    result = job.get("result") or {}
+    path = project_root() / (result.get("folder") or "") / "apresentacao.pptx"
+    if not result.get("folder") or not path.is_file():
+        path = folder(id) / "apresentacao.pptx"
+    if not path.is_file():
+        raise KeyError(id)
+    name = "".join(c if c.isalnum() or c in " -_" else "_" for c in (job.get("nome") or (result.get("ir") or {}).get("title") or "apresentacao"))
+    return path, (name.strip()[:80] or "apresentacao") + ".pptx"
+
+
 def _model(payload):
     from .models.factory import create_model
 

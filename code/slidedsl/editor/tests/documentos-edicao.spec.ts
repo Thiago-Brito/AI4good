@@ -11,6 +11,9 @@ test("arquivos de base fazem upload e desligam internet por padrão", async ({
     route.fulfill({ json: { models: [{ name: "mock" }] } }),
   );
   await page.route("**/api/criar", async (route) => {
+    // GET /api/criar é a lista de "Minhas apresentações"; a criação é o POST.
+    if (route.request().method() === "GET")
+      return route.fulfill({ json: { apresentacoes: [] } });
     payload = route.request().postDataJSON();
     await route.fulfill({
       json: {

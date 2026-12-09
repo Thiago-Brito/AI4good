@@ -14,6 +14,9 @@ import {exportTestData, GOOGLE_SLIDES_HINT, PPTX_MIME, savePptx, shareFile, stor
 import {benchmark, loadModel, type LocalModel} from './src/llm/llamaRn';
 import {benchmarkCall, generate, GenerationError, type GenerationResult, type Progress} from './src/pipeline/generate';
 import {applySlideVersion, changePhoto, deleteSlide, editTexts, editWithDocument, insertPhotoSlide, lightVersion, moveSlide, NEEDS_MODEL, redoSlide, removePhoto, restoreVersion, setOwnPhoto, setTheme, withSlideVersions, type EditKind, type OwnPhoto} from './src/pipeline/edit';
+import {newPresentationId, presentationMeta, type SavedMeta} from './src/pipeline/library';
+import {deletePresentation, listPresentations, openPresentation, renamePresentation, savedPptx, savePresentation} from './src/storage/library';
+import LibraryScreen from './src/screens/LibraryScreen';
 import {noVersions, pushVersion, redoVersion, undoVersion, versionLabel, type Versions} from './src/pipeline/history';
 import {pickPhoto, type PhotoOrigin} from './src/storage/photos';
 import type {ImageSource} from './src/pipeline/images';
@@ -47,7 +50,7 @@ import type {TextModel} from './src/pipeline/types';
 /** Rede do aparelho para a OpenAI (GPT com a chave do usuário). */
 const netFetch: Fetch = (url, init) => fetch(url, init);
 export default function App() {
-  const [screen, setScreen] = useState<'request' | 'model' | 'progress' | 'result'>('request');
+  const [screen, setScreen] = useState<'request' | 'model' | 'progress' | 'result' | 'library'>('request');
   const [request, setRequest] = useState(''), [slides, setSlides] = useState(5);
   const [source, setSource] = useState<SourceChoice>({mode: 'none'});
   const [selected, setSelected] = useState(suggestedModel(Device.totalMemory)), [gpu, setGpu] = useState(false);
@@ -60,6 +63,20 @@ export default function App() {
   const [result, setResult] = useState<GenerationResult | null>(null), [file, setFile] = useState('');
   // Histórico de versões da apresentação aberta (etapa 6.3): até 30 estados, sem o .pptx (refeito ao voltar).
   const [versions, setVersions] = useState<Versions<GenerationResult>>(noVersions());
+  // "Minhas apresentações" (etapa 6, item 3b): cada apresentação gerada fica salva no aparelho e é regravada a cada
+  // edição, com as versões dos slides e o histórico. `savedMeta` é o resumo da que está aberta (null = não salva).
+  const [library, setLibrary] = useState<SavedMeta[]>([]), savedMeta = useRef<SavedMeta | null>(null);
+  const refreshLibrary = () => listPresentations().then(setLibrary).catch(() => {});
+  useEffect(() => { void refreshLibrary(); }, []);
+  /** Grava o estado atual na biblioteca. Falha de disco vira aviso; a apresentação aberta continua valendo. */
+  async function persist(state: GenerationResult, history: Versions<GenerationResult>, pptxUri: string, model?: string) {
+    try {
+      const id = savedMeta.current?.id ?? newPresentationId();
+      const meta = presentationMeta(id, state, history, model ?? savedMeta.current?.model ?? '', savedMeta.current ?? undefined);
+      await savePresentation(meta, lightVersion(state), history, pptxUri);
+      savedMeta.current = meta; void refreshLibrary();
+    } catch (e) { setMessage(`Não foi possível salvar em Minhas apresentações: ${e instanceof Error ? e.message : String(e)}`); }
+  }
   const [data, setData] = useState<ReturnType<typeof testData> | null>(null);
   const [calls, setCalls] = useState(0);
   const active = useRef<AbortController | null>(null);
@@ -276,6 +293,8 @@ export default function App() {
       if (abort.signal.aborted) throw Error('Operação cancelada.');
       const uri = await storePptx(generated.pptx);
       setResult(generated); setFile(uri); diagnostics = generated.diagnostics; status = 'success'; setScreen('result');
+      savedMeta.current = null;
+      await persist(generated, noVersions(), uri, useGpt ? `GPT (OpenAI) · ${gptModel}` : selected.label);
       // O tempo de uma geração pelo GPT não serve de estimativa para o modelo local.
       const next = useGpt ? runsRef.current : {...runsRef.current, [runKey(selected.id, variant)]: {slides: generated.deck.slides.length,
         seconds: Math.round((Date.now() - started) / 1000), calls: generated.calls.length, at: new Date().toISOString()}};
@@ -314,7 +333,9 @@ export default function App() {
       const added = next.calls.slice(result.calls.length);
       if (added.length) setData(d => d ? {...d, edits: [...(d.edits ?? []), {done, wall_ms: Date.now() - started, calls: added}]} : d);
       const uri = await storePptx(next.pptx);
-      setVersions(v => pushVersion(v, lightVersion(result))); setResult(next); setFile(uri); setMessage(done);
+      const history = pushVersion(versions, lightVersion(result));
+      setVersions(history); setResult(next); setFile(uri); setMessage(done);
+      if (savedMeta.current) await persist(next, history, uri);
     } catch (e) {
       if (e instanceof OpenAIError) setGptFailed(true);
       setMessage(e instanceof Error ? e.message : String(e));
@@ -365,9 +386,36 @@ export default function App() {
     try {
       const restored = await restoreVersion(moved.state), uri = await storePptx(restored.pptx);
       setVersions(moved.versions); setResult(restored); setFile(uri); setMessage(back ? 'Edição desfeita.' : 'Edição refeita.');
+      if (savedMeta.current) await persist(restored, moved.versions, uri);
     } catch (e) {setMessage(e instanceof Error ? e.message : String(e));}
     finally {setBusy(false);}
   }
+  /** Ações da aba "Minhas apresentações". Abrir refaz o .pptx do estado salvo e volta com o carrossel e o Desfazer. */
+  const libraryAct = async (action: () => Promise<void>) => {
+    if (busy) return;
+    setBusy(true); setMessage('');
+    try { await action(); } catch (e) { setMessage(e instanceof Error ? e.message : String(e)); }
+    finally { setBusy(false); }
+  };
+  const libraryActions = {busy, currentId: result ? savedMeta.current?.id ?? null : null,
+    open: (id: string) => void libraryAct(async () => {
+      const saved = await openPresentation(id), restored = await restoreVersion(saved.result), uri = await storePptx(restored.pptx);
+      savedMeta.current = saved.meta;
+      setResult(restored); setVersions(saved.versions); setFile(uri); setData(null); setScreen('result');
+      setMessage(`“${saved.meta.title}” aberta. As versões e o histórico continuam de onde pararam.`);
+    }),
+    share: (id: string) => void libraryAct(() => shareFile(savedPptx(id), PPTX_MIME)),
+    rename: (meta: SavedMeta, name: string) => void libraryAct(async () => {
+      const next = await renamePresentation(meta, name);
+      if (savedMeta.current?.id === meta.id) savedMeta.current = {...savedMeta.current, title: next.title};
+      await refreshLibrary();
+    }),
+    remove: (id: string) => void libraryAct(async () => {
+      await deletePresentation(id);
+      // A que está aberta continua na tela, mas deixa de ser salva.
+      if (savedMeta.current?.id === id) savedMeta.current = null;
+      await refreshLibrary(); setMessage('Apresentação apagada.');
+    })};
   const editor = {busy, canUndo: versions.past.length > 0, canRedo: versions.future.length > 0, version: versionLabel(versions),
     sharedDocument: sharedDocument?.name ?? null,
     useDocument: (index: number, instruction: string, kind: EditKind | undefined, insert: boolean) => void useDocument(index, instruction, kind, insert),
@@ -399,6 +447,7 @@ export default function App() {
       <Button secondary={screen !== 'request'} disabled={busy} onPress={() => setScreen('request')}>Pedido</Button>
       <Button secondary={screen !== 'model'} disabled={busy} onPress={() => setScreen('model')}>Modelo</Button>
       {result ? <Button secondary={screen !== 'result'} disabled={busy} onPress={() => setScreen('result')}>Resultado</Button> : null}
+      <Button secondary={screen !== 'library'} disabled={busy} onPress={() => {void refreshLibrary(); setScreen('library');}}>Minhas apresentações</Button>
     </View>
     {message ? <Text accessibilityLiveRegion="polite" style={styles.error}>{message}</Text> : null}
     {gptFailed && useGpt ? <Button secondary disabled={busy} onPress={backToLocal}>Voltar ao modelo local</Button> : null}
@@ -417,6 +466,7 @@ export default function App() {
       // Sem login do Google no app: o .pptx vai pela folha de compartilhamento do sistema (Android e iOS).
       onGoogleSlides={() => void act(async () => {setMessage(GOOGLE_SLIDES_HINT); await shareFile(file, PPTX_MIME, 'Abrir no Google Slides');})}
       onSave={() => void act(async () => {if (await savePptx(file)) setMessage('PowerPoint salvo na pasta escolhida.');})}/> : null}
+    {screen === 'library' ? <LibraryScreen items={library} actions={libraryActions}/> : null}
     {data ? <Button secondary disabled={busy} onPress={() => void act(() => exportTestData(data))}>Exportar dados do teste</Button> : null}
     <StatusBar style="dark"/>
   </ScrollView>;

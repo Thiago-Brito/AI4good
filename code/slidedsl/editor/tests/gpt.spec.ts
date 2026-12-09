@@ -107,6 +107,9 @@ async function setup(
     }),
   );
   await page.route("**/api/criar", async (route) => {
+    // GET /api/criar é a lista de "Minhas apresentações"; a criação é o POST.
+    if (route.request().method() === "GET")
+      return route.fulfill({ json: { apresentacoes: [] } });
     calls.criar.push(route.request().postDataJSON());
     await route.fulfill({ json: job });
   });

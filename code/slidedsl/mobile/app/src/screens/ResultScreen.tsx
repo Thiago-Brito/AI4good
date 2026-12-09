@@ -194,7 +194,7 @@ function VersionCarousel({number, versions, current, dark, images, busy, onUse}:
   </View>;
 }
 /** Miniatura com o fundo do tema e as fotos do slide, como no .pptx (render.ts do núcleo). */
-function Thumbnail({slide, dark, images}: {slide: Slide; dark: boolean; images: Record<string, string>}) {
+export function Thumbnail({slide, dark, images}: {slide: Slide; dark: boolean; images: Record<string, string>}) {
   const [width, setWidth] = useState(280), scale = width / 1280;
   return <View accessibilityLabel={`Miniatura do slide ${slide.number}`} onLayout={e => setWidth(e.nativeEvent.layout.width)}
     style={{width: '100%', aspectRatio: 16 / 9, backgroundColor: dark ? '#14233D' : '#F6F8FC', overflow: 'hidden', borderWidth: 1, borderColor: '#CBD5E1'}}>

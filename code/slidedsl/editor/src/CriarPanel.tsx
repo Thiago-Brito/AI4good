@@ -7,6 +7,7 @@ import type { BaseDocument } from "./BaseDocuments";
 import { AltoSlideEdits } from "./AltoSlideEdits";
 import type { SlideVersions } from "./AltoSlideEdits";
 import { OpenAISettings } from "./OpenAISettings";
+import { MyPresentations } from "./MyPresentations";
 import type { Providers } from "./OpenAISettings";
 
 type Provider = "ollama" | "llamacpp" | "openai";
@@ -64,6 +65,8 @@ type CriarJob = {
   result: CriarResult | null;
   error: string | null;
   usage?: Usage | null;
+  /** Pedido da criação (motor e modelo que criaram a apresentação). */
+  payload?: { motor?: string; provider?: string };
   history?: string[];
   /** Versões desfeitas, que o botão "Refazer" recupera. */
   future?: string[];
@@ -341,6 +344,23 @@ export function CriarPanel({
     }
   };
 
+  /** "Minhas apresentações": abre uma criação guardada para continuar editando (carrossel e Desfazer voltam juntos). */
+  const openSaved = async (id: string) => {
+    const response = await fetch("/api/criar/" + id);
+    if (!response.ok) throw new Error("Não foi possível abrir a apresentação.");
+    const saved: CriarJob = await response.json();
+    jobGpt.current =
+      saved.payload?.motor !== "celular" &&
+      saved.payload?.provider === "openai";
+    setError("");
+    setJob(saved);
+    const r = saved.result;
+    if (r?.source && r.ir) onLoad(r.source, r.ir, r.diagnostics ?? []);
+    onStatus(
+      "Apresentação aberta. As versões e o histórico continuam de onde pararam.",
+    );
+  };
+
   const result = job?.result;
   const edit = async (payload: Record<string, unknown>) => {
     if (!job || editing) return;
@@ -409,6 +429,15 @@ export function CriarPanel({
         onChange={(value) => {
           setDocuments(value);
           if (value.length) setPesquisar(false);
+        }}
+      />
+      <MyPresentations
+        disabled={disabled || editing}
+        currentId={job?.state === "completed" ? job.id : null}
+        refresh={job}
+        onOpen={openSaved}
+        onDeleted={(id) => {
+          if (job?.id === id) setJob(null);
         }}
       />
       <OpenAISettings

@@ -42,6 +42,9 @@ test("OpenAI envia limites, mantém modelo remoto e mostra consumo parcial", asy
     cost_usd: null,
   };
   await page.route("**/api/criar", async (route) => {
+    // GET /api/criar é a lista de "Minhas apresentações"; a criação é o POST.
+    if (route.request().method() === "GET")
+      return route.fulfill({ json: { apresentacoes: [] } });
     payload = route.request().postDataJSON();
     await route.fulfill({
       json: {
