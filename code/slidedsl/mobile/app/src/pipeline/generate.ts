@@ -11,6 +11,7 @@ import {altoFormatHint, altoToJson, slideGrammar, truncatedPaths, withCompilerLi
  * folgados do JSON; ou a mesma gramática com os limites de texto do compilador (gramatica_limites). */
 export type SlideMode = 'json' | 'gramatica' | 'gramatica_limites';
 import {checkCancelled, type CallRecord, type JsonSchema, type TextModel} from './types.js';
+import {withPrefix} from './prefixCache.js';
 export interface Progress {stage: string; slide?: number; total: number}
 export interface GenerationResult {
   deck: AltoDeck; ir: Presentation; pptx: ArrayBuffer; diagnostics: Diagnostic[];
@@ -525,7 +526,8 @@ export async function generate(options: GenerateOptions): Promise<GenerationResu
   if (!request.trim() || request.length > 600) throw Error('Escreva um pedido de até 600 caracteres.');
   if (!Number.isInteger(n) || n < 4 || n > 8) throw Error('Escolha de 4 a 8 slides.');
   const start = Date.now(), maxCalls = 1 + 2 * n + (choice.mode === 'none' ? 0 : choice.mode === 'document' ? MAX_EXTRACT_CALLS : 1);
-  const recorder = new Recorder(model, maxCalls, signal, options.onCalls);
+  // Modo feira: as instruções já lidas ficam em disco e são recarregadas (prefixCache.ts).
+  const recorder = new Recorder(options.fast ? withPrefix(model) : model, maxCalls, signal, options.onCalls);
   const progress = (stage: string, slide?: number) => { checkCancelled(signal); options.onProgress?.({stage, slide, total: n}); };
   progress(choice.mode === 'none' ? 'Sem pesquisa' : 'Extraindo fatos da fonte');
   const source = await collectFacts(choice, request, recorder, options.fetchJson, signal, options.readDocument, progress, options.onDocument,

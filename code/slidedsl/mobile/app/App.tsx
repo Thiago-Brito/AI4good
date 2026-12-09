@@ -1,6 +1,6 @@
 import {StatusBar} from 'expo-status-bar';
 import {useEffect, useRef, useState} from 'react';
-import {ActivityIndicator, AppState, ScrollView, Text, View} from 'react-native';
+import {AppState, ScrollView, Text, View} from 'react-native';
 import * as Device from 'expo-device';
 import {ExpoSpeechRecognitionModule} from 'expo-speech-recognition';
 import RequestScreen from './src/screens/RequestScreen';
@@ -38,6 +38,7 @@ import {testData} from './src/pipeline/testData';
 import {bestVariant, estimateSeconds, fairModel, FAIR_MODELS, FAIR_SLIDES, formatDuration, runKey, VARIANTS, type BenchRow, type RunTime} from './src/pipeline/tuning';
 import {readSettings, writeSettings} from './src/storage/settings';
 import {deviceSnapshot} from './src/device';
+import {prefixFiles} from './src/storage/sessions';
 export default function App() {
   const [screen, setScreen] = useState<'request' | 'model' | 'progress' | 'result'>('request');
   const [request, setRequest] = useState(''), [slides, setSlides] = useState(5);
@@ -60,7 +61,8 @@ export default function App() {
   const keeper = useRef(new ModelKeeper<LocalModel>((key, onProgress) => {
     const [id, device, variant] = key.split('|'), spec = models.find(m => m.id === id);
     if (!spec) throw Error('Modelo desconhecido.');
-    return loadModel(modelUri(spec), device === 'gpu', onProgress, VARIANTS.find(v => v.id === variant)?.tuning);
+    return loadModel(modelUri(spec), device === 'gpu', onProgress, VARIANTS.find(v => v.id === variant)?.tuning,
+      {files: prefixFiles, model: `${spec.id}-${spec.bytes}`});
   })).current;
   // Modo feira (etapa 3.5): modelo mais leve e até 5 slides. O ajuste do teste de velocidade é uma chave à parte,
   // desligada por padrão: no emulador (08/12/2026) o teste curto não previu o tempo de uma geração inteira.
@@ -250,8 +252,11 @@ export default function App() {
     if (!result || busy) return;
     setBusy(true); setMessage('');
     try {
-      const next = await change(result);
+      const started = Date.now(), next = await change(result);
       if (!next) return;
+      // Chamadas à IA desta edição entram nos dados do teste exportados.
+      const added = next.calls.slice(result.calls.length);
+      if (added.length) setData(d => d ? {...d, edits: [...(d.edits ?? []), {done, wall_ms: Date.now() - started, calls: added}]} : d);
       const uri = await storePptx(next.pptx);
       setHistory(h => [...h.slice(-9), result]); setResult(next); setFile(uri); setMessage(done);
     } catch (e) {setMessage(e instanceof Error ? e.message : String(e));}
@@ -324,7 +329,8 @@ export default function App() {
       fair={fair} setFair={on => void setFair(on)} bench={measured} benchAt={bench?.model === selected.id ? bench.at : null}
       best={best} estimate={estimate} slides={slides} locked={busy} onBenchmark={() => void runBenchmark()} selected={selected} onSelect={setSelected} gpu={gpu} setGpu={setGpu} grammarSlides={grammarSlides} setGrammarSlides={setGrammarSlides} photos={photos} setPhotos={setPhotos}/> : null}
     {screen === 'progress' ? <>
-      <ActivityIndicator size="large"/><Text accessibilityLiveRegion="polite" style={styles.heading}>{progress.stage}</Text>
+      {/* Sem indicador animado: no emulador (08/12/2026) a animação contínua disputava CPU com o modelo durante toda a geração. */}
+      <Text accessibilityLiveRegion="polite" style={styles.heading}>⏳ {progress.stage}</Text>
       {documentInfo ? <Text style={styles.text}>{documentInfo.name} · {documentInfo.type.toUpperCase()} · {documentInfo.pages === null ? 'sem paginação' : `${documentInfo.pages} páginas`} · {documentInfo.characters} caracteres · {documentInfo.chunks_used}/{documentInfo.chunks_total} trechos · {documentInfo.facts_used} fatos</Text> : null}
       <Text style={styles.text}>{progress.slide ? `Slide ${progress.slide}/${progress.total} · ` : ''}{calls} chamadas realizadas</Text>
       <Button secondary onPress={() => {active.current?.abort(); setProgress(p => ({...p, stage: 'Cancelando; aguardando liberação do modelo'}));}}>Cancelar</Button>

@@ -26,7 +26,8 @@ async function llama(overrides = {}) {
     seen.init = params; seen.inits.push(params);
     if (overrides.failGpu && params.n_gpu_layers) throw Error('GPU sem suporte');
     return context;
-  }}, '../pipeline/types': {checkCancelled}, '../pipeline/tuning': await import('../outputs/tests/pipeline/tuning.js')});
+  }}, '../pipeline/types': {checkCancelled}, '../pipeline/tuning': await import('../outputs/tests/pipeline/tuning.js'),
+    '../pipeline/prefixCache': await import('../outputs/tests/pipeline/prefixCache.js')});
   return {seen, context, mod};
 }
 test('adaptador llama real: CPU padrão, contexto 4096, JSON Schema nativo e timings', async () => {

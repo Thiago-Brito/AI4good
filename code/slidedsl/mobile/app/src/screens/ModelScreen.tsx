@@ -4,6 +4,7 @@ import * as Device from 'expo-device';
 import * as DocumentPicker from 'expo-document-picker';
 import {models, modelAllowed, suggestedModel, type ModelSpec} from '../models';
 import {deleteModel, importModel, isDownloaded, ModelDownload} from '../storage/models';
+import {clearPrefixes} from '../storage/sessions';
 import {callSeconds, FAIR_SLIDES, formatDuration, VARIANTS, type BenchRow, type RunTime} from '../pipeline/tuning';
 import {Button, styles} from '../ui';
 export default function ModelScreen({selected, onSelect, gpu, setGpu, grammarSlides, setGrammarSlides, photos, setPhotos, tuned, setTuned, runDefault, runTuned, fair, setFair, bench, benchAt, best, estimate, slides, locked, onBenchmark}: {
@@ -79,7 +80,7 @@ export default function ModelScreen({selected, onSelect, gpu, setGpu, grammarSli
     <Button disabled={busy || !selected.url || !modelAllowed(selected, Device.totalMemory)} onPress={() => void download()}>{selected.url ? 'Baixar / retomar selecionado' : 'Este modelo só por importação'}</Button>
     <Button secondary disabled={busy || !modelAllowed(selected, Device.totalMemory)} onPress={() => void importFile()}>Importar arquivo .gguf do aparelho</Button>
     {busy ? <Button secondary onPress={() => {void downloader.pause().then(() => setMessage('Download pausado; pronto para retomar.')).catch(e => setMessage(String(e)));}}>Pausar download</Button> : null}
-    <Button secondary disabled={busy} onPress={() => {void deleteModel(selected).then(refresh).then(() => setMessage('Modelo e download parcial apagados.')).catch(e => setMessage(String(e)));}}>Apagar selecionado</Button>
+    <Button secondary disabled={busy} onPress={() => {void deleteModel(selected).then(clearPrefixes).then(refresh).then(() => setMessage('Modelo e download parcial apagados.')).catch(e => setMessage(String(e)));}}>Apagar selecionado</Button>
     <Text accessibilityLiveRegion="polite" style={styles.text}>{message}{busy ? ` · ${Math.round(fraction * 100)}%` : ''}</Text>
   </>;
 }

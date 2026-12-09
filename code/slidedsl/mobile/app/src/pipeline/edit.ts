@@ -10,6 +10,7 @@ import {splitSentences, literalClaim} from './sentences.js';
 import type {DocumentText} from './documents.js';
 import {Recorder} from './usage.js';
 import {checkCancelled, type TextModel} from './types.js';
+import {withPrefix} from './prefixCache.js';
 
 export class EditError extends Error {
   constructor(message: string, readonly diagnostics: Diagnostic[] = []) { super(message); }
@@ -224,7 +225,7 @@ export async function redoSlide(result: GenerationResult, index: number, instruc
   const slides = result.deck.slides, plan = result.outline.slides[index], current = slides[index];
   if (!plan || !current) throw new EditError('Slide fora da apresentação.');
   // Até 2 tentativas de 2 chamadas: a 2ª só se a 1ª devolver o mesmo texto (o 0.6B copiava a versão atual).
-  const ids = Object.keys(result.facts), recorder = new Recorder(model, 4, options.signal);
+  const ids = Object.keys(result.facts), recorder = new Recorder(result.fast ? withPrefix(model) : model, 4, options.signal);
   const ctx: SlideContext = {request: result.request, deck: result.deck, facts: result.facts, ids,
     mode: ids.length ? 'with_facts' : 'without_facts', slideMode: result.slideMode, recorder, repairTruncated: false,
     summary: result.outline.slides.map((s, i) => `${i + 1}. ${s.tipo}: ${s.mensagem}`).join('\n'),
@@ -367,7 +368,7 @@ export async function editWithDocument(result: GenerationResult, index: number, 
   const numbered = kind === 'grafico' ? numericFacts(doc, ask) : [];
   if (kind === 'grafico' && numbered.length < 2 && new Set(numbered.flatMap(f => [...numberTokens(String(f.quote))])).size < 2) throw new EditError(NO_NUMBERS);
   if (!options.model) throw new EditError(NEEDS_MODEL);
-  const recorder = new Recorder(options.model, (options.maxReads ?? 2) + 4, options.signal);
+  const recorder = new Recorder(result.fast ? withPrefix(options.model) : options.model, (options.maxReads ?? 2) + 4, options.signal);
   let found: Facts[string][] = numbered;  // gráfico sem tabela: as frases com número são os fatos; a IA só monta as barras
   if (kind !== 'grafico') {
     const collected = await collectDocument(doc, ask || `Apresente os pontos principais do documento ${doc.name}`, recorder, options.signal,
