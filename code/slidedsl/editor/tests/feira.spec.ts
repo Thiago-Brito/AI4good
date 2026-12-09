@@ -375,10 +375,10 @@ test("caixa única por slide, escrevendo: comando conhecido não usa IA; o resto
   await expect(field).toHaveValue("");
 
   // Texto que parece comando, mas era um pedido para a IA: a confirmação oferece "Pedir à IA".
-  await field.fill("muda o título para algo mais curto");
+  await field.fill("troca o título por outro");
   await send.click();
   await expect(confirm).toContainText(
-    "Trocar o título do slide 3 para “Algo mais curto”?",
+    "Trocar o título do slide 3 para “Outro”?",
   );
   await confirm.getByRole("button", { name: "Pedir à IA" }).click();
   await expect
@@ -386,8 +386,38 @@ test("caixa única por slide, escrevendo: comando conhecido não usa IA; o resto
     .toEqual({
       acao: "refazer",
       slide: 3,
-      instrucao: "muda o título para algo mais curto",
+      instrucao: "troca o título por outro",
     });
+
+  // "algo mais curto" não é o texto do título: o pedido já vai para a IA (teste real de 09/12/2026).
+  await field.fill("muda o título para algo mais curto");
+  await send.click();
+  await expect(confirm).toContainText(
+    "Refazer o slide 3 com a IA: “Muda o título para algo mais curto”?",
+  );
+  await confirm.getByRole("button", { name: "Cancelar" }).click();
+
+  // Frases naturais de visitante viram comando, sem IA.
+  await field.fill("pode apagar esse slide");
+  await send.click();
+  await expect(confirm).toContainText("Excluir o slide 3?");
+  await confirm.getByRole("button", { name: "Cancelar" }).click();
+
+  // "no slide N ...": na caixa do slide N é o comando; na caixa de outro slide, nada vai para a IA.
+  await field.fill("no slide 3 o título é Nossa horta");
+  await send.click();
+  await expect(confirm).toContainText(
+    "Trocar o título do slide 3 para “Nossa horta”?",
+  );
+  await confirm.getByRole("button", { name: "Cancelar" }).click();
+  const before = sent.length;
+  await field.fill("no slide 2 sobe");
+  await send.click();
+  await expect(confirm).toContainText("Use a caixa do slide 2.");
+  await expect(confirm.getByRole("button", { name: "Confirmar" })).toHaveCount(
+    0,
+  );
+  expect(sent).toHaveLength(before);
 });
 
 test("navegador sem reconhecimento de fala: os botões de voz não aparecem", async ({

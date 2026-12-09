@@ -79,7 +79,9 @@ def list_jobs() -> list[dict]:
             summary = dict(id=id, titulo=job.get("nome") or ir.get("title") or payload.get("pedido") or "Apresentação",
                            criado_em=str(created or stamp(path.parent.stat().st_ctime)), atualizado_em=stamp(changed),
                            slides=len(ir["slides"]), modelo=_model_label(payload), previa=ir["slides"][0],
-                           tema=ir.get("theme") or "claro", versoes=len(job.get("history") or []) + 1)
+                           tema=ir.get("theme") or "claro",
+                           # Estados guardados: os anteriores, o atual e os desfeitos (como presentationMeta do app).
+                           versoes=len(job.get("history") or []) + 1 + len(job.get("future") or []))
         except (OSError, ValueError, KeyError, TypeError, AttributeError):
             continue  # pasta incompleta ou job.json ilegível: fica fora da lista
         _summaries[id] = (changed, summary)
@@ -322,7 +324,9 @@ def _add_facts(out, added, topic):
 
 def edit_job(id, payload):
     from . import slide_versions
-    from .alto_edit import ajustar_alto, export_edit, refazer_slide
+    from .alto import parse_alto
+    from .alto_edit import ajustar_alto, estilo_recusado, export_edit, refazer_slide
+    from .diagnostics import DSLException
     from .model_usage import RecordedModel
     from .research import Dossier
 
@@ -364,7 +368,8 @@ def edit_job(id, payload):
                                          payload.get("ia_modelo") if payload.get("ia") == "local" and payload.get("ia_modelo")
                                          else job["payload"]["modelo_local"])
             elif action == "refazer":
-                tracked = RecordedModel(_edit_model(job, payload), revision, max_calls=2)
+                # 1 chamada + 1 reparo e, se o slide voltar idêntico ou não encurtar, mais 1 tentativa (refazer_slide).
+                tracked = RecordedModel(_edit_model(job, payload), revision, max_calls=3)
                 outline = json.loads((out / "roteiro.json").read_text("utf-8")) if (out / "roteiro.json").exists() else None
                 source = refazer_slide(source, payload["slide"], payload.get("instrucao") or "",
                                        facts, tracked, roteiro=outline)
@@ -400,7 +405,15 @@ def edit_job(id, payload):
                 # Foto anexada ao pedido (etapa 6 da feira): a IA refaz o slide e a foto entra no resultado pelo
                 # mesmo caminho da foto do aparelho (ajustar + foto_arquivo), como redoSlide com `photo` no celular.
                 source = ajustar_alto(source, numero=payload["slide"], foto_arquivo=payload["foto_arquivo"])
-            built = export_edit(source, revision, facts)
+            try:
+                built = export_edit(source, revision, facts)
+            except DSLException as exc:
+                # Trocar estilo: "O estilo X não comporta o texto do slide N", como no celular, em vez do A010 cru.
+                message = (estilo_recusado(parse_alto(source).theme, exc.diagnostics)
+                           if action == "ajustar" and payload.get("tema") else None)
+                if message:
+                    raise ValueError(message) from exc
+                raise
             previous_path = revision / "anterior.json"
             previous_path.write_text(json.dumps(job["result"], ensure_ascii=False), "utf-8")
             job.setdefault("history", []).append(str(previous_path.relative_to(out)))

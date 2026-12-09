@@ -48,7 +48,10 @@ def track(previous, old_source, old_ir, new_source, new_ir, limit=SLIDE_VERSION_
             out.append(versions[i])
             continue
         base = versions[i] or {"items": [{"alto": old[i], "ir": old_ir[i]}], "current": 0}
-        items = ([*base["items"], {"alto": text, "ir": new_ir[i]}])[-max(2, limit):]
+        items = [*base["items"], {"alto": text, "ir": new_ir[i]}]
+        # No limite, a primeira versão (a original do slide) fica sempre: sai a segunda mais antiga.
+        while len(items) > max(2, limit):
+            del items[1]
         out.append({"items": items, "current": len(items) - 1})
     return out
 

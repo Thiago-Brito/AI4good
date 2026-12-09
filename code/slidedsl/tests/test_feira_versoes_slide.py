@@ -78,9 +78,11 @@ def test_trocar_de_versao_e_um_estado_do_historico_e_as_versoes_acompanham_mover
 
 def test_limite_de_10_versoes_por_slide(job):  # noqa: F811
     assert slide_versions.SLIDE_VERSION_LIMIT == 10
+    original = titles(alto_jobs.read_job(job))[1]
     for k in range(13):
         state = retitle(job, 2, f"Versão número {k + 1}")
     entry = versions(state)[1]
     assert len(entry["items"]) == 10 and entry["current"] == 9
-    assert parse_title(entry["items"][0]["alto"]) == "Versão número 4"
+    # No limite a original fica sempre; sai a segunda mais antiga.
+    assert [parse_title(i["alto"]) for i in entry["items"]] == [original] + [f"Versão número {k}" for k in range(5, 14)]
     assert titles(state)[1] == "Versão número 13"

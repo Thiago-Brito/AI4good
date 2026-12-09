@@ -36,7 +36,9 @@ test('escolher uma versão antiga não apaga as outras; edição nova parte dela
   names = ['A', 'B4'];
   for (let k = 5; k <= 15; k++) { v = trackSlideVersions(v, deck(names), deck(['A', `B${k}`])); names = ['A', `B${k}`]; }
   assert.equal(SLIDE_VERSION_LIMIT, 10);
-  assert.equal(v[1].items.length, 10); assert.equal(v[1].current, 9); assert.deepEqual(titles(v[1]).slice(0, 1), ['B6']); assert.equal(titles(v[1]).at(-1), 'B15');
+  assert.equal(v[1].items.length, 10); assert.equal(v[1].current, 9);
+  // No limite a original (B) fica sempre; sai a segunda mais antiga.
+  assert.deepEqual(titles(v[1]), ['B', 'B7', 'B8', 'B9', 'B10', 'B11', 'B12', 'B13', 'B14', 'B15']);
   assert.equal(slideVersionLabel(1, 3), 'Versão 2 de 3');
 });
 

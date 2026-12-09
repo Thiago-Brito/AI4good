@@ -43,7 +43,9 @@ export function trackSlideVersions<S, P, V>(previous: DeckVersions<S, P, V> | un
   return now.map((text, i) => {
     if (text === old[i]) return versions[i];
     const base = versions[i] ?? {items: [{slide: before.slides[i], plan: before.plans[i], preview: before.previews[i]}], current: 0};
-    const items = [...base.items, {slide: after.slides[i], plan: after.plans[i], preview: after.previews[i]}].slice(-Math.max(2, limit));
+    const all = [...base.items, {slide: after.slides[i], plan: after.plans[i], preview: after.previews[i]}];
+    // No limite, a primeira versão (a original do slide) fica sempre: saem as mais antigas depois dela.
+    const extra = all.length - Math.max(2, limit), items = extra > 0 ? [all[0], ...all.slice(1 + extra)] : all;
     return {items, current: items.length - 1};
   });
 }

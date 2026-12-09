@@ -57,6 +57,12 @@ CHANGE_VERBS = ("transform", "vire", "virar", "mude", "mudar", "converta", "conv
                 "resuma em", "em um grafico", "em grafico", "em topicos", "em etapas", "em numeros")
 
 
+# Frase do pedido quando o tipo do slide fica. A versão anterior ("Mantenha o tipo atual e todo o conteúdo que a
+# instrução não mandar remover") fazia o 4B copiar o slide em pedidos de tom ("explique para crianças").
+KEEP_KIND = ("Mantenha o tipo atual ({kind}) e as ideias do slide, mas reescreva o texto para cumprir a instrução: "
+             "a nova versão não pode ser igual ao slide atual.\n")
+
+
 def _plain(text):
     import unicodedata
 
@@ -74,6 +80,104 @@ def allowed_kinds(instrucao: str, current: str) -> list[str]:
     return requested or [current]
 
 
+# Mensagens iguais às do celular (mobile/app/src/pipeline/edit.ts).
+SAME_SLIDE = "A IA devolveu o mesmo slide; tente um pedido mais específico."
+NEEDS_NUMBERS = "Para virar gráfico preciso de números: use um documento ou uma planilha (CSV)."
+ALREADY_SHORT = "Este slide já está curto; não consegui encurtar mais."
+NUMERIC_KINDS = {"grafico", "numeros"}
+# Pedido de tamanho ("deixa mais curto", "resuma", "menos texto"): o resultado é conferido (teste real de 09/12/2026:
+# o 4B encurtou 4% e o 0.6B do celular devolveu o slide mais longo). "curto" sozinho não basta: "fale de reuniões
+# curtas" é assunto, não tamanho. Mesma expressão em edit.ts.
+SHORTER = (r"\b(?:mais|bem|tao|muito) curt[oa]s?\b|\b(?:deix|fica|fique|torn)\w* (?:\w+ ){0,3}curt[oa]s?\b"
+           r"|resum|encurt|menos texto|enxug|reduz")
+SHORTER_PART = ("titulo", "rotulo", "legenda")
+SHORTER_GOAL = .9  # "mais curto" = no máximo 90% dos caracteres visíveis do slide atual
+
+
+def wants_shorter(instrucao: str) -> bool:
+    import re
+
+    text = _plain(instrucao)
+    # "muda o título para algo mais curto" pede outro título, não o slide inteiro mais curto.
+    return re.search(SHORTER, text) is not None and not any(w in text for w in SHORTER_PART)
+
+
+def has_number_fact(facts) -> bool:
+    """Há algum fato com número (para um slide de números ou gráfico não sair com valores inventados)?"""
+    from .alto import number_tokens
+
+    return any(number_tokens(f"{f.get('claim') or ''} {f.get('quote') or ''} {f.get('value') or ''}")
+               for f in (facts or {}).values())
+
+
+def visible_text(slide: AltoSlide) -> str:
+    """Texto visível do slide, uma linha por campo (porte de visibleText de edit.ts)."""
+    lines = [slide.title, slide.subtitle, slide.text, slide.caption, slide.unit]
+    lines += [f"- {i.label}: {i.detail or ''}" for i in slide.items]
+    for side in slide.sides:
+        lines += [f"[{side.name}]"] + [f"- {i.label}: {i.detail or ''}" for i in side.items]
+    lines += [f"- {v.value}: {v.label}" for v in slide.values]
+    lines += [f"- {m.date} {m.label}: {m.detail or ''}" for m in slide.milestones]
+    lines += [f"- {b.label}: {b.value}" for b in slide.bars]
+    return "\n".join(str(x) for x in lines if x)
+
+
+def cut_clause(text: str, limit: int, minimum: int = 12) -> str:
+    """Texto até a última frase ou oração completa (ponto, vírgula, ponto e vírgula, dois-pontos, travessão) que
+    cabe em `limit`; "" se nenhuma cabe. Nunca corta no meio da frase ("…como cozinhar ou organizar"). Mesma regra
+    de cutClause (generate.ts)."""
+    import re
+
+    t = (text or "").strip()
+    if len(t) <= limit:
+        return t
+    best = ""
+    for m in re.finditer(r"[.!?;:,](?=\s)|\s[—–-](?=\s)", t):
+        head = t[:m.start()].rstrip()
+        if len(head) >= limit:
+            break
+        if len(head) >= minimum and len(head.split()) >= 3:
+            best = head
+    return best + "." if best and t[-1] in ".!?" else best
+
+
+# Palavras em que o corte na palavra inteira também não pode terminar ("…organiza os objetos antes"); igual em edit.ts.
+_SOFT_END = {"antes", "depois", "como", "mais", "menos", "quando", "onde", "porque", "pois", "mas", "muito", "cada",
+             "seu", "sua", "seus", "suas", "são", "foi", "ser", "está", "tem", "pode"}
+
+
+def _word_cut(detail: str, limit: int) -> str:
+    """Último recurso do encurtamento: corte na palavra inteira, sem terminar em preposição, artigo ou advérbio solto."""
+    words = short_title(detail, limit).rstrip(".").split(" ")
+    while len(words) > 3 and words[-1].lower().rstrip(",;:") in _SOFT_END | _TRAILING:
+        words.pop()
+    short = " ".join(words).rstrip(",;:")
+    return short + "." if detail.endswith(".") else short
+
+
+def encurtar_slide(slide: AltoSlide, goal: int) -> AltoSlide:
+    """Encurtamento sem IA até o texto visível ter no máximo `goal` caracteres: os rótulos ficam; cada detalhe é
+    cortado na última oração completa que cabe em 60% dele; se não bastar, sai o último item (com 3 ou mais) e, por
+    fim, os detalhes são cortados na palavra inteira. Mesma regra de shortenSlide (edit.ts)."""
+    out = slide.model_copy(deep=True)
+    details = [*out.items, *(i for side in out.sides for i in side.items), *out.milestones]
+    cut = set()
+    for holder in details:
+        detail = (holder.detail or "").strip()
+        short = cut_clause(detail, max(40, int(len(detail) * .6))) if detail else ""
+        if short and len(short) < len(detail):
+            holder.detail = short
+            cut.add(id(holder))
+    if len(visible_text(out)) > goal and len(out.items) >= (4 if out.cycle else 3):
+        out.items.pop()
+    if len(visible_text(out)) > goal:
+        for holder in details:
+            detail = (holder.detail or "").strip()
+            if id(holder) not in cut and len(detail) > 40:
+                holder.detail = _word_cut(detail, max(40, int(len(detail) * .6)))
+    return out
+
+
 def refazer_slide(deck_slda, numero, instrucao, fatos, modelo, *, roteiro=None, repair_max=1):
     if not instrucao.strip() or len(instrucao) > 2000:
         raise ValueError("Escreva uma instrução de 1 a 2000 caracteres.")
@@ -85,6 +189,16 @@ def refazer_slide(deck_slda, numero, instrucao, fatos, modelo, *, roteiro=None, 
     # Ciclo é etapas com cycle: refazer mantém o ciclo (antes voltava a etapas comuns).
     current_kind = "ciclo" if current.cycle else current.kind
     kinds = allowed_kinds(instrucao, current_kind)
+    # Números e gráfico só com números de verdade: sem fato com número, o pedido de virar gráfico é recusado antes
+    # de chamar o modelo (teste real de 09/12/2026: o 4B devolveu barras 100, 90, 80 inventadas e o A007 era só aviso).
+    numbered = has_number_fact(facts)
+    if not numbered:
+        kinds = [k for k in kinds if k not in NUMERIC_KINDS or k == current_kind]
+        if not kinds:
+            raise ValueError(NEEDS_NUMBERS)
+    keeps_kind = kinds == [current_kind]
+    shorter = keeps_kind and wants_shorter(instrucao)
+    before = visible_text(current)
     variants = []
     for kind in kinds:
         variants.append({"type": "object", "properties": {
@@ -96,41 +210,103 @@ def refazer_slide(deck_slda, numero, instrucao, fatos, modelo, *, roteiro=None, 
                  if abs(i - (numero - 1)) == 1]
     outline = roteiro or [{"numero": i + 1, "tipo": s.kind, "titulo": s.title}
                            for i, s in enumerate(deck.slides)]
-    user = (f"Deck: {deck.title}\nRoteiro: {json.dumps(outline, ensure_ascii=False)}\n"
+    base = (f"Deck: {deck.title}\nRoteiro: {json.dumps(outline, ensure_ascii=False)}\n"
             f"Slide atual {numero}:\n{print_slide(current)}\nVizinhos (não repetir):\n"
             + "\n".join(neighbors) + f"\nInstrução: {instrucao}\n"
-            + (f"Mantenha o tipo atual ({current_kind}) e todo o conteúdo que a instrução não "
-               "mandar remover.\n" if kinds == [current_kind]
+            + (KEEP_KIND.format(kind=current_kind) if keeps_kind
                else f"Mude o tipo do slide para: {', '.join(kinds)}.\n")
+            + (f"O texto do slide atual tem {len(before)} caracteres: a nova versão precisa ter no máximo "
+               f"{int(len(before) * .7)}. Mantenha os rótulos e encurte cada detalhe para uma frase curta.\n"
+               if shorter else "")
             + "Regras por tipo: " + json.dumps(KIND_RULES, ensure_ascii=False)
             + "\nFatos: " + facts_block(list(facts), facts, all_facts=True))
-    for attempt in range(min(1, max(0, repair_max)) + 1):
-        raw = generate_text(modelo, CONTENT_SYSTEM, user, response_schema=schema,
-                            temperature=.2, seed=42 + attempt,
-                            context={"stage": "refazer_slide", "slide": numero, "attempt": attempt})
+
+    def write(user, seed, repairs, temperature=.2):
+        """1 chamada + até `repairs` reparos (no máximo 1); devolve o slide aceito ou levanta o erro."""
+        last = min(1, max(0, repairs))
+        for attempt in range(last + 1):
+            raw = generate_text(modelo, CONTENT_SYSTEM, user, response_schema=schema,
+                                temperature=temperature, seed=seed + attempt,
+                                context={"stage": "refazer_slide", "slide": numero, "attempt": attempt})
+            try:
+                data = json.loads(raw)["slide"]
+                slide = clean_visible(json_to_slide(data["tipo"], data["conteudo"]), facts)
+                # A request to change text keeps the selected photo unless its type changes.
+                if slide.kind == current.kind and slide.kind in {"capa", "imagem"}:
+                    slide.image_file = current.image_file
+                if slide.kind == "capa":
+                    slide.author = current.author
+                parsed = parse_alto('deck "edição" {\n' + print_slide(slide) + '\n}')
+                ds = check_slide(parsed.slides[0], facts, deck.theme)
+                # Em slide de números/gráfico o número é o conteúdo: número fora dos fatos citados (A007) bloqueia,
+                # como em usar_documento e no writeSlide do celular.
+                invented = slide.kind in NUMERIC_KINDS and numbered and any(d.code == "A007" for d in ds)
+                errors = [d for d in ds if d.severity == "ERRO"]
+                repair = [d for d in ds if d.severity == "ERRO" or d.code in {"A007", "A012", "A018"}]
+                if not repair or attempt == last:
+                    if errors:
+                        raise DSLException(ds)
+                    if invented:
+                        raise ValueError(NEEDS_NUMBERS)
+                    return slide
+                feedback = diagnostics_feedback(repair)
+            except (ValueError, KeyError, TypeError, DSLException) as exc:
+                if attempt == last:
+                    raise
+                feedback = str(exc)
+            user += f"\nResposta anterior:\n{raw}\nRepare somente os problemas:\n{feedback}"
+        raise ValueError("Slide não produzido.")
+
+    def again(note, seed):
+        """Segunda tentativa (1 chamada, outra semente e temperatura maior); None se sair inválida."""
         try:
-            data = json.loads(raw)["slide"]
-            slide = clean_visible(json_to_slide(data["tipo"], data["conteudo"]), facts)
-            # A request to change text keeps the selected photo unless its type changes.
-            if slide.kind == current.kind and slide.kind in {"capa", "imagem"}:
-                slide.image_file = current.image_file
-            if slide.kind == "capa":
-                slide.author = current.author
-            parsed = parse_alto('deck "edição" {\n' + print_slide(slide) + '\n}')
-            ds = check_slide(parsed.slides[0], facts, deck.theme)
-            errors = [d for d in ds if d.severity == "ERRO"]
-            repair = [d for d in ds if d.severity == "ERRO" or d.code in {"A007", "A012", "A018"}]
-            if not repair or attempt == min(1, max(0, repair_max)):
-                if errors:
-                    raise DSLException(ds)
-                return replace_slide(deck_slda, numero, slide)
-            feedback = diagnostics_feedback(repair)
-        except (ValueError, KeyError, TypeError, DSLException) as exc:
-            if attempt == min(1, max(0, repair_max)):
-                raise
-            feedback = str(exc)
-        user += f"\nResposta anterior:\n{raw}\nRepare somente os problemas:\n{feedback}"
-    raise ValueError("Slide não produzido.")
+            return write(base + "\n" + note, seed, 0, .6)
+        except (ValueError, KeyError, TypeError, DSLException):
+            return None
+
+    def same(slide):
+        return ("ciclo" if slide.cycle else slide.kind) == current_kind and visible_text(slide) == before
+
+    retried = False
+    try:
+        slide = write(base, 42, repair_max)
+    except (ValueError, KeyError, TypeError, DSLException):
+        if not shorter:
+            raise
+        slide = None  # pedido de "mais curto": tenta de novo e, por fim, o compilador encurta o slide atual
+    if slide is not None and same(slide):
+        # O 4B devolvia o slide idêntico e o editor dizia que refez (teste real de 09/12/2026: 7 de 8 rodadas de
+        # "explique para crianças" e "use um tom mais formal"). Uma nova tentativa; se repetir, avisa (edit_job não
+        # guarda histórico nem versão quando a edição levanta erro).
+        retried = True
+        slide = again("Sua resposta anterior repetiu o slide atual sem mudanças. Reescreva as frases do slide para "
+                      f"cumprir a instrução: {instrucao}", 52)
+        if (slide is None or same(slide)) and not shorter:
+            raise ValueError(SAME_SLIDE)
+        slide = slide or current
+    if shorter:
+        goal = int(len(before) * SHORTER_GOAL)
+
+        def size(candidate):
+            return len(visible_text(candidate)) if candidate is not None else 10 ** 9
+
+        if size(slide) > goal and not retried:
+            second = again(("Sua resposta anterior não coube no slide" if slide is None else
+                            f"Sua resposta anterior ficou com {size(slide)} caracteres e o slide atual tem {len(before)}")
+                           + ". Escreva de novo, bem mais curto: uma frase curta por detalhe.", 62)
+            if size(second) < size(slide):
+                slide = second
+        if size(slide) > goal:
+            # A IA não encurtou: o compilador encurta (parte da versão da IA só se ela não ficou mais longa).
+            start = slide if size(slide) <= len(before) else current
+            cut = encurtar_slide(start, goal)
+            if len(visible_text(cut)) >= len(before):
+                raise ValueError(ALREADY_SHORT)
+            parsed = parse_alto('deck "edição" {\n' + print_slide(cut) + '\n}')
+            if any(d.severity == "ERRO" for d in check_slide(parsed.slides[0], facts, deck.theme)):
+                raise ValueError(ALREADY_SHORT)
+            slide = cut
+    return replace_slide(deck_slda, numero, slide)
 
 
 def ajustar_alto(source, *, numero=1, tema=None, foto_buscar=None, foto_arquivo=None,
@@ -248,8 +424,9 @@ def photo_candidates(current: AltoSlide, asset: str, fallback_title: str = "Foto
     for label, detail in raw:
         if not (label or "").strip():
             continue
-        detail = (detail or "").strip()
-        detail = short_title(detail, PHOTO_TEXT) if len(detail) > PHOTO_TEXT else detail
+        # Detalhe longo: fica até a última oração completa que cabe; sem oração que caiba, o item fica só com o
+        # rótulo (antes era cortado na palavra: "…como cozinhar ou organizar"). Mesma regra de photoItems (edit.ts).
+        detail = cut_clause(detail, PHOTO_TEXT)
         items.append(Item(label=short_title(label, 48), detail=detail or None))
     title = ((current.title or "").strip() or (current.text or "").strip() or fallback_title)
     caption = next((t.strip() for t in (current.caption, current.subtitle, current.text)
@@ -262,6 +439,15 @@ def photo_candidates(current: AltoSlide, asset: str, fallback_title: str = "Foto
     return [make(title, items[:3]), make(title, items[:2]),
             make(title, [Item(label=i.label) for i in items[:2]]), make(title, []),
             make(short_title(title, 32), [])]
+
+
+def estilo_recusado(tema, diagnostics):
+    """Mensagem quando o estilo não comporta o texto de um slide (A010), em vez do diagnóstico técnico. A mesma
+    frase do celular (themeRefused em edit.ts). None se a recusa foi por outro motivo."""
+    layout = next((d for d in diagnostics if d.code == "A010" and d.severity == "ERRO" and d.slide), None)
+    if layout is None:
+        return None
+    return f"O estilo {tema} não comporta o texto do slide {layout.slide}. Escolha outro estilo ou encurte esse slide."
 
 
 def foto_em_slide(source, numero, asset, facts=None, root=None):

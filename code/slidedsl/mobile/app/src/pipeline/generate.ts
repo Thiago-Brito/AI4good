@@ -61,6 +61,22 @@ export function shortTitle(text: string, max: number): string {
   out = words.join(' ').replace(/[,;:]$/, '');
   return out || text.trim().slice(0, max);
 }
+/** Texto até a última frase ou oração completa (ponto, vírgula, ponto e vírgula, dois-pontos, travessão) que cabe em
+ * `max`; '' se nenhuma cabe. Nunca corta no meio da frase ("…como cozinhar ou organizar", teste de 09/12/2026). Mesma
+ * regra de cut_clause (src/slidedsl/alto_edit.py). */
+export function cutClause(text: string | null | undefined, max: number, min = 12): string {
+  const t = Array.from((text ?? '').trim());
+  if (t.length <= max) return t.join('');
+  const pause = (i: number) => (/[.!?;:,]/.test(t[i]) && /\s/.test(t[i + 1] ?? '')) || (/\s/.test(t[i]) && /[—–-]/.test(t[i + 1] ?? '') && /\s/.test(t[i + 2] ?? ''));
+  let best = '';
+  for (let i = 0; i < t.length; i++) {
+    if (!pause(i)) continue;
+    const head = t.slice(0, i).join('').trimEnd(), size = Array.from(head).length;
+    if (size >= max) break;
+    if (size >= min && head.split(/\s+/).length >= 3) best = head;
+  }
+  return best && /[.!?]/.test(t[t.length - 1]) ? `${best}.` : best;
+}
 /** Item de tópico a partir da afirmação de um fato: rótulo = primeira oração (até 48), detalhe = o resto (até 170). */
 export function factItem(claim: string): {rotulo: string; detalhe?: string} {
   const text = claim.trim().replace(/\.$/, '');
@@ -393,8 +409,22 @@ export interface SlideContext {
   /** Modelo pequeno: o detalhe de cada item vem da frase do fato citado (ver literalDetails). */
   literalDetails?: boolean;
   fast?: boolean;
+  /** Limites mais apertados só desta chamada (edit.ts, pedido de "mais curto"): número de itens e tamanho do detalhe. */
+  limits?: {maxItems?: number; maxDetail?: number};
 }
 export const FAST_NOTES = 160;
+/** Cópia do schema com os limites de `limits`: menos itens (nunca abaixo do mínimo do tipo) e detalhes mais curtos em
+ * itens, lados e marcos. Vale para a gramática e para o modo JSON. */
+export function tightenSchema(schema: JsonSchema, limits: {maxItems?: number; maxDetail?: number}): JsonSchema {
+  const out = JSON.parse(JSON.stringify(schema)) as JsonSchema, p = (out.properties ?? {}) as Record<string, any>;
+  const detail = (list: any) => {
+    const d = list?.items?.properties?.detalhe;
+    if (d && limits.maxDetail) d.maxLength = Math.min(Number(d.maxLength ?? limits.maxDetail), limits.maxDetail);
+  };
+  if (p.itens && limits.maxItems) p.itens.maxItems = Math.max(Number(p.itens.minItems ?? 1), Math.min(Number(p.itens.maxItems ?? limits.maxItems), limits.maxItems));
+  detail(p.itens); detail(p.marcos); detail(p.lados?.items?.properties?.itens);
+  return out;
+}
 /** Chamada do teste de velocidade: um slide de tópicos como a geração escreve (mesmo sistema, mesmo formato e a
  * mesma gramática com os limites do compilador). A gramática em si custa pouco no llama.rn (emulador, 08/12/2026:
  * 5,15 tokens/s com ela contra 5,24 sem, na mesma chamada); o teste usa a chamada real para medir o que a geração faz. */
@@ -414,7 +444,8 @@ export async function writeSlide(ctx: SlideContext, plan: PlanSlide, i: number, 
   const factsBlock = (selected = ids) => JSON.stringify(Object.fromEntries(selected.slice(0, 3).filter(id => id in facts).map(id => [id,
     {claim: facts[id].claim, quote: String(facts[id].quote).slice(0, 300), kind: facts[id].kind, value: facts[id].value}])));
   const progress = ctx.progress;
-  const schema: JsonSchema = schemaWithFacts((prompts.slide_schemas as Record<string, any>)[kind][mode], ids);
+  const fullSchema: JsonSchema = schemaWithFacts((prompts.slide_schemas as Record<string, any>)[kind][mode], ids);
+  const schema = ctx.limits ? tightenSchema(fullSchema, ctx.limits) : fullSchema;
   const base = `Pedido original: ${request}\nApresentação: ${deck.title}\nRoteiro:\n${summary}\nEscreva o slide ${i + 1} (tipo ${kind}).\nMensagem: ${plan.mensagem}\nObjetivo: ${plan.objetivo}\nRegras do tipo: ${(prompts.kind_rules as Record<string, string>)[kind]}\nFatos para este slide:\n${factsBlock(plan.fatos?.length ? plan.fatos : ids)}\nTítulos já escritos (não repetir): ${[...ctx.before, ...ctx.after].map(s => s.title).join('; ')}${(() => { const w = writtenItems([...ctx.before, ...ctx.after]); return w ? `\nItens já escritos em outros slides (não repita estas ideias; use os fatos deste slide): ${w}` : ''; })()}${extra}`;
   const limited = slideMode === 'gramatica_limites' ? withCompilerLimits(schema) : null;
   const notes = (limited?.properties as Record<string, JsonSchema> | undefined)?.notas;

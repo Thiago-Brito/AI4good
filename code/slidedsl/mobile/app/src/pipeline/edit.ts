@@ -3,7 +3,7 @@
 // resultado for inválido, a edição é recusada e a versão anterior continua.
 import {buildAlto, renderPptx, type AltoDeck, type AltoSlide, type Diagnostic, type Facts, type SlideKind} from '@slidedsl/core';
 import {resolveImages, type ImageSource} from './images.js';
-import {factWeight, jsonToSlide, numberTokens, shortTitle, writeSlide, type GenerationResult, type PlanSlide, type SlideContext} from './generate.js';
+import {cutClause, factWeight, jsonToSlide, numberTokens, shortTitle, writeSlide, type GenerationResult, type PlanSlide, type SlideContext} from './generate.js';
 import {chartFromTable, pickTable, tablesFromDocument} from './chart.js';
 import {collectDocument} from './sources.js';
 import {splitSentences, literalClaim} from './sentences.js';
@@ -66,10 +66,24 @@ export async function applySlideVersion(result: GenerationResult, index: number,
 
 export const THEMES: NonNullable<AltoDeck['theme']>[] = ['claro', 'escuro', 'editorial', 'vibrante', 'natural', 'noturno'];
 
+/** Mensagem quando o estilo não comporta o texto de um slide (A010 do compilador), em vez do diagnóstico técnico.
+ * A mesma frase do PC (estilo_recusado em src/slidedsl/alto_edit.py). null se a recusa foi por outro motivo. */
+export function themeRefused(theme: string, diagnostics: Diagnostic[]): string | null {
+  const layout = diagnostics.find(d => d.code === 'A010' && d.severity === 'ERRO' && d.slide);
+  return layout ? `O estilo ${theme} não comporta o texto do slide ${layout.slide}. Escolha outro estilo ou encurte esse slide.` : null;
+}
+
 /** Estilo da apresentação (como "Trocar estilo" do editor do PC). */
-export function setTheme(result: GenerationResult, theme: NonNullable<AltoDeck['theme']>): Promise<GenerationResult> {
+export async function setTheme(result: GenerationResult, theme: NonNullable<AltoDeck['theme']>): Promise<GenerationResult> {
   if (!THEMES.includes(theme)) throw new EditError('Estilo desconhecido.');
-  return rebuild(result, result.deck.slides, result.outline.slides, theme);
+  try {
+    return await rebuild(result, result.deck.slides, result.outline.slides, theme);
+  } catch (e) {
+    // Teste de 09/12/2026: a tela mostrava "Edição recusada: A010 ..." ao trocar para editorial/natural.
+    const message = e instanceof EditError ? themeRefused(theme, e.diagnostics) : null;
+    if (message) throw new EditError(message, (e as EditError).diagnostics);
+    throw e;
+  }
 }
 
 /** Remove a foto do slide (fica o layout de cartões, como "Remover foto" do PC). */
@@ -141,7 +155,9 @@ function photoItems(slide: AltoSlide): {rotulo: string; detalhe?: string}[] {
     ...(slide.values ?? []).map(v => ({label: v.value, detail: v.label})),
     ...(slide.bars ?? []).map(b => ({label: b.label, detail: `${String(b.value).replace('.', ',')}${slide.unit ? ` ${slide.unit}` : ''}`}))];
   return all.filter(i => i.label?.trim()).map(i => {
-    const detail = i.detail?.trim() ? (Array.from(i.detail).length > PHOTO_TEXT ? shortTitle(i.detail, PHOTO_TEXT) : i.detail.trim()) : '';
+    // Detalhe longo: fica até a última oração completa que cabe; sem oração que caiba, o item fica só com o rótulo
+    // (antes era cortado na palavra: "…como cozinhar ou organizar"). Mesma regra de photo_candidates (alto_edit.py).
+    const detail = cutClause(i.detail, PHOTO_TEXT);
     return detail ? {rotulo: shortTitle(i.label, 48), detalhe: detail} : {rotulo: shortTitle(i.label, 48)};
   });
 }
@@ -249,6 +265,72 @@ export function visibleText(slide: AltoSlide): string {
   return lines.filter(Boolean).join('\n');
 }
 
+// Mensagens iguais às do PC (src/slidedsl/alto_edit.py).
+export const SAME_SLIDE = 'A IA devolveu o mesmo slide; tente um pedido mais específico.';
+export const NEEDS_NUMBERS = 'Para virar gráfico preciso de números: use um documento ou uma planilha (CSV).';
+export const ALREADY_SHORT = 'Este slide já está curto; não consegui encurtar mais.';
+const NUMERIC_KINDS = new Set<string>(['grafico', 'numeros']);
+// Pedido de tamanho ("deixa mais curto", "resuma", "menos texto"): o resultado é conferido (teste real de 09/12/2026:
+// o 0.6B devolveu o slide mais longo, 300→458 caracteres, e o 4B do PC encurtou 4%). "curto" sozinho não basta: "fale
+// de reuniões curtas" é assunto, não tamanho. Mesma expressão em alto_edit.py.
+export const SHORTER = /\b(?:mais|bem|tao|muito) curt[oa]s?\b|\b(?:deix|fica|fique|torn)\w* (?:\w+ ){0,3}curt[oa]s?\b|resum|encurt|menos texto|enxug|reduz/;
+const SHORTER_GOAL = 0.9;  // "mais curto" = no máximo 90% dos caracteres visíveis do slide atual
+// "muda o título para algo mais curto" pede outro título, não o slide inteiro mais curto.
+const SHORTER_PART = ['titulo', 'rotulo', 'legenda'];
+export const wantsShorter = (instruction: string) => { const text = plainText(instruction); return SHORTER.test(text) && !SHORTER_PART.some(w => text.includes(w)); };
+/** Há algum fato com número (para um slide de números ou gráfico não sair com valores inventados)? */
+export const hasNumberFact = (facts: Facts) => Object.values(facts).some(f => numberTokens(`${String(f.claim ?? '')} ${String(f.quote ?? '')} ${String(f.value ?? '')}`).size > 0);
+const size = (slide: AltoSlide) => Array.from(visibleText(slide)).length;
+
+// Palavras em que o corte na palavra inteira também não pode terminar ("…organiza os objetos antes"); igual em alto_edit.py.
+const SOFT_END = new Set(['antes', 'depois', 'como', 'mais', 'menos', 'quando', 'onde', 'porque', 'pois', 'mas', 'muito', 'cada',
+  'seu', 'sua', 'seus', 'suas', 'são', 'foi', 'ser', 'está', 'tem', 'pode',
+  'a', 'o', 'as', 'os', 'um', 'uma', 'de', 'do', 'da', 'dos', 'das', 'em', 'no', 'na', 'nos', 'nas', 'para', 'por', 'pelo', 'pela',
+  'com', 'sem', 'e', 'ou', 'que', 'se', 'ao', 'aos', 'à', 'às', 'é', 'sobre', 'entre', 'até', 'sob']);
+/** Último recurso do encurtamento: corte na palavra inteira, sem terminar em preposição, artigo ou advérbio solto. */
+function wordCut(detail: string, max: number): string {
+  const words = shortTitle(detail, max).replace(/\.$/, '').split(' ');
+  while (words.length > 3 && SOFT_END.has(words[words.length - 1].toLowerCase().replace(/[,;:]$/, ''))) words.pop();
+  const short = words.join(' ').replace(/[,;:]$/, '');
+  return detail.endsWith('.') ? `${short}.` : short;
+}
+
+/** Detalhe que a gramática fechou no limite apertado do pedido de "mais curto" ("…ações coletivas, como"): sem ponto
+ * final, perde a vírgula e a palavra solta do fim. Detalhe que termina em ponto fica como está. */
+const OPEN_END = new Set(['a', 'o', 'as', 'os', 'um', 'uma', 'de', 'do', 'da', 'dos', 'das', 'em', 'no', 'na', 'nos', 'nas', 'para', 'por', 'pelo',
+  'pela', 'com', 'sem', 'e', 'ou', 'que', 'se', 'ao', 'aos', 'à', 'às', 'sobre', 'entre', 'até', 'sob', 'como', 'mas', 'porque', 'pois', 'quando', 'onde']);
+export function tidyDetails(slide: AltoSlide | null): AltoSlide | null {
+  for (const holder of slide ? [...(slide.items ?? []), ...(slide.sides ?? []).flatMap(side => side.items), ...(slide.milestones ?? [])] : []) {
+    const detail = (holder.detail ?? '').trim();
+    if (!detail || /[.!?…"”)]$/.test(detail)) continue;
+    const words = detail.split(/\s+/);
+    while (words.length > 3 && OPEN_END.has(words[words.length - 1].toLowerCase().replace(/[,;:]$/, ''))) words.pop();
+    holder.detail = words.join(' ').replace(/[,;:]$/, '');
+  }
+  return slide;
+}
+
+/** Encurtamento sem IA até o texto visível ter no máximo `goal` caracteres: os rótulos ficam; cada detalhe é cortado
+ * na última oração completa que cabe em 60% dele; se não bastar, sai o último item (com 3 ou mais) e, por fim, os
+ * detalhes são cortados na palavra inteira. Mesma regra de encurtar_slide (alto_edit.py). */
+export function shortenSlide(slide: AltoSlide, goal: number): AltoSlide {
+  const out = clone(slide);
+  const details: {detail?: string | null}[] = [...(out.items ?? []), ...(out.sides ?? []).flatMap(side => side.items), ...(out.milestones ?? [])];
+  const limit = (detail: string) => Math.max(40, Math.floor(Array.from(detail).length * 0.6));
+  const cut = new Set<object>();
+  for (const holder of details) {
+    const detail = (holder.detail ?? '').trim(), short = detail ? cutClause(detail, limit(detail)) : '';
+    if (short && short.length < detail.length) { holder.detail = short; cut.add(holder); }
+  }
+  if (size(out) > goal && (out.items?.length ?? 0) >= (out.cycle ? 4 : 3)) out.items!.pop();
+  if (size(out) > goal) for (const holder of details) {
+    const detail = (holder.detail ?? '').trim();
+    if (cut.has(holder) || Array.from(detail).length <= 40) continue;
+    holder.detail = wordCut(detail, limit(detail));
+  }
+  return out;
+}
+
 /** Refaz o slide index com a IA (mesmo prompt, gramática e conferências da geração), seguindo a instrução.
  * `photo` (etapa 6 da feira): foto anexada ao pedido; a IA reescreve o slide e a foto entra no slide resultante pelo
  * mesmo caminho de setOwnPhoto. Sem foto, nada muda. */
@@ -257,32 +339,67 @@ export async function redoSlide(result: GenerationResult, index: number, instruc
   const slides = result.deck.slides, plan = result.outline.slides[index], current = slides[index];
   if (!plan || !current) throw new EditError('Slide fora da apresentação.');
   if (options.photo) addOwnPhoto(result, options.photo, index + 1);  // foto inválida: recusa antes de chamar a IA
-  // Até 2 tentativas de 2 chamadas: a 2ª só se a 1ª devolver o mesmo texto (o 0.6B copiava a versão atual).
+  const currentKind: EditKind = current.cycle ? 'ciclo' : current.kind;
+  // O tipo atual fica, salvo pedido explícito de outro ("transforme em comparação"): a mesma regra do PC.
+  // Números e gráfico só com números de verdade: sem fato com número, o pedido de virar gráfico é recusado antes de
+  // chamar o modelo (teste real de 09/12/2026: 2 chamadas e "A IA não conseguiu"; no PC, barras inventadas).
+  const numbered = hasNumberFact(result.facts);
+  const kinds = allowedKinds(instruction, currentKind).filter(k => numbered || !NUMERIC_KINDS.has(k) || k === currentKind);
+  if (!kinds.length) throw new EditError(NEEDS_NUMBERS);
+  const plan2 = {...plan, tipo: kinds[0]};
+  const shorter = plan2.tipo === currentKind && wantsShorter(instruction);
+  // Até 2 tentativas de 2 chamadas: a 2ª só se a 1ª devolver o mesmo texto (o 0.6B copiava a versão atual) ou, em
+  // pedido de "mais curto", não encurtar.
   const ids = Object.keys(result.facts), recorder = new Recorder(result.fast ? withPrefix(model) : model, 4, options.signal);
   const ctx: SlideContext = {request: result.request, deck: result.deck, facts: result.facts, ids,
     mode: ids.length ? 'with_facts' : 'without_facts', slideMode: result.slideMode, recorder, repairTruncated: false,
     summary: result.outline.slides.map((s, i) => `${i + 1}. ${s.tipo}: ${s.mensagem}`).join('\n'),
     progress: stage => options.onProgress?.(stage), before: slides.slice(0, index), after: slides.slice(index + 1),
     n: slides.length, signal: options.signal, literalDetails: result.literalDetails, fast: result.fast};
-  const text = visibleText(current);
+  const text = visibleText(current), length = Array.from(text).length;
+  if (shorter) {
+    // Limites desta chamada: no máximo os itens atuais (um a menos com 3 ou mais) e detalhe de até 60% do maior atual.
+    const count = current.items?.length ?? 0;
+    const longest = Math.max(0, ...[...(current.items ?? []), ...(current.sides ?? []).flatMap(side => side.items), ...(current.milestones ?? [])]
+      .map(i => Array.from(i.detail ?? '').length));
+    ctx.limits = {maxItems: count >= (current.cycle ? 4 : 3) ? count - 1 : count || undefined, maxDetail: longest ? Math.max(50, Math.round(longest * 0.6)) : undefined};
+  }
   const ask = instruction.trim()
     ? `Pedido do usuário para este slide: ${instruction.trim()}. Reescreva o slide atendendo ao pedido.`
     : 'Reescreva este slide com outra redação, mais clara.';
   // Só o título da versão atual: com o texto inteiro no prompt, o 0.6B e o 1.7B o copiavam e ignoravam o pedido
   // (teste real pela API do PC, 24/11/2026). O slide é escrito de novo a partir do roteiro e do pedido.
-  const base = `\nO slide atual tem o título "${current.title ?? ''}". Escreva uma versão NOVA deste slide, com frases diferentes.\n${ask}`;
-  const changed = (slide: AltoSlide) => (slide.cycle ? 'ciclo' : slide.kind) !== (current.cycle ? 'ciclo' : current.kind);
-  // O tipo atual fica, salvo pedido explícito de outro ("transforme em comparação"): a mesma regra do PC.
-  const plan2 = {...plan, tipo: allowedKinds(instruction, current.cycle ? 'ciclo' : current.kind)[0]};
-  let {accepted, diagnostics} = await writeSlide(ctx, plan2, index, base);
+  // Em pedido de "mais curto" o texto atual vai inteiro, com o tamanho: os limites acima impedem a cópia.
+  const base = shorter
+    ? `\nO slide atual tem ${length} caracteres:\n${text}\n${ask}\nEscreva o mesmo slide com menos texto: mantenha as ideias e use uma frase curta em cada detalhe${ctx.limits?.maxDetail ? ` (até ${ctx.limits.maxDetail} caracteres)` : ''}.`
+    : `\nO slide atual tem o título "${current.title ?? ''}". Escreva uma versão NOVA deste slide, com frases diferentes.\n${ask}`;
+  const changed = (slide: AltoSlide) => (slide.cycle ? 'ciclo' : slide.kind) !== currentKind;
+  let {accepted, diagnostics} = await writeSlide(ctx, plan2, index, base), retried = false;
+  if (shorter) tidyDetails(accepted);
   if (accepted && !changed(accepted) && visibleText(accepted) === text) {
+    retried = true;
     ({accepted, diagnostics} = await writeSlide(ctx, plan2, index,
       `${base}\nSua resposta anterior repetiu a versão atual sem mudanças. Escreva frases novas.`));
-    if (accepted && visibleText(accepted) === text) {
-      throw new EditError('A IA devolveu o mesmo slide; tente uma instrução mais específica (ex.: "use um exemplo do dia a dia").');
+    if (accepted && visibleText(accepted) === text && !shorter) throw new EditError(SAME_SLIDE);
+    if (shorter) tidyDetails(accepted);
+  }
+  if (shorter) {
+    const goal = Math.floor(length * SHORTER_GOAL);
+    if ((!accepted || size(accepted) > goal) && !retried) {
+      const second = await writeSlide(ctx, plan2, index, `${base}\nSua resposta anterior ${accepted ? `ficou com ${size(accepted)} caracteres` : 'não coube no slide'}. Escreva de novo, bem mais curto.`);
+      tidyDetails(second.accepted);
+      if (second.accepted && (!accepted || size(second.accepted) < size(accepted))) ({accepted, diagnostics} = second);
+    }
+    if (!accepted || size(accepted) > goal) {
+      // A IA não encurtou: o compilador encurta (parte da versão da IA só se ela não ficou mais longa).
+      const cut = shortenSlide(accepted && size(accepted) <= length ? accepted : current, goal);
+      if (size(cut) >= length) throw new EditError(ALREADY_SHORT);
+      accepted = cut;
     }
   }
   const calls = [...result.calls, ...recorder.calls];
+  // Gráfico/números recusado pelo A007 (número fora dos fatos): a mesma mensagem do pedido sem números.
+  if (!accepted && NUMERIC_KINDS.has(plan2.tipo) && diagnostics.some(d => d.code === 'A007')) throw new EditError(NEEDS_NUMBERS, diagnostics);
   if (!accepted) throw new EditError('A IA não conseguiu refazer o slide; a versão anterior foi mantida.', diagnostics);
   // Slide de imagem: a foto já baixada continua (a busca nova não é refeita aqui).
   if (current.image_file && accepted.kind === 'imagem') { accepted.image_file = current.image_file; accepted.image_query = current.image_query; }
