@@ -144,7 +144,7 @@ function SlideCard({result, slide, index, editor}: {result: GenerationResult; sl
         <Button disabled={editor.busy} onPress={() => {editor.ownPhoto(index, 'gallery'); setMode('view');}}>Da galeria</Button>
         <Button disabled={editor.busy} onPress={() => {editor.ownPhoto(index, 'camera'); setMode('view');}}>Tirar foto</Button>
       </View>
-      <Text style={styles.text}>{kind === 'imagem' ? 'A foto do aparelho substitui a atual; o texto do slide fica.' : 'Este slide vira um slide de imagem: ficam o título e os itens que couberem ao lado da foto.'} A foto é reduzida e fica só no aparelho e no .pptx.</Text>
+      <Text style={styles.text}>{kind === 'imagem' ? 'A foto do aparelho substitui a atual; o texto do slide fica.' : kind === 'capa' ? 'A foto entra na capa; o título e o subtítulo ficam.' : 'Este slide vira um slide de imagem: ficam o título e os itens que couberem ao lado da foto.'} A foto é reduzida e fica só no aparelho e no .pptx.</Text>
     </> : null}
     {mode === 'photo' && kind === 'imagem' ? <>
       <TextInput accessibilityLabel={`Busca da foto do slide ${slide.number}`} style={styles.input} maxLength={120}

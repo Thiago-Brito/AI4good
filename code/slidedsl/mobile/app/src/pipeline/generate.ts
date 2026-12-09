@@ -257,7 +257,7 @@ const contentWords = (t: string) => new Set((t.toLowerCase().normalize('NFKD').r
  * de 3 palavras de conteúdo em comum e nenhum número em comum) fica como está: com 2 palavras ("escola", "canteiros") o
  * detalhe "A escola rega canteiros duas vezes por dia" virava "A horta da escola começou em março de 2026…" (09/12/2026).
  * Só troca detalhes que existem (não acrescenta texto que pode não caber no layout). */
-export function literalizeDetails(slide: AltoSlide, kind: string, candidates: string[], facts: Facts): AltoSlide {
+export function literalizeDetails(slide: AltoSlide, kind: string, candidates: string[], facts: Facts, maxDetail?: number): AltoSlide {
   const pool = [...new Set(candidates)].filter(id => typeof facts[id]?.claim === 'string');
   if (!pool.length) return slide;
   const out: AltoSlide = JSON.parse(JSON.stringify(slide));
@@ -267,6 +267,9 @@ export function literalizeDetails(slide: AltoSlide, kind: string, candidates: st
   for (const side of out.sides ?? []) for (const it of side.items) if (it.detail) slots.push({text: `${side.name} ${it.label} ${it.detail}`, limit: 80, obj: it, set: v => { it.detail = v; }});
   for (const m of out.milestones ?? []) if (m.detail) slots.push({text: `${m.date} ${m.label} ${m.detail}`, limit: 90, set: v => { m.detail = v; }});
   for (const v of out.values ?? []) slots.push({text: `${v.value} ${v.label}`, limit: (out.values?.length ?? 0) <= 2 ? 170 : 110, value: v.value, set: x => { v.label = x; }});
+  // Pedido de "mais curto" (edit.ts): o detalhe literal também respeita o limite do pedido; antes a frase do documento
+  // voltava inteira e o slide só encurtava perdendo um item (teste de 09/12/2026). A legenda de valor não muda.
+  if (maxDetail) for (const s of slots) if (!s.value) s.limit = Math.min(s.limit, maxDetail);
   const info = new Map(pool.map(id => { const f = `${facts[id].claim} ${facts[id].quote ?? ''}`; return [id, {nums: numberTokens(f), words: contentWords(f)}]; }));
   const score = (s: Slot, id: string) => {
     const {nums, words} = info.get(id)!;
@@ -285,7 +288,14 @@ export function literalizeDetails(slide: AltoSlide, kind: string, candidates: st
     if (usedSlots.has(p.i) || usedFacts.includes(p.id)) continue;
     usedSlots.add(p.i); usedFacts.push(p.id); if (slots[p.i].obj) matched.add(slots[p.i].obj!);
     const claim = String(facts[p.id].claim).trim(), limit = slots[p.i].limit;
-    slots[p.i].set(Array.from(claim).length <= limit ? claim : closeParens(String(trimTruncated(claim, {type: "string", maxLength: limit}))));
+    // Com o limite do pedido de "mais curto", o corte é na última oração completa (cutClause); sem oração que caiba,
+    // o corte de sempre, sem artigo ou preposição no fim ("…limita o").
+    const clause = maxDetail && !slots[p.i].value ? cutClause(claim, limit).replace(/\.$/, '') : '';
+    let cut = closeParens(String(trimTruncated(claim, {type: "string", maxLength: limit})));
+    // Corte logo antes de "que" deixa o nome sem o resto da ideia ("…um número não tem fato [que o sustente]",
+    // 09/12/2026): vale a última oração completa antes dele, se houver.
+    if (/^\s*que\s/.test(claim.slice(cut.length))) cut = cutClause(claim, Array.from(cut).length).replace(/\.$/, '') || cut;
+    slots[p.i].set(Array.from(claim).length <= limit ? claim : clause || (maxDetail ? shortTitle(cut, limit) : cut));
   }
   if (!usedFacts.length) return slide;
   // Item com detalhe que não combina com nenhum fato é texto do próprio modelo pequeno, onde ficaram os erros (bancada de
@@ -557,8 +567,21 @@ export interface SlideContext {
   /** Modelo pequeno: o detalhe de cada item vem da frase do fato citado (ver literalDetails). */
   literalDetails?: boolean;
   fast?: boolean;
-  /** Limites mais apertados só desta chamada (edit.ts, pedido de "mais curto"): número de itens e tamanho do detalhe. */
-  limits?: {maxItems?: number; maxDetail?: number};
+  /** Limites mais apertados só desta chamada (edit.ts, pedido de "mais curto"): número de itens, tamanho do detalhe e
+   * tamanho do título ("deixe o título mais curto"). */
+  limits?: {maxItems?: number; maxDetail?: number; maxTitle?: number};
+  /** Quantos fatos entram no bloco "Fatos para este slide" (padrão: 3; ao refazer com pedido, EDIT_FACTS de edit.ts). Na
+   * geração, 4 fatos em etapas não deram o 4º passo (teste de 09/12/2026: o 0.6B dividiu o 1º fato em dois passos). */
+  factCount?: number;
+}
+/** Frases das notas com número que não está nos fatos citados saem (o A012 era só aviso e, no modo rápido, aviso não
+ * vai ao reparo: "…relatórios de 2022 com 1000+ participantes" nas notas, emulador, 09/12/2026). Devolve '' se nenhuma
+ * frase sobra. Mesma regra de supported_notes (src/slidedsl/alto_generation.py). */
+export function supportedNotes(notes: string | null | undefined, sources: string[], facts: Facts): string {
+  const text = (notes ?? '').trim();
+  if (!text || !/\d/.test(text)) return text;
+  const cited = numberTokens(sources.filter(id => id in facts).map(id => `${String(facts[id].quote ?? '')} ${String(facts[id].claim ?? '')}`).join(' '));
+  return text.split(/(?<=[.!?…])\s+/).filter(p => [...numberTokens(p)].every(t => !t || cited.has(t))).join(' ');
 }
 export const FAST_NOTES = 160;
 /** Limite da mensagem do roteiro no app. O prompt pede até 45 caracteres e o schema do PC aceita 160; o 0.6B chegava a
@@ -566,7 +589,7 @@ export const FAST_NOTES = 160;
 export const OUTLINE_MESSAGE_MAX = 100;
 /** Cópia do schema com os limites de `limits`: menos itens (nunca abaixo do mínimo do tipo) e detalhes mais curtos em
  * itens, lados e marcos. Vale para a gramática e para o modo JSON. */
-export function tightenSchema(schema: JsonSchema, limits: {maxItems?: number; maxDetail?: number}): JsonSchema {
+export function tightenSchema(schema: JsonSchema, limits: {maxItems?: number; maxDetail?: number; maxTitle?: number}): JsonSchema {
   const out = JSON.parse(JSON.stringify(schema)) as JsonSchema, p = (out.properties ?? {}) as Record<string, any>;
   const detail = (list: any) => {
     const d = list?.items?.properties?.detalhe;
@@ -574,6 +597,7 @@ export function tightenSchema(schema: JsonSchema, limits: {maxItems?: number; ma
   };
   if (p.itens && limits.maxItems) p.itens.maxItems = Math.max(Number(p.itens.minItems ?? 1), Math.min(Number(p.itens.maxItems ?? limits.maxItems), limits.maxItems));
   detail(p.itens); detail(p.marcos); detail(p.lados?.items?.properties?.itens);
+  if (p.titulo && limits.maxTitle) p.titulo.maxLength = Math.min(Number(p.titulo.maxLength ?? limits.maxTitle), limits.maxTitle);
   return out;
 }
 /** Chamada do teste de velocidade: um slide de tópicos como a geração escreve (mesmo sistema, mesmo formato e a
@@ -592,7 +616,8 @@ export function benchmarkCall(): {system: string; user: string; schema: JsonSche
 export async function writeSlide(ctx: SlideContext, plan: PlanSlide, i: number, extra = ''):
     Promise<{accepted: AltoSlide | null; diagnostics: Diagnostic[]}> {
   const {request, deck, facts, ids, mode, summary, slideMode, recorder, n, signal} = ctx, kind = plan.tipo;
-  const factsBlock = (selected = ids) => JSON.stringify(Object.fromEntries(selected.slice(0, 3).filter(id => id in facts).map(id => [id,
+  const shown = ctx.factCount ?? 3;
+  const factsBlock = (selected = ids) => JSON.stringify(Object.fromEntries(selected.slice(0, shown).filter(id => id in facts).map(id => [id,
     {claim: facts[id].claim, quote: String(facts[id].quote).slice(0, 300), kind: facts[id].kind, value: facts[id].value}])));
   const progress = ctx.progress;
   const fullSchema: JsonSchema = schemaWithFacts((prompts.slide_schemas as Record<string, any>)[kind][mode], ids);
@@ -615,8 +640,10 @@ export async function writeSlide(ctx: SlideContext, plan: PlanSlide, i: number, 
   const accept = (data: unknown) => {
     let slide = jsonToSlide(kind, data as Record<string, any>);
     slide = dropPromptLeaks(slide, plan.mensagem);
-    if (ctx.literalDetails && ids.length) slide = literalizeDetails(slide, kind, [...(plan.fatos ?? []), ...(slide.sources ?? [])], facts);
+    if (ctx.literalDetails && ids.length) slide = literalizeDetails(slide, kind, [...(plan.fatos ?? []), ...(slide.sources ?? [])], facts, ctx.limits?.maxDetail);
     if (ids.length) slide = citeNumberFacts(slide, facts);
+    // A capa não tem "fontes": nas notas dela valem os números de qualquer fato.
+    if (ids.length) slide.notes = supportedNotes(slide.notes, kind === 'capa' ? ids : slide.sources ?? [], facts) || null;
     cleanVisible(slide, ids, request);  // como o PC: sem "conforme F2", caixa de frase, inicial maiúscula
     // Título que parou no meio da frase (palavra solta no fim, ou cortado no limite da gramática) termina numa frase
     // completa (tidyTitle). Acima do limite do compilador (80) continua indo ao reparo (A005), como antes.

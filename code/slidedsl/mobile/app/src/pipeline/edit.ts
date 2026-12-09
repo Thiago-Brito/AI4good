@@ -3,7 +3,7 @@
 // resultado for inválido, a edição é recusada e a versão anterior continua.
 import {buildAlto, renderPptx, type AltoDeck, type AltoSlide, type Diagnostic, type Facts, type SlideKind} from '@slidedsl/core';
 import {resolveImages, type ImageSource} from './images.js';
-import {cutClause, factWeight, jsonToSlide, numberTokens, shortTitle, writeSlide, type GenerationResult, type PlanSlide, type SlideContext} from './generate.js';
+import {cutClause, factWeight, jsonToSlide, knownWords, numberTokens, shortTitle, tidyTitle, writeSlide, type GenerationResult, type PlanSlide, type SlideContext} from './generate.js';
 import {chartFromTable, pickTable, tablesFromDocument} from './chart.js';
 import {collectDocument} from './sources.js';
 import {splitSentences, literalClaim} from './sentences.js';
@@ -91,7 +91,8 @@ export function removePhoto(result: GenerationResult, index: number): Promise<Ge
   const slides = [...result.deck.slides];
   if (!slides[index]?.image_file) throw new EditError('Este slide não tem foto.');
   // A busca fica: imagem exige arquivo ou buscar (A002). Foto do aparelho não tem busca: o título serve de busca.
-  slides[index] = {...slides[index], image_file: null, image_query: slides[index].image_query || slides[index].title || 'foto'};
+  slides[index] = slides[index].kind === 'capa' ? {...slides[index], image_file: null}
+    : {...slides[index], image_file: null, image_query: slides[index].image_query || slides[index].title || 'foto'};
   return rebuild(result, slides);
 }
 
@@ -172,6 +173,11 @@ export async function setOwnPhoto(result: GenerationResult, index: number, photo
   const withPhoto = {...result, images};
   const put = (slide: AltoSlide) => result.deck.slides.map((s, i) => (i === index ? slide : s));
   if (current.kind === 'imagem') return rebuild(withPhoto, put({...current, image_file: name, image_query: null}));
+  // Capa: a foto entra na própria capa, que mantém título e subtítulo, como no PC (ajustar_alto). Antes a capa virava
+  // slide de imagem e perdia o subtítulo (emulador, 09/12/2026). Se a capa com foto não couber, segue o caminho abaixo.
+  if (current.kind === 'capa') {
+    try { return await rebuild(withPhoto, put({...current, image_file: name})); } catch (e) { if (!(e instanceof EditError)) throw e; }
+  }
   const title = current.title?.trim() || current.text?.trim() || result.outline.slides[index]?.mensagem || 'Foto';
   const items = photoItems(current);
   // A legenda só aparece se a foto for removida depois; os itens ficam ao lado da foto.
@@ -278,6 +284,31 @@ const SHORTER_GOAL = 0.9;  // "mais curto" = no máximo 90% dos caracteres visí
 // "muda o título para algo mais curto" pede outro título, não o slide inteiro mais curto.
 const SHORTER_PART = ['titulo', 'rotulo', 'legenda'];
 export const wantsShorter = (instruction: string) => { const text = plainText(instruction); return SHORTER.test(text) && !SHORTER_PART.some(w => text.includes(w)); };
+/** "deixe o título curto", "encurte o título": pedido de título mais curto (o resto do slide fica). */
+export const wantsShorterTitle = (instruction: string) => { const text = plainText(instruction); return SHORTER.test(text) && text.includes('titulo'); };
+/** Fatos no prompt ao refazer um slide com pedido (a geração usa 3; 4 em etapas). */
+export const EDIT_FACTS = 4;
+const REQUEST_STOP = new Set(['para', 'como', 'mais', 'este', 'esta', 'esse', 'essa', 'slide', 'slides', 'sobre', 'cada', 'escreva', 'escrever', 'faca', 'fazer', 'deixe', 'deixa',
+  'coloque', 'ponha', 'use', 'usar', 'texto', 'titulo', 'item', 'itens', 'topico', 'topicos', 'etapa', 'etapas', 'quatro', 'tres', 'cinco', 'ordem', 'certa', 'certo', 'curto', 'curta']);
+const stemsOf = (text: string) => new Set((plainText(text).match(/[a-z0-9]{4,}/g) ?? []).filter(w => !REQUEST_STOP.has(w)).map(w => w.slice(0, 5)));
+/** Fatos para refazer um slide com pedido de conteúdo ("escreva quatro etapas: o modelo escreve, a gramática limita, o
+ * compilador gera o pptx e o verificador confere"): os fatos do roteiro e, do resto do documento, os que têm 3 ou mais
+ * palavras do pedido. Ficam os `limit` com mais palavras do pedido (os do roteiro têm preferência), na ordem do
+ * documento. Antes o prompt levava só os 3 primeiros fatos do roteiro e o passo pedido não tinha fato (09/12/2026). */
+export function requestFacts(instruction: string, planned: string[], facts: Facts, limit = EDIT_FACTS): string[] {
+  const order = Object.keys(facts), wanted = stemsOf(instruction);
+  const known = planned.filter(id => id in facts);
+  if (!wanted.size) return known;
+  const score = (id: string) => { const own = stemsOf(String(facts[id].claim ?? '')); return [...wanted].filter(w => own.has(w)).length; };
+  const rows = order.map(id => ({id, score: score(id), planned: known.includes(id)})).filter(r => r.planned || r.score >= 3);
+  const rank = (r: {score: number; planned: boolean}) => r.score + (r.planned ? 2 : 0);
+  const chosen = rows.sort((a, b) => rank(b) - rank(a) || order.indexOf(a.id) - order.indexOf(b.id)).slice(0, Math.max(limit, 1)).map(r => r.id);
+  // Só fatos do roteiro: a ordem do roteiro fica (resultados na frente); com fato de fora, a ordem do documento.
+  const position = chosen.every(id => known.includes(id)) ? known : order;
+  const first = chosen.sort((a, b) => position.indexOf(a) - position.indexOf(b));
+  // Os demais fatos do roteiro continuam no plano (o detalhe literal pode usá-los), depois dos escolhidos.
+  return [...first, ...known.filter(id => !first.includes(id))];
+}
 /** Há algum fato com número (para um slide de números ou gráfico não sair com valores inventados)? */
 export const hasNumberFact = (facts: Facts) => Object.values(facts).some(f => numberTokens(`${String(f.claim ?? '')} ${String(f.quote ?? '')} ${String(f.value ?? '')}`).size > 0);
 const size = (slide: AltoSlide) => Array.from(visibleText(slide)).length;
@@ -346,13 +377,16 @@ export async function redoSlide(result: GenerationResult, index: number, instruc
   const numbered = hasNumberFact(result.facts);
   const kinds = allowedKinds(instruction, currentKind).filter(k => numbered || !NUMERIC_KINDS.has(k) || k === currentKind);
   if (!kinds.length) throw new EditError(NEEDS_NUMBERS);
-  const plan2 = {...plan, tipo: kinds[0]};
+  // Fatos do slide para este pedido: os do roteiro e os do documento que o pedido cita (até 4, na ordem do documento).
+  const plan2 = {...plan, tipo: kinds[0], fatos: requestFacts(instruction, plan.fatos ?? [], result.facts)};
   const shorter = plan2.tipo === currentKind && wantsShorter(instruction);
+  const titleLength = Array.from(current.title ?? '').length;
+  const shorterTitle = plan2.tipo === currentKind && wantsShorterTitle(instruction) && titleLength > 30;
   // Até 2 tentativas de 2 chamadas: a 2ª só se a 1ª devolver o mesmo texto (o 0.6B copiava a versão atual) ou, em
   // pedido de "mais curto", não encurtar.
   const ids = Object.keys(result.facts), recorder = new Recorder(result.fast ? withPrefix(model) : model, 4, options.signal);
   const ctx: SlideContext = {request: result.request, deck: result.deck, facts: result.facts, ids,
-    mode: ids.length ? 'with_facts' : 'without_facts', slideMode: result.slideMode, recorder, repairTruncated: false,
+    mode: ids.length ? 'with_facts' : 'without_facts', slideMode: result.slideMode, recorder, repairTruncated: false, factCount: EDIT_FACTS,
     summary: result.outline.slides.map((s, i) => `${i + 1}. ${s.tipo}: ${s.mensagem}`).join('\n'),
     progress: stage => options.onProgress?.(stage), before: slides.slice(0, index), after: slides.slice(index + 1),
     n: slides.length, signal: options.signal, literalDetails: result.literalDetails, fast: result.fast};
@@ -364,8 +398,11 @@ export async function redoSlide(result: GenerationResult, index: number, instruc
       .map(i => Array.from(i.detail ?? '').length));
     ctx.limits = {maxItems: count >= (current.cycle ? 4 : 3) ? count - 1 : count || undefined, maxDetail: longest ? Math.max(50, Math.round(longest * 0.6)) : undefined};
   }
+  // "Deixe o título curto": o título desta chamada cabe em até 60% do atual (mínimo 24); a gramática impõe o limite.
+  // Antes o 0.6B devolvia o mesmo título (teste de 09/12/2026, capa com 62 caracteres).
+  if (shorterTitle) ctx.limits = {...ctx.limits, maxTitle: Math.max(24, Math.round(titleLength * 0.6))};
   const ask = instruction.trim()
-    ? `Pedido do usuário para este slide: ${instruction.trim()}. Reescreva o slide atendendo ao pedido.`
+    ? `Pedido do usuário para este slide: ${instruction.trim()}. Reescreva o slide atendendo ao pedido.${shorterTitle ? ` O título novo tem no máximo ${ctx.limits!.maxTitle} caracteres.` : ''}`
     : 'Reescreva este slide com outra redação, mais clara.';
   // Só o título da versão atual: com o texto inteiro no prompt, o 0.6B e o 1.7B o copiavam e ignoravam o pedido
   // (teste real pela API do PC, 24/11/2026). O slide é escrito de novo a partir do roteiro e do pedido.
@@ -402,7 +439,20 @@ export async function redoSlide(result: GenerationResult, index: number, instruc
   if (!accepted && NUMERIC_KINDS.has(plan2.tipo) && diagnostics.some(d => d.code === 'A007')) throw new EditError(NEEDS_NUMBERS, diagnostics);
   if (!accepted) throw new EditError('A IA não conseguiu refazer o slide; a versão anterior foi mantida.', diagnostics);
   // Slide de imagem: a foto já baixada continua (a busca nova não é refeita aqui).
-  if (current.image_file && accepted.kind === 'imagem') { accepted.image_file = current.image_file; accepted.image_query = current.image_query; }
+  if (current.image_file && accepted.kind === current.kind && (accepted.kind === 'imagem' || accepted.kind === 'capa')) { accepted.image_file = current.image_file; accepted.image_query = current.image_query; }
+  // Pedido só de título mais curto: fica o título novo no slide atual (o resto do slide não foi pedido).
+  if (shorterTitle && accepted.title) {
+    // A gramática fecha o título no limite, às vezes no meio da palavra ("…projeto de TCC que g", 09/12/2026): a
+    // última palavra que não existe no título atual, no pedido nem nos fatos sai, e o título termina numa frase completa.
+    const max = ctx.limits!.maxTitle!, words = accepted.title.trim().split(/\s+/);
+    const known = knownWords([current.title ?? '', instruction, result.request, plan.mensagem, ...Object.values(result.facts).map(f => String(f.claim ?? ''))]);
+    const key = (w: string) => w.toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '').replace(/[^\p{L}\p{N}]/gu, '');
+    const size = Array.from(accepted.title).length, last = key(words[words.length - 1]);
+    if (words.length > 2 && !known.has(last) && (size >= max - 1 || (size >= max - 8 && last.length <= 2))) words.pop();
+    const title = tidyTitle(words.join(' '), max) ?? words.join(' ');
+    if (title === current.title) throw new EditError(SAME_SLIDE);
+    accepted = {...clone(current), title};
+  }
   const plans = result.outline.slides.map((p, i) => (i === index ? {...p, tipo: plan2.tipo} : p));
   const rebuilt = {...await rebuild(result, slides.map((s, i) => (i === index ? accepted : s)), plans), calls};
   return options.photo ? setOwnPhoto(rebuilt, index, options.photo) : rebuilt;

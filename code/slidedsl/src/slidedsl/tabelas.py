@@ -142,6 +142,10 @@ def tables_from_text(text: str) -> list[dict]:
                 else:
                     title = ""
                 titulo = title[:1].upper() + title[1:]
+                # Tabela de 2 colunas com título próprio (seção ou legenda): o cabeçalho da coluna dos números é a
+                # unidade ("| Versão | Segundos |" → segundos). Não vale quando o cabeçalho só repete o título.
+                if not unidade and table and columns == 2 and column and not all(w in _words(title) for w in _words(column)):
+                    unidade = column.lower() if re.fullmatch(r"[^\W\d_][^\W\d_\s]*(?:\s+[^\W\d_]+)*", column) and column[1:] == column[1:].lower() and column[:1].isupper() else column
                 kept = [source[0], *source[1:1 + MAX_BARS]] if header else source[:MAX_BARS]
                 barras = [{"label": shorten(r[0], BAR_LABEL), "value": parsed[k][0]} for k, r in enumerate(data[:MAX_BARS])]
                 key = json.dumps([titulo, barras], ensure_ascii=False)

@@ -301,5 +301,86 @@
    }
   ],
   "escolhido": 0
+ },
+ {
+  "nome": "numeros.md",
+  "instrucao": "gráfico do tempo para gerar 5 slides",
+  "texto": "# SlideDSL em números\n\n## Tempo para gerar 5 slides no emulador\n\n| Versão | Segundos |\n| --- | --- |\n| 0.8.0 | 1628 |\n| 0.8.1 | 341 |\n| 0.9.0 | 248 |\n",
+  "candidatos": [
+   {
+    "titulo": "Tempo para gerar 5 slides no emulador",
+    "unidade": "segundos",
+    "barras": [
+     {
+      "label": "0.8.0",
+      "value": 1628
+     },
+     {
+      "label": "0.8.1",
+      "value": 341
+     },
+     {
+      "label": "0.9.0",
+      "value": 248
+     }
+    ],
+    "total": 3,
+    "linhas": [
+     "| Versão | Segundos |",
+     "| 0.8.0 | 1628 |",
+     "| 0.8.1 | 341 |",
+     "| 0.9.0 | 248 |"
+    ]
+   }
+  ],
+  "escolhido": 0
+ },
+ {
+  "nome": "horta_vendas.md",
+  "instrucao": "",
+  "texto": "## Vendas da horta\n\n| Mês | Vendas |\n| --- | --- |\n| março | 40 |\n| abril | 55 |\n\n## Consumo\n\n| Mês | kWh |\n| --- | --- |\n| março | 120 |\n| abril | 98 |\n",
+  "candidatos": [
+   {
+    "titulo": "Vendas da horta",
+    "unidade": "",
+    "barras": [
+     {
+      "label": "março",
+      "value": 40
+     },
+     {
+      "label": "abril",
+      "value": 55
+     }
+    ],
+    "total": 2,
+    "linhas": [
+     "| Mês | Vendas |",
+     "| março | 40 |",
+     "| abril | 55 |"
+    ]
+   },
+   {
+    "titulo": "Consumo",
+    "unidade": "kWh",
+    "barras": [
+     {
+      "label": "março",
+      "value": 120
+     },
+     {
+      "label": "abril",
+      "value": 98
+     }
+    ],
+    "total": 2,
+    "linhas": [
+     "| Mês | kWh |",
+     "| março | 120 |",
+     "| abril | 98 |"
+    ]
+   }
+  ],
+  "escolhido": 0
  }
 ]

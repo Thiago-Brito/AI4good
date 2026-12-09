@@ -41,7 +41,10 @@ export function stripFactIds(text: string | null | undefined, ids: Iterable<stri
   // citação do dossiê, então vale também para ID que não existe (pedido sem fatos).
   cleaned = cleaned.replace(new RegExp(String.raw`(?:^|(?<=[.!?]\s))os?\s+fatos?\s+${IDS}${REF_SAYS}([\p{L}\p{N}])`, 'giu'), (_m, c: string) => c.toUpperCase());
   cleaned = cleaned.replace(factRefPattern(idList), '').replace(UNKNOWN_REF, '').replace(DANGLING, '');
-  cleaned = cleaned.replace(/\(\s*\)/g, '').replace(/\s+([.,;:!?])/g, '$1').replace(/,([.;:!?])/g, '$1').replace(/\s{2,}/g, ' ').trim();
+  // O espaço antes da pontuação sai, menos quando ela começa uma palavra: "Gerar o .pptx" virava "Gerar o.pptx" (09/12/2026).
+  cleaned = cleaned.replace(/\(\s*\)/g, '').replace(/\s+([.,;:!?])(?![\p{L}\p{N}])/gu, '$1').replace(/,([.;:!?])/g, '$1').replace(/\s{2,}/g, ' ').trim();
+  // Palavra repetida pelo modelo pequeno ("…com base em dados reais e reais.", emulador, 09/12/2026) fica uma vez só.
+  cleaned = cleaned.replace(/(?<![\p{L}\p{N}])(?!(?:mais|menos|pouco)\s)(\p{L}{3,}) (?:e|ou) \1(?![\p{L}\p{N}])/giu, '$1');
   cleaned = cleaned.replace(/^[,;:.]\s*/, '');  // "Segundo F3, o uso..." → "o uso..."
   if (cleaned && isLower(cleaned[0]) && isUpper(text[0])) cleaned = cleaned[0].toUpperCase() + cleaned.slice(1);
   return cleaned || text;

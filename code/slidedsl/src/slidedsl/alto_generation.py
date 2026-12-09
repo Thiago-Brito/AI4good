@@ -970,9 +970,13 @@ def strip_fact_ids(text: str | None, ids=()) -> str | None:
     cleaned = _UNKNOWN_REF.sub("", cleaned)
     cleaned = _DANGLING.sub("", cleaned)
     cleaned = re.sub(r"\(\s*\)", "", cleaned)
-    cleaned = re.sub(r"\s+([.,;:!?])", r"\1", cleaned)
+    # O espaço antes da pontuação sai, menos quando ela começa uma palavra: "Gerar o .pptx" virava "Gerar o.pptx".
+    cleaned = re.sub(r"\s+([.,;:!?])(?![^\W_])", r"\1", cleaned)
     cleaned = re.sub(r",([.;:!?])", r"\1", cleaned)
     cleaned = re.sub(r"\s{2,}", " ", cleaned).strip()
+    # Palavra repetida pelo modelo ("…com base em dados reais e reais.", emulador, 09/12/2026) fica uma vez só.
+    cleaned = re.sub(r"(?<![^\W_])(?!(?:mais|menos|pouco)\s)([^\W\d_]{3,}) (?:e|ou) \1(?![^\W_])", r"\1", cleaned,
+                     flags=re.IGNORECASE)
     cleaned = re.sub(r"^[,;:.]\s*", "", cleaned)  # "Segundo F3, o uso..." → "o uso..."
     if cleaned and cleaned[0].islower() and text[:1].isupper():
         cleaned = cleaned[0].upper() + cleaned[1:]
@@ -1007,7 +1011,23 @@ def clean_visible(slide: AltoSlide, ids) -> AltoSlide:
     for m in slide.milestones:
         m.label, m.detail = strip_fact_ids(m.label, ids), strip_fact_ids(m.detail, ids)
     slide.notes = clean_notes(slide.notes, ids)
+    if isinstance(ids, dict) and ids:
+        slide.notes = supported_notes(slide.notes, list(ids) if slide.kind == "capa" else slide.sources, ids)
     return slide
+
+
+def supported_notes(notes: str | None, sources, facts: dict) -> str | None:
+    """Frases das notas com número que não está nos fatos citados saem (o A012 nas notas era só aviso:
+    "…relatórios de 2022 com 1000+ participantes", emulador, 09/12/2026). A capa não tem fontes: valem todos os
+    fatos. None se nenhuma frase sobra. Mesma regra de supportedNotes (mobile/app/src/pipeline/generate.ts)."""
+    from .alto import number_tokens
+
+    text = (notes or "").strip()
+    if not text or not re.search(r"\d", text):
+        return notes
+    cited = number_tokens(" ".join(f"{facts[r].get('quote', '')} {facts[r].get('claim', '')}" for r in sources if r in facts))
+    kept = [p for p in re.split(r"(?<=[.!?…])\s+", text) if not {t for t in number_tokens(p) if t} - cited]
+    return " ".join(kept) or None
 
 
 def facts_block(ids: list[str], facts: dict, all_facts: bool = False) -> str:

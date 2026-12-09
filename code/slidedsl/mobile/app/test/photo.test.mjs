@@ -86,7 +86,8 @@ test('foto na capa e na conclusão: o compilador decide; se recusar, nada muda',
   for (const index of [0, 4]) {
     try {
       const out = await setOwnPhoto(r, index, jpeg(1600, 1200));
-      assert.equal(out.deck.slides[index].kind, 'imagem'); assert.ok(!out.diagnostics.some(d => d.severity === 'ERRO'));
+      // A capa continua capa, com a foto (como no PC); a conclusão vira slide de imagem.
+      assert.equal(out.deck.slides[index].kind, index === 0 ? 'capa' : 'imagem'); assert.ok(!out.diagnostics.some(d => d.severity === 'ERRO'));
     } catch (e) { assert.ok(e instanceof EditError); }
   }
   assert.equal(r.deck.slides[0].kind, 'capa');

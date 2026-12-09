@@ -95,12 +95,19 @@ export function tablesFromDocument(doc: Pick<DocumentText, 'chunks' | 'name'> & 
         const units = new Set(parsed.map(p => plain(p!.unit)));
         if (units.size > 1) continue;
         const headerUnit = header?.[col].match(/\(([^)]{1,20})\)\s*$/)?.[1] ?? '';
-        const unidade = parsed[0]!.unit || headerUnit;
+        let unidade = parsed[0]!.unit || headerUnit;
         const column = header ? header[col].replace(/\s*\([^)]*\)\s*$/, '').trim() : '';
         const table = heading || caption;
         const title = table ? (columns > 2 && column ? `${table}: ${column}` : table)
           : column ? (header![0].trim() ? `${column} por ${header![0].trim().toLowerCase()}` : column) : '';
         const titulo = title.charAt(0).toUpperCase() + title.slice(1);
+        // Tabela de 2 colunas com título próprio (seção ou legenda): o cabeçalho da coluna dos números é a unidade
+        // ("| Versão | Segundos |" → segundos). Antes o gráfico saía sem unidade (teste de 09/12/2026). Não vale quando
+        // o cabeçalho só repete o título ("Vendas da horta" / "Vendas").
+        const inTitle = new Set<string>(words(title));
+        if (!unidade && table && columns === 2 && column && ![...words(column)].every(w => inTitle.has(w))) {
+          unidade = /^\p{Lu}[\p{Ll}\s]+$/u.test(column) ? column.toLowerCase() : column;
+        }
         const kept = header ? [source[0], ...source.slice(1, 1 + MAX_BARS)] : source.slice(0, MAX_BARS);
         const barras = data.slice(0, MAX_BARS).map((r, k) => ({label: shorten(r[0], BAR_LABEL), value: parsed[k]!.value}));
         const key = JSON.stringify([titulo, barras]);
