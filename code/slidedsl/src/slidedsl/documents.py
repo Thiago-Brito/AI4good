@@ -323,6 +323,15 @@ def dossier_from_documents(ids, query, model=None, *, max_chars=10800, max_passa
     retrieve(ids, query, max_chars=0)  # validate count, duplicates and existence first
     selected, used = [], 0
     pools = [retrieve([id], query, max_chars=MAX_TEXT, max_chunks=1000) for id in ids]
+    # Pedido que cita o título de uma seção ("resuma as funções da feira" e a seção "## Funções da feira"): o trecho
+    # que casa é só o título, sem fato, e o conteúdo da seção ficava de fora ("Não achei no documento fatos para
+    # este pedido", 09/12/2026). A pontuação do título passa para os trechos da seção.
+    headings = {}
+    for pool in pools:
+        for c in pool:
+            if not re.sub(r"(?m)^#+ .*$", "", c["text"]).strip():
+                key = (c["document_id"], c.get("heading", ""))
+                headings[key] = max(headings.get(key, 0), c["score"])
     # Um trecho que é só o título do documento não tem fato; ocupava a vaga de uma seção.
     pools = [[c for c in pool if re.sub(r"(?m)^#+ .*$", "", c["text"]).strip()] or pool
              for pool in pools]
@@ -337,7 +346,15 @@ def dossier_from_documents(ids, query, model=None, *, max_chars=10800, max_passa
         pool.sort(key=lambda c: (-score(c), c.get("passage", 0)))
     total = sum(len(c["text"]) for pool in pools for c in pool)
     if max_passages:
-        ranked = sorted((c for pool in pools for c in pool), key=lambda c: (-c["score"], int(c.get("passage") or 0)))
+        ranked = [c for pool in pools for c in pool if re.sub(r"(?m)^#+ .*$", "", c["text"]).strip()]
+        seen_chunks = {(c["document_id"], int(c.get("passage") or 0)) for c in ranked}
+        for id in ids if headings else []:
+            doc = json.loads((document_path(id) / "index.json").read_text("utf-8"))
+            ranked += [{**c, "document_id": id, "document_name": doc["name"], "score": headings[(id, c.get("heading", ""))]}
+                       for c in doc["chunks"] if (id, c.get("heading", "")) in headings
+                       and (id, int(c.get("passage") or 0)) not in seen_chunks
+                       and re.sub(r"(?m)^#+ .*$", "", c["text"]).strip()]
+        ranked.sort(key=lambda c: (-c["score"], int(c.get("passage") or 0)))
         if not ranked:
             # Pedido sem palavra do documento ("resuma em tópicos"): os primeiros trechos, na ordem do documento.
             for id in ids:

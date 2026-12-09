@@ -51,3 +51,32 @@ def test_notas_sem_frase_com_numero_fora_dos_fatos_citados():
     # Sem fatos (pedido sem pesquisa), as notas não mudam.
     free = AltoSlide(kind="capa", title="SlideDSL", notes="Em 2022 eram 1000 pessoas.")
     assert clean_visible(free, {}).notes == "Em 2022 eram 1000 pessoas."
+
+
+def test_documento_na_edicao_le_a_secao_citada_no_pedido_e_nao_so_o_titulo_dela(tmp_path, monkeypatch):
+    """"resuma em tópicos as funções da feira" casava só com o trecho "## Funções da feira" (título, sem fato)."""
+    from slidedsl import documents
+
+    monkeypatch.setattr(documents, "document_root", lambda: tmp_path / "documents")
+    doc = documents.add_document("numeros.md", (
+        "# SlideDSL em números\n\n## Tempo para gerar 5 slides no emulador\n\n| Versão | Segundos |\n| --- | --- |\n"
+        "| 0.8.0 | 1628 |\n| 0.8.1 | 341 |\n\n## Funções da feira\n\n- O carrossel guarda até 10 versões de cada slide.\n"
+        "- O visitante pode anexar uma foto ao pedido e a IA refaz o slide com ela.\n").encode())["id"]
+    read = []
+
+    class Model:
+        supports_response_schema = True
+        metadata = {"provider": "fixture", "model_requested": "mock"}
+
+        def generate(self, system, user, **kw):
+            import json
+            from slidedsl.frases import split_sentences
+
+            text = user.split("TRECHO:\n", 1)[1]
+            read.append(text)
+            return json.dumps({"fatos": [{"afirmacao": s, "tipo": "definicao", "valor": "", "trecho": s}
+                                         for s in split_sentences(text) if not s.startswith("#")]})
+
+    dossier = documents.dossier_from_documents([doc], "resuma em topicos as funcoes da feira", Model(), max_passages=2)
+    assert any("O carrossel guarda até 10 versões" in text for text in read)
+    assert any("carrossel" in f["claim"] for f in dossier.fact_map().values())
