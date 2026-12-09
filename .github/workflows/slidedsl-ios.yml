@@ -15,13 +15,21 @@ on:
 
 jobs:
   ipa:
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 90
     defaults:
       run:
         shell: bash
     steps:
       - uses: actions/checkout@v4
+
+      # Pacotes Swift do Expo 58 pedem Swift tools 6.2 (Xcode 26).
+      - name: Usar o Xcode 26 mais novo
+        run: |
+          X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          [ -n "$X" ] && sudo xcode-select -s "$X"
+          xcodebuild -version
+          swift --version
 
       - uses: actions/setup-node@v4
         with:
