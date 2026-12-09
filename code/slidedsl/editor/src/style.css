@@ -501,6 +501,13 @@ textarea {
   align-items: center;
   gap: 8px;
 }
+.alto-slide-edits .edit-box {
+  display: grid;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid #1f3a68;
+  border-radius: 8px;
+}
 .alto-slide-edits .voice-confirm {
   display: grid;
   gap: 6px;

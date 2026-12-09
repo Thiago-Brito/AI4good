@@ -27,30 +27,34 @@ export interface SlideEditor {
 const KIND_LABELS: Record<string, string> = {topicos: 'tópicos', numeros: 'números', grafico: 'gráfico', comparacao: 'comparação',
   etapas: 'etapas', linha_do_tempo: 'linha do tempo'};
 function SlideCard({result, slide, index, editor}: {result: GenerationResult; slide: Slide; index: number; editor: SlideEditor}) {
-  const [mode, setMode] = useState<'view' | 'text' | 'ai' | 'photo' | 'doc'>('view'), [instruction, setInstruction] = useState('');
+  const [mode, setMode] = useState<'view' | 'text' | 'photo' | 'doc'>('view'), [request, setRequest] = useState('');
   const [docInstruction, setDocInstruction] = useState(''), [docKind, setDocKind] = useState<EditKind | undefined>(undefined);
   const current = result.deck.slides[index], [photoQuery, setPhotoQuery] = useState(current.image_query ?? '');
   const fields = editableFields(result.deck.slides[index]), [draft, setDraft] = useState<Record<string, string>>({});
   const n = result.deck.slides.length, kind = result.deck.slides[index].kind;
-  // Comando de voz deste slide: a fala vira uma ação (voiceCommands.ts, sem IA) e só é aplicada depois do toque em Confirmar.
-  const [heard, setHeard] = useState<{spoken: string; action?: VoiceAction; question?: string; target?: number; problem?: string} | null>(null);
+  // Caixa única de edição deste slide (etapa 6 da feira): o pedido escrito ou falado passa primeiro por
+  // voiceCommands.ts (comandos sem IA); o que não é comando vai para a IA. Nada é aplicado sem o toque em Confirmar.
+  const [asked, setAsked] = useState<{text: string; action?: VoiceAction; question?: string; target?: number; problem?: string} | null>(null);
   const [focused, setFocused] = useState<string | null>(null);
+  // A fala na caixa de edição é um pedido inteiro (substitui o campo); nos outros campos ela é acrescentada.
   const append = (current: string, spoken: string, max: number) => (current.trim() ? `${current.trim()} ${spoken}` : spoken).slice(0, max);
-  const onCommand = (spoken: string) => {
-    const action = parseVoiceCommand(spoken);
+  const submit = (text: string) => {
+    const action = parseVoiceCommand(text);
     if (!action) return;
     const plan = planVoiceAction(action, index, n);
     const problem = !plan.ok ? plan.message
       : action.type === 'text' && !fields.some(f => f.path === action.field) ? `Este slide não tem ${action.field === 'title' ? 'título' : 'subtítulo'}.`
       : action.type === 'delete' && n <= 2 ? 'A apresentação precisa ficar com pelo menos 2 slides.' : undefined;
-    setHeard(problem ? {spoken, problem} : {spoken, action, question: plan.ok ? plan.question : '', target: plan.ok ? plan.target : undefined});
+    setAsked(problem ? {text, problem} : {text, action, question: plan.ok ? plan.question : '', target: plan.ok ? plan.target : undefined});
   };
-  const applyCommand = () => {
-    const action = heard?.action;
-    setHeard(null);
+  /** `ai`: o usuário preferiu mandar o texto para a IA em vez do comando entendido ("muda o título para algo mais curto"). */
+  const apply = (ai = false) => {
+    const action: VoiceAction | undefined = ai && asked ? {type: 'redo', instruction: asked.text} : asked?.action;
+    setAsked(null);
     if (!action) return;
+    setRequest('');
     if (action.type === 'delete') editor.remove(index);
-    else if (action.type === 'move') editor.move(index, heard!.target!);
+    else if (action.type === 'move') editor.move(index, asked!.target!);
     else if (action.type === 'text') editor.editTexts(index, {[action.field]: action.value});
     else if (action.type === 'photo') editor.ownPhoto(index, action.origin);
     else if (action.type === 'photo_search') editor.changePhoto(index, action.query);
@@ -61,25 +65,34 @@ function SlideCard({result, slide, index, editor}: {result: GenerationResult; sl
   return <View style={styles.card}>
     <Text style={styles.label}>Slide {slide.number} · {kind}</Text>
     <Thumbnail slide={slide} dark={result.ir.theme !== 'claro'} images={result.images.data}/>
+    <View style={styles.editBox}>
+      <TextInput accessibilityLabel={`Edição do slide ${slide.number}`} style={styles.editInput} multiline maxLength={300} editable={!editor.busy}
+        placeholder="Escreva ou fale a edição: “deixe mais curto”, “o título é…”, “sobe”" value={request} onChangeText={setRequest}/>
+      <View style={[styles.row, {alignItems: 'center'}]}>
+        <VoiceInput compact disabled={editor.busy} label="🎤 Falar" accessibilityLabel={`Falar a edição do slide ${slide.number}`}
+          hint="Ouvindo… diga a edição deste slide (ex.: “sobe”, “o título é…”, “deixa mais curto”)."
+          onFinalText={spoken => { const text = spoken.slice(0, 300); setRequest(text); submit(text); }}/>
+        <Button disabled={editor.busy || !request.trim()} onPress={() => submit(request)}>Enviar</Button>
+      </View>
+    </View>
+    {asked ? <View accessibilityLabel={`Confirmar edição do slide ${slide.number}`} style={{gap: 8, padding: 10, borderWidth: 1, borderColor: '#1F3A68', borderRadius: 8}}>
+      <Text style={styles.text}>Pedido: “{asked.text}”</Text>
+      {asked.problem ? <Text style={styles.warning}>{asked.problem}</Text> : <Text style={styles.label}>{asked.question}</Text>}
+      <View style={styles.row}>
+        {asked.action ? <Button disabled={editor.busy} onPress={() => apply()}>Confirmar</Button> : null}
+        {asked.action && asked.action.type !== 'redo' ? <Button secondary disabled={editor.busy} onPress={() => apply(true)}>Pedir à IA</Button> : null}
+        <Button secondary onPress={() => setAsked(null)}>{asked.action ? 'Cancelar' : 'Fechar'}</Button>
+      </View>
+    </View> : null}
+    <Text style={styles.text}>Comandos como “sobe”, “apaga este slide”, “o título é…” ou “põe uma foto” são aplicados sem IA; qualquer outro pedido refaz este slide com a IA (1 chamada + 1 reparo). Sempre há confirmação.</Text>
     <View style={styles.row}>
       <Button secondary disabled={editor.busy || index === 0} onPress={() => editor.move(index, index - 1)}>↑</Button>
       <Button secondary disabled={editor.busy || index === n - 1} onPress={() => editor.move(index, index + 1)}>↓</Button>
       <Button secondary={mode !== 'text'} disabled={editor.busy} onPress={() => {setDraft({}); setMode(mode === 'text' ? 'view' : 'text');}}>Editar texto</Button>
-      <Button secondary={mode !== 'ai'} disabled={editor.busy} onPress={() => setMode(mode === 'ai' ? 'view' : 'ai')}>Refazer com IA</Button>
       <Button secondary disabled={editor.busy || n <= 2} onPress={() => editor.remove(index)}>Excluir</Button>
       <Button secondary={mode !== 'photo'} disabled={editor.busy} onPress={() => setMode(mode === 'photo' ? 'view' : 'photo')}>Foto</Button>
       <Button secondary={mode !== 'doc'} disabled={editor.busy} onPress={() => setMode(mode === 'doc' ? 'view' : 'doc')}>Usar documento</Button>
     </View>
-    <VoiceInput compact disabled={editor.busy} label="🎤 Falar uma edição" accessibilityLabel={`Falar uma edição para o slide ${slide.number}`}
-      hint="Ouvindo… diga a edição deste slide (ex.: “sobe”, “o título é…”, “deixa mais curto”)." onFinalText={onCommand}/>
-    {heard ? <View style={{gap: 8, padding: 10, borderWidth: 1, borderColor: '#1F3A68', borderRadius: 8}}>
-      <Text style={styles.text}>Ouvi: “{heard.spoken}”</Text>
-      {heard.problem ? <Text style={styles.warning}>{heard.problem}</Text> : <Text style={styles.label}>{heard.question}</Text>}
-      <View style={styles.row}>
-        {heard.action ? <Button disabled={editor.busy} onPress={applyCommand}>Confirmar</Button> : null}
-        <Button secondary onPress={() => setHeard(null)}>{heard.action ? 'Cancelar' : 'Fechar'}</Button>
-      </View>
-    </View> : null}
     {mode === 'doc' ? <>
       <TextInput accessibilityLabel={`O que fazer com o documento no slide ${slide.number}`} style={[styles.input, {minHeight: 80}]} multiline maxLength={300}
         placeholder="Ex.: resuma em tópicos; compare os dois planos; faça um gráfico das vendas" value={docInstruction} onChangeText={setDocInstruction}/>
@@ -123,14 +136,6 @@ function SlideCard({result, slide, index, editor}: {result: GenerationResult; sl
         onFinalText={t => { const f = fields.find(x => x.path === focused); if (f) setDraft(d => ({...d, [f.path]: append(d[f.path] ?? f.value, t, 2000)})); }}/>
       <Text style={styles.text}>Toque em um campo e depois em “Ditar no campo”: a fala é acrescentada ao fim do texto.</Text>
       <Button disabled={editor.busy || !Object.keys(draft).length} onPress={() => {editor.editTexts(index, draft); setMode('view');}}>Salvar texto</Button>
-    </> : null}
-    {mode === 'ai' ? <>
-      <TextInput accessibilityLabel={`Instrução para refazer o slide ${slide.number}`} style={[styles.input, {minHeight: 80}]} multiline maxLength={300}
-        placeholder="Ex.: use um exemplo do dia a dia; deixe mais curto" value={instruction} onChangeText={setInstruction}/>
-      <VoiceInput compact label="🎤 Ditar" accessibilityLabel={`Ditar a instrução para refazer o slide ${slide.number}`} hint="Ouvindo… diga como refazer este slide."
-        onFinalText={t => setInstruction(c => append(c, t, 300))}/>
-      <Text style={styles.text}>Reescreve só este slide (1 chamada + 1 reparo), com as mesmas regras da geração. O modelo fica carregado por 5 minutos depois do último uso.</Text>
-      <Button disabled={editor.busy} onPress={() => {editor.redo(index, instruction); setMode('view');}}>Refazer este slide</Button>
     </> : null}
   </View>;
 }

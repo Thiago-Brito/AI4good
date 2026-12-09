@@ -2,7 +2,7 @@
 
 Liga o modo feira na tela Modelo, digita o pedido, gera, exporta os dados do teste e refaz um slide com a instrução
 dada. Para não disputar CPU com o modelo, a espera olha só a pasta de arquivos do app (um `ls` a cada 5 s; o
-`.pptx` novo marca o fim) em vez de ler a tela. Tempo da edição: do toque em "Refazer este slide" ao `.pptx` novo.
+`.pptx` novo marca o fim) em vez de ler a tela. Tempo da edição: do toque em "Confirmar" (caixa de edição do slide) ao `.pptx` novo.
 
 Pré-requisitos: os de emulador_teste.py (emulador ligado, APK instalado, modelo em files/models, adb root).
 Uso: .venv\\Scripts\\python scripts\\emulador_feira.py --out outputs/feira/velocidade_emulador/rapido
@@ -111,40 +111,29 @@ def main(argv=None):
         time.sleep(1)
     resumo["edicoes"] = []
     for k in range(args.edicoes):
-        # O botão "Refazer com IA" do slide N é o N-ésimo da lista; rola até o cartão do slide aparecer.
-        alvo = None
-        for _ in range(40):
-            root = dump()
-            for n in root.iter("node"):
-                if (n.get("content-desc") or "") == f"Falar uma edição para o slide {args.slide}":
-                    alvo = n
-            botoes = [n for n in root.iter("node") if (n.get("text") or n.get("content-desc") or "") == "Refazer com IA"]
-            if alvo is not None and botoes:
-                ya = center(alvo)[1]
-                acima = [b for b in botoes if center(b)[1] <= ya + 5]
-                if acima:
-                    adb("shell", "input", "tap", *map(str, center(max(acima, key=lambda b: center(b)[1]))))
-                    time.sleep(1.5)
-                    break
-                alvo = None
-            adb("shell", "input", "swipe", "540", "1500", "540", "1000", "300")
-            time.sleep(0.8)
-        else:
-            sys.exit(f"cartão do slide {args.slide} não encontrado")
+        # Caixa única de edição do slide N (app 0.9.0): escreve o pedido, toca em Enviar e depois em Confirmar.
         campo = None
-        for _ in range(6):
-            campo = find(dump(), rf"^Instrução para refazer o slide {args.slide}$", "content-desc")
+        for _ in range(40):
+            campo = find(dump(), rf"^Edição do slide {args.slide}$", "content-desc")
             if campo is not None:
                 break
-            adb("shell", "input", "swipe", "540", "1500", "540", "1100", "300")
+            adb("shell", "input", "swipe", "540", "1500", "540", "1000", "300")
             time.sleep(0.8)
         if campo is None:
-            sys.exit("campo da instrução não encontrado")
+            sys.exit(f"caixa de edição do slide {args.slide} não encontrada")
         adb("shell", "input", "tap", *map(str, center(campo)))
         type_text(args.instrucao)
+        root = dump()
+        campo = find(root, rf"^Edição do slide {args.slide}$", "content-desc")
+        y = center(campo)[1] if campo is not None else 0
+        enviar = [n for n in root.iter("node") if (n.get("text") or n.get("content-desc") or "") == "Enviar" and center(n)[1] >= y]
+        if not enviar:
+            sys.exit("botão Enviar não encontrado")
+        adb("shell", "input", "tap", *map(str, center(min(enviar, key=lambda n: center(n)[1]))))
+        time.sleep(1.5)
         before = files()
-        if not tap_text(r"^Refazer este slide$", scrolls=3):
-            sys.exit("botão Refazer este slide não encontrado")
+        if not tap_text(r"^Confirmar$", scrolls=3):
+            sys.exit("botão Confirmar não encontrado")
         nome, segundos = wait_new(before, ".pptx", 30 * 60, every=1.0)
         say(f"edição {k + 1}: {segundos:.1f} s ({nome})")
         resumo["edicoes"].append(round(segundos, 1))

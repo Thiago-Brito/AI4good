@@ -1,5 +1,7 @@
-// Comando de voz de UM slide → ação de edição, sem IA (plano da feira, etapa 2b).
-// O comando vale só para o slide do microfone usado; não é preciso dizer o número do slide.
+// Pedido de edição de UM slide, escrito ou falado → ação de edição, sem IA (plano da feira, etapas 2b e 6).
+// Cada slide tem uma caixa só de edição: o texto enviado passa primeiro por aqui. Se for um comando conhecido
+// (excluir, mover, título, foto, documento), é aplicado sem IA; qualquer outra frase vira "refazer com a IA".
+// O pedido vale só para o slide da caixa usada; não é preciso dizer o número do slide.
 // Este arquivo é o mesmo no app (mobile/app/src/pipeline/voiceCommands.ts) e no editor do PC
 // (editor/src/voiceCommands.ts): tests/test_feira_voz.py confere que os dois são iguais, byte a byte.
 // Casos: mobile/app/test/fixtures/feira_voz.json. A tela sempre mostra o que foi entendido e pede confirmação.
@@ -84,7 +86,7 @@ const THIS = "(?: (?:este|esse|esta|essa|o|a))?(?: slide)?";
 const OWN =
   /^(?:minha|meu|galeria|celular|computador|aparelho|arquivo|camera|pc)\b/;
 
-/** Interpreta a fala. Frase vazia → null. O que não é um comando conhecido vira "refazer com a IA" com a frase. */
+/** Interpreta o pedido (escrito ou falado). Frase vazia → null. O que não é um comando conhecido vira "refazer com a IA" com a frase. */
 export function parseVoiceCommand(spoken: string): VoiceAction | null {
   const original = spoken
     .trim()
@@ -231,7 +233,7 @@ export type VoicePlan =
   | { ok: false; message: string };
 
 /** O que mostrar antes de aplicar ("Excluir o slide 3?") e, para mover, o índice de destino (a partir de 0).
- * `index` é o slide do microfone (a partir de 0); `total`, o número de slides. */
+ * `index` é o slide da caixa de edição (a partir de 0); `total`, o número de slides. */
 export function planVoiceAction(
   action: VoiceAction,
   index: number,

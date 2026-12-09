@@ -39,5 +39,10 @@
  {"fala": "põe um exemplo do dia a dia", "acao": {"type": "redo", "instruction": "Põe um exemplo do dia a dia"}},
  {"fala": "apaga o segundo item", "acao": {"type": "redo", "instruction": "Apaga o segundo item"}},
  {"fala": "coloca os números no fim do texto", "acao": {"type": "redo", "instruction": "Coloca os números no fim do texto"}},
+ {"fala": "Título: Vendas do semestre", "acao": {"type": "text", "field": "title", "value": "Vendas do semestre"}},
+ {"fala": "Deixe mais curto e use um exemplo do dia a dia.", "acao": {"type": "redo", "instruction": "Deixe mais curto e use um exemplo do dia a dia"}, "pergunta": "Refazer o slide 3 com a IA: “Deixe mais curto e use um exemplo do dia a dia”?"},
+ {"fala": "Reescreva o título para ficar mais chamativo", "acao": {"type": "redo", "instruction": "Reescreva o título para ficar mais chamativo"}},
+ {"fala": "sobe o texto do segundo item", "acao": {"type": "redo", "instruction": "Sobe o texto do segundo item"}},
+ {"fala": "explique a foto em duas frases", "acao": {"type": "redo", "instruction": "Explique a foto em duas frases"}},
  {"fala": "   ", "acao": null}
 ]

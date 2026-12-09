@@ -131,36 +131,40 @@ function SlideEdit({
   disabled: boolean;
   edit: (payload: Record<string, unknown>) => Promise<void>;
 }) {
-  const [instruction, setInstruction] = useState("");
+  const [request, setRequest] = useState("");
   const [photo, setPhoto] = useState("");
   const [photoError, setPhotoError] = useState("");
   const number = slide.number;
   const photoInput = useRef<HTMLInputElement>(null);
   const documentInput = useRef<HTMLInputElement>(null);
-  // Comando de voz deste slide: a fala vira uma ação (voiceCommands.ts, sem IA, o mesmo arquivo do celular) e só
-  // é aplicada depois do clique em Confirmar.
-  const [heard, setHeard] = useState<{
-    spoken: string;
+  // Caixa única de edição deste slide (etapa 6 da feira): o pedido escrito ou falado passa primeiro por
+  // voiceCommands.ts (comandos sem IA, o mesmo arquivo do celular); o que não é comando vai para a IA.
+  // Nada é aplicado sem o clique em Confirmar.
+  const [asked, setAsked] = useState<{
+    text: string;
     action?: VoiceAction;
     question?: string;
     target?: number;
     problem?: string;
   } | null>(null);
-  const onCommand = (spoken: string) => {
-    const action = parseVoiceCommand(spoken);
+  const submit = (text: string) => {
+    const action = parseVoiceCommand(text);
     if (!action) return;
     const plan = planVoiceAction(action, number - 1, deck.slides.length);
-    setHeard(
+    setAsked(
       plan.ok
-        ? { spoken, action, question: plan.question, target: plan.target }
-        : { spoken, problem: plan.message },
+        ? { text, action, question: plan.question, target: plan.target }
+        : { text, problem: plan.message },
     );
   };
-  const applyCommand = () => {
-    const action = heard?.action;
-    const target = heard?.target;
-    setHeard(null);
+  /** `ai`: o usuário preferiu mandar o texto para a IA em vez do comando entendido ("muda o título para algo mais curto"). */
+  const apply = (ai = false) => {
+    const action: VoiceAction | undefined =
+      ai && asked ? { type: "redo", instruction: asked.text } : asked?.action;
+    const target = asked?.target;
+    setAsked(null);
     if (!action) return;
+    setRequest("");
     if (action.type === "delete") void edit({ acao: "excluir", slide: number });
     else if (action.type === "move")
       void edit({ acao: "ajustar", slide: number, mover_para: target! + 1 });
@@ -193,55 +197,68 @@ function SlideEdit({
         diagnostics={[]}
         onSelect={() => {}}
       />
-      <VoiceButton
-        label={`Falar uma edição para o slide ${number}`}
-        disabled={disabled}
-        onText={onCommand}
-      />
-      {heard && (
+      <form
+        className="edit-box"
+        onSubmit={(e) => {
+          e.preventDefault();
+          submit(request);
+        }}
+      >
+        <label>
+          Edição do slide {number}
+          <input
+            value={request}
+            disabled={disabled}
+            maxLength={2000}
+            placeholder="Escreva ou fale: “deixe mais curto”, “o título é…”, “sobe”"
+            onChange={(e) => setRequest(e.target.value)}
+          />
+        </label>
+        <VoiceButton
+          label={`Falar a edição do slide ${number}`}
+          disabled={disabled}
+          onText={(spoken) => {
+            // A fala é um pedido inteiro: substitui o que estava no campo e já pede a confirmação.
+            setRequest(spoken.slice(0, 2000));
+            submit(spoken.slice(0, 2000));
+          }}
+        />
+        <button type="submit" disabled={disabled || !request.trim()}>
+          Enviar
+        </button>
+        <small>
+          Comandos como “sobe”, “apaga este slide”, “o título é…” ou “põe uma
+          foto” são aplicados sem IA; qualquer outro pedido refaz este slide com
+          a IA. Sempre há confirmação.
+        </small>
+      </form>
+      {asked && (
         <div
           className="voice-confirm"
           role="group"
-          aria-label={`Comando de voz do slide ${number}`}
+          aria-label={`Confirmar edição do slide ${number}`}
         >
-          <small>Ouvi: “{heard.spoken}”</small>
-          {heard.problem ? (
-            <p role="alert">{heard.problem}</p>
+          <small>Pedido: “{asked.text}”</small>
+          {asked.problem ? (
+            <p role="alert">{asked.problem}</p>
           ) : (
-            <strong>{heard.question}</strong>
+            <strong>{asked.question}</strong>
           )}
-          {heard.action && (
-            <button disabled={disabled} onClick={applyCommand}>
+          {asked.action && (
+            <button disabled={disabled} onClick={() => apply()}>
               Confirmar
             </button>
           )}
-          <button onClick={() => setHeard(null)}>
-            {heard.action ? "Cancelar" : "Fechar"}
+          {asked.action && asked.action.type !== "redo" && (
+            <button disabled={disabled} onClick={() => apply(true)}>
+              Pedir à IA
+            </button>
+          )}
+          <button onClick={() => setAsked(null)}>
+            {asked.action ? "Cancelar" : "Fechar"}
           </button>
         </div>
       )}
-      <label>
-        Instrução para o slide {number}
-        <input
-          value={instruction}
-          disabled={disabled}
-          maxLength={2000}
-          onChange={(e) => setInstruction(e.target.value)}
-        />
-      </label>
-      <VoiceButton
-        label={`Ditar a instrução do slide ${number}`}
-        disabled={disabled}
-        onText={(t) => setInstruction((c) => appendSpoken(c, t, 2000))}
-      />
-      <button
-        disabled={disabled || !instruction.trim()}
-        onClick={() =>
-          void edit({ acao: "refazer", slide: number, instrucao: instruction })
-        }
-      >
-        Refazer este slide
-      </button>
       <label>
         Nova foto do slide {number}
         <input

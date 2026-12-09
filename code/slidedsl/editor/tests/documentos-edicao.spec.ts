@@ -112,9 +112,13 @@ test("refazer um slide envia instrução e permite desfazer com consumo acumulad
     exact: true,
   });
   await slide
-    .getByLabel("Instrução para o slide 3")
+    .getByLabel("Edição do slide 3", { exact: true })
     .fill("Transforme em comparação");
-  await slide.getByRole("button", { name: "Refazer este slide" }).click();
+  await slide.getByRole("button", { name: "Enviar", exact: true }).click();
+  await slide
+    .getByRole("group", { name: "Confirmar edição do slide 3" })
+    .getByRole("button", { name: "Confirmar" })
+    .click();
   await expect(page.getByLabel("Consumo da execução")).toContainText(
     "6/12 chamadas",
   );

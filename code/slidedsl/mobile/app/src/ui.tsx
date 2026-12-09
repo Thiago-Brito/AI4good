@@ -13,6 +13,9 @@ export const styles = StyleSheet.create({
   label: {fontSize: 16, fontWeight: '600', color: '#14233D'},
   text: {fontSize: 15, color: '#475467'},
   input: {minHeight: 54, borderWidth: 1, borderColor: '#D0D5DD', borderRadius: 12, padding: 12, fontSize: 16, backgroundColor: '#FFF', textAlignVertical: 'top'},
+  // Caixa única de edição do slide: o campo e, dentro da mesma moldura, o microfone e o Enviar.
+  editBox: {borderWidth: 1, borderColor: '#D0D5DD', borderRadius: 12, padding: 10, gap: 8, backgroundColor: '#FFF'},
+  editInput: {minHeight: 54, fontSize: 16, textAlignVertical: 'top', padding: 2},
   row: {flexDirection: 'row', gap: 8, flexWrap: 'wrap'},
   card: {backgroundColor: '#FFF', borderWidth: 1, borderColor: '#D0D5DD', borderRadius: 12, padding: 14, gap: 10},
   button: {backgroundColor: '#14233D', borderRadius: 12, paddingVertical: 14, paddingHorizontal: 15, alignItems: 'center'},

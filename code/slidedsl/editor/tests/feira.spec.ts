@@ -164,7 +164,7 @@ test("foto do computador num slide de tópicos: reduz, envia e aplica no slide",
   });
 });
 
-test("voz por slide: mostra o que entendeu e só aplica depois de confirmar", async ({
+test("caixa única por slide, falando: mostra o que entendeu e só aplica depois de confirmar", async ({
   page,
   request,
 }) => {
@@ -175,7 +175,6 @@ test("voz por slide: mostra o que entendeu e só aplica depois de confirmar", as
     "deixa mais curto",
     "move para a posição 30",
     "usa um documento",
-    "ditado no campo",
   ]);
   const sent = await openEdits(page, request);
   await expect(page.getByText("enviam o áudio ao serviço")).toBeVisible();
@@ -184,14 +183,23 @@ test("voz por slide: mostra o que entendeu e só aplica depois de confirmar", as
     exact: true,
   });
   const speak = slide.getByRole("button", {
-    name: "Falar uma edição para o slide 3",
+    name: "Falar a edição do slide 3",
   });
+  const field = slide.getByLabel("Edição do slide 3", { exact: true });
   const confirm = slide.getByRole("group", {
-    name: "Comando de voz do slide 3",
+    name: "Confirmar edição do slide 3",
   });
+  // O botão separado de voz e o botão "Refazer este slide" saíram: há uma caixa só.
+  await expect(
+    page.getByRole("button", { name: /Falar uma edição/ }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Refazer este slide" }),
+  ).toHaveCount(0);
 
   await speak.click();
   await expect(confirm).toContainText("Excluir o slide 3?");
+  await expect(field).toHaveValue("Apaga este slide");
   expect(
     await page.evaluate(() => (window as unknown as { __lang: string }).__lang),
   ).toBe("pt-BR");
@@ -200,12 +208,13 @@ test("voz por slide: mostra o que entendeu e só aplica depois de confirmar", as
   await expect(confirm).toHaveCount(0);
   expect(sent).toHaveLength(0);
 
-  await speak.click();
+  await speak.click(); // a fala nova substitui o pedido cancelado
   await expect(confirm).toContainText("Mover o slide 3 para a posição 2?");
   await confirm.getByRole("button", { name: "Confirmar" }).click();
   await expect
     .poll(() => sent.at(-1))
     .toEqual({ acao: "ajustar", slide: 3, mover_para: 2 });
+  await expect(field).toHaveValue("");
 
   await speak.click();
   await expect(confirm).toContainText(
@@ -240,15 +249,67 @@ test("voz por slide: mostra o que entendeu e só aplica depois de confirmar", as
   await confirm.getByRole("button", { name: "Confirmar" }).click();
   await chooser; // o seletor de documento deste slide abre
   expect(sent).toHaveLength(3);
+});
 
-  // Ditado: a fala entra no campo de instrução, sem aplicar nada.
-  await slide
-    .getByRole("button", { name: "Ditar a instrução do slide 3" })
-    .click();
-  await expect(slide.getByLabel("Instrução para o slide 3")).toHaveValue(
-    "Ditado no campo",
+test("caixa única por slide, escrevendo: comando conhecido não usa IA; o resto vai para a IA, com a mesma confirmação", async ({
+  page,
+  request,
+}) => {
+  const sent = await openEdits(page, request);
+  const slide = page.getByRole("article", {
+    name: "Editar slide 3",
+    exact: true,
+  });
+  const field = slide.getByLabel("Edição do slide 3", { exact: true });
+  const send = slide.getByRole("button", { name: "Enviar", exact: true });
+  const confirm = slide.getByRole("group", {
+    name: "Confirmar edição do slide 3",
+  });
+  await expect(send).toBeDisabled();
+
+  await field.fill("sobe");
+  await send.click();
+  await expect(confirm).toContainText("Pedido: “sobe”");
+  await expect(confirm).toContainText("Mover o slide 3 para a posição 2?");
+  expect(sent).toHaveLength(0);
+  await confirm.getByRole("button", { name: "Confirmar" }).click();
+  await expect
+    .poll(() => sent.at(-1))
+    .toEqual({ acao: "ajustar", slide: 3, mover_para: 2 });
+
+  await field.fill("use um exemplo do dia a dia");
+  await field.press("Enter");
+  await expect(confirm).toContainText(
+    "Refazer o slide 3 com a IA: “Use um exemplo do dia a dia”?",
   );
-  expect(sent).toHaveLength(3);
+  await confirm.getByRole("button", { name: "Cancelar" }).click();
+  await expect(field).toHaveValue("use um exemplo do dia a dia"); // cancelar deixa o texto para corrigir
+  expect(sent).toHaveLength(1);
+  await send.click();
+  await confirm.getByRole("button", { name: "Confirmar" }).click();
+  await expect
+    .poll(() => sent.at(-1))
+    .toEqual({
+      acao: "refazer",
+      slide: 3,
+      instrucao: "Use um exemplo do dia a dia",
+    });
+  await expect(field).toHaveValue("");
+
+  // Texto que parece comando, mas era um pedido para a IA: a confirmação oferece "Pedir à IA".
+  await field.fill("muda o título para algo mais curto");
+  await send.click();
+  await expect(confirm).toContainText(
+    "Trocar o título do slide 3 para “Algo mais curto”?",
+  );
+  await confirm.getByRole("button", { name: "Pedir à IA" }).click();
+  await expect
+    .poll(() => sent.at(-1))
+    .toEqual({
+      acao: "refazer",
+      slide: 3,
+      instrucao: "muda o título para algo mais curto",
+    });
 });
 
 test("navegador sem reconhecimento de fala: os botões de voz não aparecem", async ({
@@ -265,7 +326,11 @@ test("navegador sem reconhecimento de fala: os botões de voz não aparecem", as
     page.getByRole("article", { name: "Editar slide 3", exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: /Falar uma edição/ }),
+    page.getByRole("button", { name: /Falar a edição/ }),
   ).toHaveCount(0);
   await expect(page.getByText("enviam o áudio ao serviço")).toHaveCount(0);
+  // Sem voz, a caixa de edição continua lá para escrever.
+  await expect(
+    page.getByLabel("Edição do slide 3", { exact: true }),
+  ).toBeVisible();
 });
