@@ -254,3 +254,138 @@ a fala real no Chrome ou no Edge **não foi testada** (sem microfone nesta rodad
 - A geração no emulador leva de 27 a 34 min para 5 slides; o tempo num celular real é desconhecido (em 24/11, no
   moto g(8) power lite com o 1.7B e documento, foram 63 min; ver RESULTADOS_T4.md). Vale medir antes da feira e
   levar o plano B.
+
+## Etapa 5 — Tempo de geração e de edição de 1 slide (APK 0.8.1)
+
+Tudo nesta seção foi medido no **emulador** (AVD `slidedsl35`, x86_64, 4 vCPUs, 4 GB, sem janela), em 08/12/2026,
+salvo onde está escrito **PC**. O llama.rn do emulador é compilado só com SSE4.2 (sem AVX), então os tempos não
+valem para o PC nem para um celular ARM: **não é tempo de celular**. Mesmo pedido de antes ("Horta na escola para
+alunos do sexto ano"), `Qwen3 0.6B SlideDSL (LoRA)`, modo feira, 5 slides, sem fontes, uma execução por linha.
+Dados, scripts e `.pptx` em `outputs/feira/velocidade_emulador/`; a medição é feita por `scripts/emulador_feira.py`.
+
+### Antes e depois
+
+| | 0.8.0 (Etapa 4) | Só o modo rápido | 0.8.1 |
+| --- | --- | --- | --- |
+| O que vale | — | reparo só com erro, notas até 160 caracteres | modo rápido + instruções lidas guardadas em disco + tela de geração sem animação |
+| Gerar 5 slides | 1.628 s (27 min) | 1.341 s (22 min) | **341 s (5 min 41 s)** |
+| Chamadas | 7 (1 reparo) | 6 | 6 |
+| Tokens de prompt / escritos | 10.534 / 1.645 | 8.406 / 1.109 | 8.406 / 1.109 |
+| Tokens realmente lidos | 4.121 | 3.478 | 1.647 |
+| Leitura | 718 s (5,7 tok/s) | cerca de 650 s | 118 s (13,9 tok/s) |
+| Escrita | 904 s (1,82 tok/s) | 683 s (1,62 tok/s) | 216 s (5,14 tok/s) |
+
+A coluna do meio é a 1ª geração depois de instalar: as instruções ainda são lidas (e salvas), então ela mostra só o
+efeito do modo rápido (menos 1 chamada e menos 536 tokens escritos). As três colunas escreveram o roteiro com 281 a
+286 tokens; as duas últimas geraram exatamente o mesmo texto (mesmos 8.406 / 1.109 tokens): guardar as instruções e
+tirar a animação não mudam a saída.
+
+De onde veio o ganho da 0.8.1, pelas medições por chamada:
+
+1. **Tela de geração sem animação** (o maior). Com o `ActivityIndicator` girando, o modelo lia a 4–6 tok/s e
+   escrevia a 1,4–2,3 tok/s; o mesmo modelo, fora da tela de geração (bancada abaixo), lia a 16,6 e escrevia a 5,2.
+   Durante a geração, `top -H` mostrou a `RenderThread` do app com 46–70% de um núcleo e o serviço de composição com
+   33–35%, ao lado das 2 threads do modelo. Sem o indicador, a geração inteira ficou em 13,9 / 5,14 tok/s. O emulador
+   desenha por software (`swiftshader`); num celular com GPU o custo da animação deve ser bem menor, e **isso não foi
+   medido**.
+2. **Instruções guardadas em disco** (`prefixCache.ts`). O roteiro e o slide 1 liam as instruções do sistema inteiras
+   a cada geração (749 e 1.082 tokens). Agora o estado do modelo depois de lê-las é salvo uma vez
+   (`saveSession` do llama.rn) e recarregado: o roteiro leu 44 tokens e o slide 1, 315. Carregar o arquivo levou de
+   0,2 a 3,1 s; salvar, 0,1 s. Arquivos: 86 MB (roteiro) e 124 MB (slide), em `files/prefixos/`; no máximo 4, só no
+   modo feira (com modelos maiores cada arquivo passaria de 200 MB), e só se houver 1 GB livre. Com a animação ainda
+   ligada, a chamada do roteiro caiu de 258 s para 133 s e a do slide 1 de 320 s para 123 s.
+3. **Modo rápido**: 1 chamada a menos e notas mais curtas (coluna do meio).
+
+### Edição de 1 slide ("Refazer com IA: deixe mais curto", slide 2)
+
+| | Tempo | Chamadas | Lidos | Escritos |
+| --- | --- | --- | --- | --- |
+| 0.8.0, Etapa 4 (era o slide 6 de outra apresentação) | 37 s | não registrado | não registrado | não registrado |
+| Só o modo rápido, slide 2 | 63,6 s | não registrado | não registrado | não registrado |
+| 0.8.1, slide 2, 1ª edição | 68,3 s | 1 | 407 em 28,3 s | 176 em 40,2 s |
+| 0.8.1, slide 2, 2ª edição seguida | 49,6 s | 1 | 112 em 8,6 s | 180 em 41,2 s |
+
+**A edição não ficou mais rápida no emulador.** A tela de edição nunca teve a animação, as instruções já estavam no
+contexto (a edição vem depois da geração) e o reparo não aconteceu em nenhuma das medições. Os 37 s da Etapa 4 foram
+de outro slide, e não servem de comparação. O tempo é quase todo escrita: 176 a 180 tokens a 4,4 tok/s. No PC o modo
+rápido evitou o reparo em parte dos casos (10–28 s contra 10–12 s, medição anterior); no emulador isso não foi
+observado. O app passou a exportar as chamadas de cada edição nos dados do teste (campo `edits`).
+
+### Custo da gramática no llama.rn (bancada no emulador)
+
+A hipótese era que a gramática custava cerca de 10 vezes no llama.rn. **Não custa.** Bancada temporária dentro do
+app (lê `files/lab.json`, chama o llama.rn direto e grava os tempos; o código ficou em
+`outputs/feira/velocidade_emulador/lab.ts.txt` e não vai no APK), com as chamadas reais da geração capturadas no PC,
+fora da tela de geração, modelo recém-carregado:
+
+| Chamada do slide 2 (prompt já lido) | Escrita |
+| --- | --- |
+| gramática, temperatura 0,2 (como o app) | 140 tokens, 5,15 tok/s |
+| sem gramática | 133 tokens, 5,24 tok/s |
+| gramática, temperatura 0 | 140 tokens, 5,22 tok/s |
+| gramática, amostrador só com `top_k` e temperatura | 140 tokens, 5,12 tok/s |
+
+A gramática custou cerca de 2%, e nenhum parâmetro de amostragem mudou a velocidade; por isso **nenhum foi
+alterado**. Os "1,3 tok/s com gramática contra 14 sem" do comentário de `benchmarkCall` comparavam a geração (com a
+animação) com um teste fora dela. No PC (llama-server, mesma lógica de amostragem), contando os tokens em que o mais
+provável não foi o escolhido: de 6 a 16 por chamada de slide (0 a 8%), o que limita as reamostragens com a gramática
+aplicada ao vocabulário inteiro.
+
+Na mesma bancada, leitura e escrita por número de threads (o padrão do llama.rn em aparelho de 4 núcleos é 2):
+
+| | Leitura do slide 1 (1.459 tokens) | Escrita com gramática |
+| --- | --- | --- |
+| padrão (2 threads) | 87,5 s (16,6 tok/s) | 5,2 tok/s |
+| 4 threads | 53,6 s (27,2 tok/s) | 8,0 tok/s |
+
+E o arquivo das instruções: salvar 1.082 tokens levou 0,3 s (124 MB), carregar 0,06 s, e o slide 1 leu 377 tokens em
+vez de 1.455 (46,7 s contra 109,6 s na chamada), com o mesmo texto de saída.
+
+### 4 threads na geração inteira (chave "Usar o ajuste do teste")
+
+O teste de velocidade do app na 0.8.1 deu: padrão 16,0 / 5,1 tok/s (leitura / escrita), 4 threads 26,7 / 7,6,
+6 threads 27,1 / 8,1, flash attention 15,7 / 4,8, cache KV em 8 bits 14,5 / 7,8, lote de 512 15,7 / 5,3, GPU 16,2 / 5,5;
+indicou "4 threads". Com a chave ligada, mesma geração e mesmas edições:
+
+| | Padrão (2 threads) | 4 threads |
+| --- | --- | --- |
+| Soma das 6 chamadas da geração | 341 s | 210 s |
+| Leitura / escrita na geração | 13,9 / 5,14 tok/s | 23,4 / 8,05 tok/s |
+| Tempo total da geração | 341 s | 277 s (66 s foram a carga do modelo, que nesta execução não estava pré-carregado) |
+| 1ª edição do slide 2 | 68,3 s | 45,8 s |
+| 2ª edição seguida | 49,6 s | 30,5 s |
+
+Na Etapa 4 o ajuste de threads não tinha ganhado na geração inteira; aquela medição foi feita com a animação
+disputando CPU. Sem ela, o ganho do teste curto apareceu na geração e na edição. Vale para o emulador de 4 vCPUs,
+onde o padrão do llama.rn são 2 threads; em aparelho com mais de 4 núcleos o padrão já são 4 threads. O texto gerado
+com 4 threads não é idêntico ao de 2 (8.385 / 1.114 tokens contra 8.406 / 1.109). **A chave continua desligada por
+padrão**: ligar depois de rodar o teste no aparelho da feira.
+
+### Tela apagada
+
+Com a tela do emulador apagada no meio da geração (`KEYCODE_SLEEP`), o processo do app parou de aparecer no `top` e
+a geração só andou de novo com a tela acesa. O app não segura a tela ligada. **Na feira: deixar o tempo de tela do
+celular no máximo** (ou tocar na tela durante a geração). Segurar a tela pelo app pede a dependência
+`expo-keep-awake`; fica como proposta, não foi feito.
+
+### Proposta: 4 slides no modo feira (não implementado, não medido)
+
+Na 0.8.1 cada slide custou de 45 a 69 s no emulador e o roteiro, 48 s. Com 4 slides a conta dá cerca de 280 s em vez
+de 341 s (uns 18% a menos); é estimativa por soma, não medição. Como a geração já caiu de 27 para menos de 6 minutos
+no emulador, a sugestão é manter 5 slides e só reduzir para 4 se a medição no celular da feira ficar acima do que dá
+para esperar ao vivo. O app já aceita 4 (seletor de slides).
+
+### Testes no fim da Etapa 5
+
+- App (`npm test` em `D:/slidedsl-mobile/app`): 145 de 145 (138 + 7 de `test/prefix-cache.test.mjs`), `tsc --noEmit` limpo.
+- Núcleo TypeScript: 44 de 44.
+- Python (`pytest`): 790 passaram e 1 falhou, a mesma de antes (`test_provider_selection_falls_back_and_excludes_unreviewed_nasa`).
+- APK: `D:\slidedsl-mobile\SlideDSL-release-0.8.1.apk` (versionCode 17).
+
+### O que não foi medido
+
+- Nada em celular físico. O ganho de tirar a animação pode ser pequeno num aparelho com GPU; o das instruções em disco
+  depende da velocidade de leitura do aparelho (quanto mais lento, maior o ganho) e do armazenamento.
+- Geração com documento ou Wikipedia (as instruções de leitura do documento também são guardadas, mas não foi medido).
+- O efeito de cada mudança isolada numa geração inteira: a 0.8.1 foi medida com as três juntas; a separação acima vem
+  dos tempos por chamada.
