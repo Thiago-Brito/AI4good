@@ -52,14 +52,21 @@ jobs:
           set -o pipefail
           WS=$(ls -d *.xcworkspace | head -1)
           SCHEME="${WS%.xcworkspace}"
+          xcodebuild -version
+          ls -la "$WS" "$WS"/xcshareddata 2>/dev/null || true
+          find . -maxdepth 4 -name Package.resolved -not -path './Pods/*' -print -exec cat {} \; | head -60
+          xcodebuild -resolvePackageDependencies -workspace "$WS" -scheme "$SCHEME" > resolve.log 2>&1 || {
+            awk '!seen[$0]++' resolve.log | tail -40 | while IFS= read -r line; do echo "::error::resolve: ${line:0:900}"; done
+            exit 1
+          }
           xcodebuild -workspace "$WS" -scheme "$SCHEME" -configuration Release \
             -sdk iphoneos -destination 'generic/platform=iOS' \
             -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
             build > xcodebuild.log 2>&1 || {
               # Erros viram anotações públicas da execução (o log bruto exige login).
-              grep -E "error:|fatal error|ld: |Undefined symbol|\*\* BUILD FAILED" xcodebuild.log \
-                | sort -u | head -40 | while IFS= read -r line; do echo "::error::${line:0:900}"; done
+              grep -E -A8 "error:|fatal error|ld: |Undefined symbol|\*\* BUILD FAILED" xcodebuild.log \
+                | grep -v '^--$' | awk '!seen[$0]++' | head -45 | while IFS= read -r line; do echo "::error::${line:0:900}"; done
               tail -80 xcodebuild.log
               exit 1
             }
