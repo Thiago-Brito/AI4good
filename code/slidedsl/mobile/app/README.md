@@ -78,7 +78,7 @@ permanece com seu provedor; a cópia privada é apagada ao trocar de documento.
 
 Resultados desta rodada e pendências do aparelho: `docs/APK_DOCUMENTOS_RELATORIO.md`.
 
-## Feira (APK 0.8.0)
+## Feira (APK 0.8.1)
 
 Plano em `docs/PLANO_FEIRA.md`; medições e roteiro em `docs/RESULTADOS_FEIRA.md`. Na tela de resultado, cada slide tem:
 
@@ -95,6 +95,12 @@ Na tela **Modelo**:
 - **Modo feira**: modelo leve (0.6B LoRA, ou o 0.6B), até 5 slides e a estimativa de tempo tirada da última geração
   feita neste aparelho com esse modelo (sem geração anterior, não mostra estimativa).
 - **Teste de velocidade**: "Medir velocidade neste aparelho" roda a chamada real de um slide (com gramática, 48 tokens)
-  em cada ajuste do llama.rn. "Usar o ajuste do teste" vem **desligado**: no emulador o ajuste que ganhou no teste
-  curto não deixou a geração inteira mais rápida (ver `docs/RESULTADOS_FEIRA.md`). Ligue só depois de comparar duas
-  gerações no aparelho; a tela mostra o tempo real da última geração com o padrão e com o ajuste.
+  em cada ajuste do llama.rn. "Usar o ajuste do teste" vem **desligado**. No emulador (4 vCPUs), com a 0.8.1, "4 threads"
+  baixou a soma das chamadas da geração de 341 s para 210 s e a edição de um slide de 68 s para 46 s (ver
+  `docs/RESULTADOS_FEIRA.md`, Etapa 5). Ligue depois de rodar o teste no aparelho e compare duas gerações; a tela
+  mostra o tempo real da última geração com o padrão e com o ajuste.
+- **Modo feira, mais rápido (0.8.1)**: reparo só quando há erro, notas curtas, e as instruções do sistema já lidas
+  ficam guardadas em `files/prefixos/` (até 4 arquivos de cerca de 90 a 125 MB com o 0.6B; apagados junto com o
+  modelo). A 1ª geração depois de instalar ainda lê tudo; faça uma geração de ensaio antes da demonstração.
+- **Tela ligada**: o app não segura a tela acesa. Com a tela apagada a geração para (visto no emulador); deixe o
+  tempo de tela do celular no máximo durante a feira.

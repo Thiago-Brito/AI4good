@@ -393,8 +393,8 @@ export interface SlideContext {
 }
 export const FAST_NOTES = 160;
 /** Chamada do teste de velocidade: um slide de tópicos como a geração escreve (mesmo sistema, mesmo formato e a
- * mesma gramática com os limites do compilador). No emulador, em 08/12/2026, escrever sob essa gramática foi cerca de
- * 10 vezes mais lento que escrever texto livre (1,3 contra 14 tokens/s): medir sem ela não diz o tempo real. */
+ * mesma gramática com os limites do compilador). A gramática em si custa pouco no llama.rn (emulador, 08/12/2026:
+ * 5,15 tokens/s com ela contra 5,24 sem, na mesma chamada); o teste usa a chamada real para medir o que a geração faz. */
 export function benchmarkCall(): {system: string; user: string; schema: JsonSchema; grammar: string} {
   const kind = 'topicos', schema: JsonSchema = schemaWithFacts((prompts.slide_schemas as Record<string, any>)[kind].without_facts, []);
   const user = ['Pedido original: Energia solar residencial para moradores', 'Apresentação: Energia solar residencial', 'Roteiro:',
