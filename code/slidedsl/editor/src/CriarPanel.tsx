@@ -5,9 +5,13 @@ import { UsageSummary } from "./UsageSummary";
 import { BaseDocuments } from "./BaseDocuments";
 import type { BaseDocument } from "./BaseDocuments";
 import { AltoSlideEdits } from "./AltoSlideEdits";
+import { OpenAISettings } from "./OpenAISettings";
+import type { Providers } from "./OpenAISettings";
 
 type Provider = "ollama" | "llamacpp" | "openai";
 const LEGACY_OPENAI_DEFAULT = "gpt-4.1-mini";
+// O mesmo padrão do celular (openai.ts) e do servidor (user_config.py).
+const GPT_DEFAULT = "gpt-5.4-mini";
 type Estilo =
   | "auto"
   | "claro"
@@ -16,7 +20,6 @@ type Estilo =
   | "vibrante"
   | "natural"
   | "noturno";
-type Providers = { openai: { configured: boolean; default_model: string } };
 
 type Fact = {
   id: string;
@@ -142,6 +145,14 @@ export function CriarPanel({
   const [semFatos, setSemFatos] = useState(false);
   const [job, setJob] = useState<CriarJob | null>(null);
   const [error, setError] = useState("");
+  // GPT com a chave do usuário (etapa 6.4): ligado = motor completo com o provedor OpenAI. `gptModel` é o nome
+  // do modelo enquanto o GPT está desligado; ligado, vale o campo "Modelo".
+  const useGpt = motor === "completo" && provider === "openai";
+  const [gptModel, setGptModel] = useState(
+    stored("criar.openai.model", GPT_DEFAULT),
+  );
+  // Motor que criou a apresentação aberta: se o usuário trocar depois, as edições com IA dizem qual usar.
+  const jobGpt = useRef(false);
   const active = useRef(true);
   useEffect(() => {
     active.current = true;
@@ -193,6 +204,8 @@ export function CriarPanel({
         if (provider === "openai" && current) {
           setModel((m) => (m === LEGACY_OPENAI_DEFAULT ? current : m));
         }
+        // Sem modelo do GPT escolhido neste navegador, vale o do servidor (salvo pelo usuário ou o padrão).
+        if (current && !stored("criar.openai.model", "")) setGptModel(current);
       })
       .catch(() => {
         /* configuração desconhecida; servidor valida no envio */
@@ -214,6 +227,24 @@ export function CriarPanel({
             : (models[0] ?? "qwen3:4b-instruct"),
       ),
     );
+  };
+
+  /** Liga ou desliga o GPT no lugar do modelo local (o mesmo interruptor da tela Modelo do celular). */
+  const chooseGpt = (on: boolean) => {
+    setError("");
+    if (!on) {
+      setMotor("celular");
+      store("criar.motor", "celular");
+      setSlides((n) => Math.max(4, Math.min(8, n)));
+      return;
+    }
+    setMotor("completo");
+    store("criar.motor", "completo");
+    store(`criar.${provider}.model`, model);
+    store("criar.provider", "openai");
+    setProvider("openai");
+    setPesquisar(false);
+    setModel(gptModel.trim() || providers?.openai.default_model || GPT_DEFAULT);
   };
 
   const checkSearx = async () => {
@@ -238,6 +269,7 @@ export function CriarPanel({
     onBusy(true);
     setError("");
     setJob(null);
+    jobGpt.current = useGpt;
     store(`criar.${provider}.model`, model);
     store("criar.motor", motor);
     store("criar.modeloLocal", modeloLocal);
@@ -313,9 +345,18 @@ export function CriarPanel({
     setError("");
     onBusy(true);
     try {
+      // Edição com IA por um motor diferente do que criou a apresentação: GPT ligado depois, ou a volta ao
+      // modelo local numa apresentação criada com o GPT.
+      const withAi = payload.acao === "refazer" || payload.acao === "documento";
       const updated = await request<CriarJob>(
         `criar/${job.id}/editar`,
-        payload,
+        withAi && useGpt !== jobGpt.current
+          ? {
+              ...payload,
+              ia: useGpt ? "openai" : "local",
+              ia_modelo: useGpt ? model.trim() : modeloLocal,
+            }
+          : payload,
       );
       setJob(updated);
       if (updated.result?.source && updated.result.ir)
@@ -365,6 +406,19 @@ export function CriarPanel({
         onChange={(value) => {
           setDocuments(value);
           if (value.length) setPesquisar(false);
+        }}
+      />
+      <OpenAISettings
+        providers={providers}
+        disabled={disabled}
+        useGpt={useGpt}
+        model={useGpt ? model : gptModel}
+        onProviders={setProviders}
+        onUseGpt={chooseGpt}
+        onModel={(value) => {
+          setGptModel(value);
+          store("criar.openai.model", value);
+          if (useGpt) setModel(value);
         }}
       />
       <div className="generation-options">
@@ -491,12 +545,12 @@ export function CriarPanel({
           </select>
         </label>
       </div>
-      {provider === "openai" && (
+      {useGpt && (
         <p className="criar-help" role="status">
           {providers?.openai.configured
             ? "OpenAI configurada no servidor. Cada geração pode consumir créditos da API."
             : providers
-              ? "Configure OPENAI_API_KEY no ambiente do servidor e reinicie a aplicação."
+              ? "Cole a chave em “GPT com a sua chave (OpenAI)” ou configure OPENAI_API_KEY no ambiente do servidor."
               : "Configuração OpenAI ainda não verificada."}
         </p>
       )}
@@ -649,7 +703,7 @@ export function CriarPanel({
           uploading ||
           !model.trim() ||
           pedido.trim().length < 3 ||
-          (provider === "openai" && providers?.openai.configured === false)
+          (useGpt && providers?.openai.configured === false)
         }
         onClick={() => void criar()}
       >
@@ -659,6 +713,15 @@ export function CriarPanel({
         <p className="generation-error" role="alert">
           {error}
         </p>
+      )}
+      {error && useGpt && (
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={() => chooseGpt(false)}
+        >
+          Voltar ao modelo local
+        </button>
       )}
       <UsageSummary usage={job?.usage ?? result?.report.usage} />
       {result?.report.theme && <p>Estilo escolhido: {result.report.theme}</p>}

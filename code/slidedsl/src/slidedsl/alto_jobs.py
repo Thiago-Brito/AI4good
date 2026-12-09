@@ -56,6 +56,36 @@ def _model(payload):
     return model
 
 
+def _local_model(model_id=None):
+    """Modelo GGUF local pelo llama-server do motor "igual ao celular" (o padrão do config, se não vier o id)."""
+    from .models.llamacpp_model import LlamaCppTextModel
+    from .motor_celular import modelo_local, modelos_locais, servidor
+
+    if not model_id:
+        available = [m for m in modelos_locais() if m["disponivel"]]
+        if not available:
+            raise ValueError("Nenhum modelo local (GGUF) encontrado em SLIDEDSL_GGUF_DIR.")
+        model_id = next((m for m in available if m.get("padrao")), available[0])["id"]
+    return LlamaCppTextModel("local", base_url=servidor.garantir(modelo_local(model_id)["arquivo"]))
+
+
+def _edit_model(job, payload):
+    """Modelo das edições com IA (refazer, documento). Sem `ia` no pedido, é o motor que criou a apresentação;
+    com `ia`, o usuário trocou de motor depois: "openai" = GPT com a chave dele, "local" = modelo GGUF local
+    (feira, etapa 6.4: "quando escolhido, a geração e as edições usam a OpenAI" e "voltar ao modelo local")."""
+    created = job["payload"]
+    ia = payload.get("ia")
+    if ia == "openai":
+        from .models.openai_model import OpenAITextModel
+        from .user_config import openai_status
+
+        return OpenAITextModel(payload.get("ia_modelo") or openai_status()["model"],
+                               output_tokens=created.get("max_output_tokens", 2048))
+    if ia == "local" or created.get("motor") == "celular":
+        return _local_model(payload.get("ia_modelo") if ia == "local" else created["modelo_local"])
+    return _model(created)
+
+
 def _completo(payload, out, say, usage):
     """Fluxo completo do PC: pesquisa na internet/documentos, imagens, candidatos, lote."""
     from .alto_generation import create_presentation
@@ -237,14 +267,15 @@ def edit_job(id, payload):
             facts = Dossier.load(out / "dossie.json").fact_map() if (out / "dossie.json").exists() else {}
             source = job["result"]["alto"]
             added = {}
-            if action == "refazer" and job["payload"].get("motor") == "celular":
+            if action == "refazer" and job["payload"].get("motor") == "celular" and payload.get("ia") != "openai":
                 # Trabalho do motor do celular: refaz com o código do app (gramática com limites), como no celular.
                 from .motor_celular import refazer_celular
 
                 source = refazer_celular(out, source, payload["slide"], payload.get("instrucao") or "",
-                                         job["payload"]["modelo_local"])
+                                         payload.get("ia_modelo") if payload.get("ia") == "local" and payload.get("ia_modelo")
+                                         else job["payload"]["modelo_local"])
             elif action == "refazer":
-                tracked = RecordedModel(_model(job["payload"]), revision, max_calls=2)
+                tracked = RecordedModel(_edit_model(job, payload), revision, max_calls=2)
                 outline = json.loads((out / "roteiro.json").read_text("utf-8")) if (out / "roteiro.json").exists() else None
                 source = refazer_slide(source, payload["slide"], payload.get("instrucao") or "",
                                        facts, tracked, roteiro=outline)
@@ -253,15 +284,7 @@ def edit_job(id, payload):
 
                 def edit_model():
                     # Só é chamado quando a IA é necessária (gráfico de tabela não carrega modelo).
-                    if job["payload"].get("motor") == "celular":
-                        from .models.llamacpp_model import LlamaCppTextModel
-                        from .motor_celular import modelo_local, servidor
-
-                        base = LlamaCppTextModel("local", base_url=servidor.garantir(
-                            modelo_local(job["payload"]["modelo_local"])["arquivo"]))
-                    else:
-                        base = _model(job["payload"])
-                    return RecordedModel(base, revision, max_calls=6)
+                    return RecordedModel(_edit_model(job, payload), revision, max_calls=6)
 
                 source, added = usar_documento(source, payload["slide"], payload.get("documento") or "",
                                                payload.get("instrucao") or "", facts, edit_model,

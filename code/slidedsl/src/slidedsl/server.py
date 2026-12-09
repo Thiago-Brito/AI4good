@@ -26,8 +26,11 @@ from .contextual import GenerationContext
 @asynccontextmanager
 async def lifespan(app):
     from .local_settings import load_local_settings
+    from .user_config import apply_to_environment
 
     load_local_settings()
+    # Chave da OpenAI colada no editor (arquivo na pasta do usuário, fora do repositório): vale sobre o ambiente.
+    apply_to_environment()
     yield
 
 
@@ -157,15 +160,68 @@ def provider_configuration():
 
     from .model_usage import pricing_for
 
-    remote = os.environ.get("SLIDEDSL_OPENAI_MODEL", "gpt-4.1-mini")
+    from .user_config import openai_status
+
+    # Da chave só saem os 4 últimos caracteres e de onde ela veio ("arquivo" do usuário ou "ambiente").
+    status = openai_status()
+    remote = status["model"]
     return {
         "openai": {
             "configured": bool(os.environ.get("OPENAI_API_KEY")),
+            "key_last4": status["key_last4"],
+            "key_source": status["key_source"],
             "default_model": remote,
             "pricing": pricing_for(remote),
             "supports_schema": True,
         },
     }
+
+
+class OpenAIConfigPayload(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    # A chave nunca volta em resposta nem em mensagem de erro: só os 4 últimos caracteres.
+    api_key: str | None = Field(default=None, min_length=1, max_length=400)
+    model: str | None = Field(default=None, min_length=1, max_length=80)
+
+
+@app.post("/api/openai/config")
+def save_openai_configuration(payload: OpenAIConfigPayload):
+    """GPT com a chave do usuário: salva a chave e/ou o modelo na pasta do usuário, fora do repositório."""
+    from .user_config import set_openai
+
+    if payload.api_key is None and payload.model is None:
+        raise HTTPException(422, detail="Envie a chave ou o modelo.")
+    try:
+        set_openai(payload.api_key, payload.model)
+    except ValueError as exc:
+        raise HTTPException(422, detail=str(exc)) from exc
+    return provider_configuration()
+
+
+@app.delete("/api/openai/config")
+def remove_openai_key():
+    from .user_config import clear_openai_key
+
+    clear_openai_key()
+    return provider_configuration()
+
+
+class OpenAITestPayload(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    model: str | None = Field(default=None, min_length=1, max_length=80)
+
+
+@app.post("/api/openai/test")
+def test_openai_key(payload: OpenAITestPayload):
+    """Botão "Testar chave": consulta o modelo no catálogo da conta; não gera texto."""
+    from .models.openai_model import OpenAITextModel
+    from .user_config import openai_status
+
+    model = (payload.model or openai_status()["model"]).strip()
+    ok, message = OpenAITextModel(model).available()
+    return {"ok": ok, "model": model,
+            "message": f"Chave válida: o modelo “{model}” está acessível. A geração ainda depende de crédito na conta."
+            if ok else message}
 
 
 class CriarPayload(BaseModel):
@@ -219,7 +275,8 @@ def start_creation(payload: CriarPayload):
         import os
 
         if not os.environ.get("OPENAI_API_KEY"):
-            raise HTTPException(422, detail="Configure OPENAI_API_KEY no ambiente do servidor.")
+            raise HTTPException(422, detail="Cole a chave da OpenAI em “GPT com a sua chave” ou configure "
+                                            "OPENAI_API_KEY no ambiente do servidor.")
     try:
         from .documents import document_path
 
@@ -279,6 +336,11 @@ class AltoEditPayload(BaseModel):
     documento: str | None = Field(default=None, pattern=r"^[a-f0-9]{32}$")
     tipo: Literal["topicos", "numeros", "grafico", "comparacao", "etapas", "linha_do_tempo"] | None = None
     inserir: bool = False
+    # Motor das edições com IA (refazer, documento) quando é outro que não o que criou a apresentação:
+    # "openai" = GPT com a chave do usuário; "local" = modelo GGUF local (voltar ao modelo local).
+    # `ia_modelo`: nome do modelo do GPT ou id do modelo local; ausente = padrão.
+    ia: Literal["openai", "local"] | None = None
+    ia_modelo: str | None = Field(default=None, min_length=1, max_length=80)
 
 
 @app.post("/api/criar/{id}/editar")
@@ -293,6 +355,11 @@ def edit_creation(id: str, payload: AltoEditPayload):
             from .media import resolve_asset
 
             resolve_asset(payload.foto_arquivo)
+        if payload.ia == "openai" and payload.acao in {"refazer", "documento"}:
+            import os
+
+            if not os.environ.get("OPENAI_API_KEY"):
+                raise ValueError("Cole a chave da OpenAI em “GPT com a sua chave” antes de editar com o GPT.")
         return edit_job(id, payload.model_dump())
     except KeyError as exc:
         raise HTTPException(404, detail="Criação não encontrada.") from exc

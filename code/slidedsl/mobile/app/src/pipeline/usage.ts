@@ -1,5 +1,5 @@
 import type {CallRecord, JsonSchema, TextModel} from './types.js';
-import {checkCancelled} from './types.js';
+import {checkCancelled, FatalModelError} from './types.js';
 export class Recorder {
   readonly calls: CallRecord[] = [];
   constructor(private model: TextModel, readonly maxCalls: number,
@@ -33,6 +33,8 @@ export class Recorder {
     } catch (e) {
       record.status = this.signal?.aborted ? 'cancelled' : 'failed';
       record.error = e instanceof Error ? e.message : String(e);
+      // Chamada que falhou depois de a OpenAI responder (recusa, corte): o uso informado continua contando.
+      if (e instanceof FatalModelError && e.usage) Object.assign(record, e.usage);
       throw e;
     } finally {
       record.wall_ms = Date.now() - started;

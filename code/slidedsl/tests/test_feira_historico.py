@@ -79,10 +79,10 @@ def test_limite_de_30_estados_contando_o_atual(job):
 
 
 def test_api_aceita_avancar_e_responde_422_sem_versao_a_frente(job):
-    with TestClient(app) as client:
-        assert client.post(f"/api/criar/{job}/editar", json={"acao": "avancar"}).status_code == 422
-        client.post(f"/api/criar/{job}/editar", json={"acao": "ajustar", "tema": "natural"})
-        undone = client.post(f"/api/criar/{job}/editar", json={"acao": "desfazer"}).json()
-        assert undone["history"] == [] and len(undone["future"]) == 1
-        redone = client.post(f"/api/criar/{job}/editar", json={"acao": "avancar"})
-        assert redone.status_code == 200 and redone.json()["result"]["report"]["theme"] == "natural"
+    client = TestClient(app)
+    assert client.post(f"/api/criar/{job}/editar", json={"acao": "avancar"}).status_code == 422
+    client.post(f"/api/criar/{job}/editar", json={"acao": "ajustar", "tema": "natural"})
+    undone = client.post(f"/api/criar/{job}/editar", json={"acao": "desfazer"}).json()
+    assert undone["history"] == [] and len(undone["future"]) == 1
+    redone = client.post(f"/api/criar/{job}/editar", json={"acao": "avancar"})
+    assert redone.status_code == 200 and redone.json()["result"]["report"]["theme"] == "natural"

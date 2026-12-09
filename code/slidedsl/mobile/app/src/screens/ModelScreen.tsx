@@ -1,13 +1,50 @@
 import {useEffect, useRef, useState} from 'react';
-import {Switch, Text, View} from 'react-native';
+import {Switch, Text, TextInput, View} from 'react-native';
 import * as Device from 'expo-device';
 import * as DocumentPicker from 'expo-document-picker';
 import {models, modelAllowed, suggestedModel, type ModelSpec} from '../models';
 import {deleteModel, importModel, isDownloaded, ModelDownload} from '../storage/models';
 import {clearPrefixes} from '../storage/sessions';
+import {DEFAULT_OPENAI_MODEL} from '../pipeline/openai';
 import {callSeconds, FAIR_SLIDES, formatDuration, VARIANTS, type BenchRow, type RunTime} from '../pipeline/tuning';
 import {Button, styles} from '../ui';
-export default function ModelScreen({selected, onSelect, gpu, setGpu, grammarSlides, setGrammarSlides, photos, setPhotos, tuned, setTuned, runDefault, runTuned, fair, setFair, bench, benchAt, best, estimate, slides, locked, onBenchmark}: {
+/** GPT com a chave do usuário (etapa 6.4): o que a tela Modelo mostra e pede ao App. A chave em si nunca chega aqui
+ * depois de salva: só os 4 últimos caracteres (`keyHint`). */
+export interface OpenAIPanel {
+  enabled: boolean; model: string; keyHint: string;
+  setEnabled: (on: boolean) => void; setModel: (model: string) => void;
+  /** Salva a chave colada no armazenamento seguro; devolve a mensagem para a tela. */
+  saveKey: (key: string) => Promise<string>; removeKey: () => Promise<string>;
+  /** "Testar chave": consulta o modelo na conta, sem gerar texto. */
+  test: () => Promise<{ok: boolean; message: string}>;
+}
+function OpenAICard({openai, locked}: {openai: OpenAIPanel; locked: boolean}) {
+  const [draft, setDraft] = useState(''), [note, setNote] = useState(''), [working, setWorking] = useState(false);
+  const run = async (action: () => Promise<string>) => {
+    setWorking(true); setNote('');
+    try { setNote(await action()); } catch (e) { setNote(e instanceof Error ? e.message : String(e)); } finally { setWorking(false); }
+  };
+  return <View style={styles.card}>
+    <Text style={styles.label}>GPT com a sua chave (OpenAI)</Text>
+    <View style={styles.row}><Switch accessibilityLabel="Usar o GPT (OpenAI) em vez do modelo local" value={openai.enabled} onValueChange={openai.setEnabled} disabled={locked || working || !openai.keyHint}/>
+      <Text style={[styles.text, {flex: 1}]}>Usar o GPT (OpenAI) em vez do modelo local{openai.keyHint ? '' : ' (salve uma chave antes)'}</Text></View>
+    <Text style={styles.text}>{openai.keyHint ? `Chave salva neste aparelho: ${openai.keyHint}` : 'Nenhuma chave salva.'}</Text>
+    <TextInput accessibilityLabel="Chave da OpenAI" style={styles.input} secureTextEntry autoCapitalize="none" autoCorrect={false} autoComplete="off" importantForAutofill="no"
+      placeholder="Cole aqui a chave da OpenAI (sk-…)" value={draft} onChangeText={setDraft} editable={!locked && !working}/>
+    <View style={styles.row}>
+      <Button disabled={locked || working || !draft.trim()} onPress={() => void run(async () => { const message = await openai.saveKey(draft); setDraft(''); return message; })}>Salvar chave</Button>
+      <Button secondary disabled={locked || working || !openai.keyHint} onPress={() => void run(openai.removeKey)}>Apagar chave</Button>
+    </View>
+    <Text style={styles.text}>Modelo do GPT</Text>
+    <TextInput accessibilityLabel="Modelo do GPT" style={styles.input} autoCapitalize="none" autoCorrect={false} maxLength={80}
+      placeholder={DEFAULT_OPENAI_MODEL} value={openai.model} onChangeText={openai.setModel} editable={!locked && !working}/>
+    <Button secondary disabled={locked || working || !openai.keyHint} onPress={() => void run(async () => (await openai.test()).message)}>Testar chave</Button>
+    {note ? <Text accessibilityLiveRegion="polite" style={styles.warning}>{note}</Text> : null}
+    <Text style={styles.text}>A chave fica só neste aparelho, no armazenamento seguro do sistema, e não entra nos dados de teste. Com o GPT ligado, a geração e as edições com IA usam a OpenAI: o pedido, os fatos e os trechos do documento são enviados a ela, precisa de internet e consome créditos da sua conta. Sem internet ou com a chave recusada, o app avisa e oferece voltar ao modelo local.</Text>
+  </View>;
+}
+export default function ModelScreen({openai, selected, onSelect, gpu, setGpu, grammarSlides, setGrammarSlides, photos, setPhotos, tuned, setTuned, runDefault, runTuned, fair, setFair, bench, benchAt, best, estimate, slides, locked, onBenchmark}: {
+  openai: OpenAIPanel;
   /** Modo feira e teste de velocidade deste aparelho (plano da feira, etapa 3). */
   tuned: boolean; setTuned: (v: boolean) => void; runDefault?: RunTime; runTuned?: RunTime;
   fair: boolean; setFair: (v: boolean) => void; bench: BenchRow[] | null; benchAt: string | null; best: {id: string; gain: number};
@@ -43,7 +80,8 @@ export default function ModelScreen({selected, onSelect, gpu, setGpu, grammarSli
     finally {active.current = false; setBusy(false);}
   }
   return <>
-    <Text style={styles.heading}>Modelo no aparelho</Text>
+    <OpenAICard openai={openai} locked={locked || busy}/>
+    <Text style={styles.heading}>Modelo no aparelho{openai.enabled ? ' (em uso só se o GPT for desligado)' : ''}</Text>
     <Text style={styles.text}>RAM: {Device.totalMemory ? `${(Device.totalMemory / 1024 ** 3).toFixed(1)} GB` : 'não informada'}. Sugestão: {suggestedModel(Device.totalMemory).label}.</Text>
     {models.map(m => <View key={m.id} style={styles.card}>
       <Button secondary={selected.id !== m.id} disabled={busy || !modelAllowed(m, Device.totalMemory)} onPress={() => onSelect(m)}>{m.label}</Button>

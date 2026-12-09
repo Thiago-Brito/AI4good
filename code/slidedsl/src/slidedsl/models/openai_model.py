@@ -52,8 +52,19 @@ def fit_to_schema(value, schema: dict):
         limit = schema.get("maxItems")
         return items[:limit] if isinstance(limit, int) else items
     if isinstance(value, dict):
-        props = schema.get("properties", {})
-        return {k: fit_to_schema(v, props.get(k, {})) for k, v in value.items()}
+        props, required = schema.get("properties", {}), schema.get("required", [])
+        result = {}
+        for k, v in value.items():
+            sub = props.get(k, {})
+            sub = sub if isinstance(sub, dict) else {}
+            fitted = fit_to_schema(v, sub)
+            # O modo estrito obriga o modelo a escrever todo campo: o opcional que veio vazio e não poderia ser
+            # vazio ("autor": "") é tratado como ausente (igual a fitToSchema do app).
+            empty = (fitted == "" and sub.get("minLength", 0) >= 1) or (fitted == [] and sub.get("minItems", 0) >= 1)
+            if k not in required and empty:
+                continue
+            result[k] = fitted
+        return result
     return value
 
 
@@ -97,10 +108,23 @@ class OpenAITextModel:
             response.raise_for_status()
             return response.json()
         except httpx.HTTPStatusError as exc:
-            # Nunca registrar corpo/headers HTTP que possam incluir dados da conta.
-            raise ModelError(
-                f"OpenAI respondeu HTTP {exc.response.status_code}; verifique acesso/cota do modelo."
-            ) from exc
+            # Nunca registrar corpo/headers HTTP que possam incluir dados da conta (o corpo do 401 repete
+            # parte da chave): a mensagem sai só do código HTTP. Mesmos textos do app (openai.ts).
+            status = exc.response.status_code
+            if status == 401:
+                message = ("A OpenAI recusou a chave (HTTP 401): chave inválida ou revogada. "
+                           "Confira a chave ou volte ao modelo local.")
+            elif status == 404:
+                message = (f"O modelo “{self.model}” não existe ou a chave não tem acesso a ele (HTTP 404). "
+                           "Troque o modelo ou volte ao modelo local.")
+            elif status == 429:
+                message = ("A OpenAI recusou por limite de uso ou falta de crédito (HTTP 429). "
+                           "Você pode voltar ao modelo local.")
+            else:
+                message = f"OpenAI respondeu HTTP {status}; verifique acesso/cota do modelo."
+            raise ModelError(message) from exc
+        except httpx.TransportError as exc:
+            raise ModelError("Sem conexão com a OpenAI: confira a internet ou volte ao modelo local.") from exc
         except (httpx.HTTPError, ValueError) as exc:
             raise ModelError("OpenAI indisponível, timeout ou resposta JSON inválida.") from exc
 

@@ -116,7 +116,7 @@ test("chave ausente fica visível e impede envio pela interface", async ({
   await page.getByLabel("Provedor", { exact: true }).selectOption("openai");
   await expect(
     page.getByText(
-      "Configure OPENAI_API_KEY no ambiente do servidor e reinicie a aplicação.",
+      "Cole a chave em “GPT com a sua chave (OpenAI)” ou configure OPENAI_API_KEY no ambiente do servidor.",
     ),
   ).toBeVisible();
   await expect(

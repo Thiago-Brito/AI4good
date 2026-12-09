@@ -5,6 +5,8 @@ export interface Usage {
   prefill_ms: number | null;
   decode_ms: number | null;
   timings?: Record<string, number>;
+  /** Só modelos remotos que raciocinam antes de responder (OpenAI). */
+  reasoning_tokens?: number;
 }
 export interface TextModel {
   /** `grammar` (GBNF), quando presente, substitui o `schema` na restrição da geração. */
@@ -24,6 +26,12 @@ export interface CallRecord extends Usage {
   status: 'success' | 'failed' | 'cancelled';
   wall_ms: number;
   error?: string;
+}
+/** Erro do modelo que não adianta repetir na chamada seguinte (chave recusada, sem internet): com `fatal`, a geração
+ * para em vez de reparar o slide ou montá-lo pelo compilador. `usage`, se houver, vai para o registro da chamada. */
+export class FatalModelError extends Error {
+  usage?: Usage;
+  constructor(message: string, readonly fatal = true) { super(message); }
 }
 export function checkCancelled(signal?: AbortSignal): void {
   if (signal?.aborted) throw new Error('Operação cancelada.');

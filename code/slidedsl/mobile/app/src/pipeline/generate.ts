@@ -10,7 +10,7 @@ import {altoFormatHint, altoToJson, slideGrammar, truncatedPaths, withCompilerLi
 /** Como o modelo escreve cada slide: JSON Schema; SlideDSL Alto sob gramática com os mesmos campos e limites
  * folgados do JSON; ou a mesma gramática com os limites de texto do compilador (gramatica_limites). */
 export type SlideMode = 'json' | 'gramatica' | 'gramatica_limites';
-import {checkCancelled, type CallRecord, type JsonSchema, type TextModel} from './types.js';
+import {checkCancelled, FatalModelError, type CallRecord, type JsonSchema, type TextModel} from './types.js';
 import {withPrefix} from './prefixCache.js';
 export interface Progress {stage: string; slide?: number; total: number}
 export interface GenerationResult {
@@ -477,6 +477,8 @@ export async function writeSlide(ctx: SlideContext, plan: PlanSlide, i: number, 
       }
     } catch (e) {
       checkCancelled(signal);
+      // Chave recusada ou sem internet (GPT): repetir não resolve; a geração para com a mensagem do erro.
+      if (e instanceof FatalModelError && e.fatal) throw e;
       accepted = null;
       diagnostics = [{code: 'P002', severity: 'ERRO', slide: i + 1, message: e instanceof Error ? e.message : String(e)}];
     }

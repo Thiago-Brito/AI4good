@@ -40,6 +40,12 @@ import {bestVariant, estimateSeconds, fairModel, FAIR_MODELS, FAIR_SLIDES, forma
 import {readSettings, writeSettings} from './src/storage/settings';
 import {deviceSnapshot} from './src/device';
 import {prefixFiles} from './src/storage/sessions';
+import {cleanKey, DEFAULT_OPENAI_MODEL, keyHint, OpenAIError, openAIModel, plausibleKey, testOpenAIKey, type Fetch} from './src/pipeline/openai';
+import {deleteOpenAIKey, readOpenAIKey, saveOpenAIKey} from './src/storage/secrets';
+import type {OpenAIPanel} from './src/screens/ModelScreen';
+import type {TextModel} from './src/pipeline/types';
+/** Rede do aparelho para a OpenAI (GPT com a chave do usuário). */
+const netFetch: Fetch = (url, init) => fetch(url, init);
 export default function App() {
   const [screen, setScreen] = useState<'request' | 'model' | 'progress' | 'result'>('request');
   const [request, setRequest] = useState(''), [slides, setSlides] = useState(5);
@@ -77,9 +83,20 @@ export default function App() {
   const runsRef = useRef(runs);
   runsRef.current = runs;
   const fairRef = useRef(false), tunedRef = useRef(false);
-  const saveSettings = () => writeSettings({fair: fairRef.current, tuned: tunedRef.current, bench: benchRef.current ?? undefined, runs: runsRef.current}).catch(() => {});
+  // GPT com a chave do usuário (etapa 6.4): quando ligado e com chave, a geração e as edições usam a OpenAI em vez
+  // do modelo local. A chave vem do armazenamento seguro e só existe na memória do app; settings.json guarda só a
+  // chave ligado/desligado e o nome do modelo.
+  const [gpt, setGptState] = useState({enabled: false, model: DEFAULT_OPENAI_MODEL}), [gptKey, setGptKey] = useState('');
+  const gptRef = useRef(gpt);
+  // A última falha foi da OpenAI (chave, internet, cota): a tela oferece voltar ao modelo local.
+  const [gptFailed, setGptFailed] = useState(false);
+  const useGpt = gpt.enabled && !!gptKey, gptModel = gpt.model.trim() || DEFAULT_OPENAI_MODEL;
+  const remote = (): TextModel => openAIModel({apiKey: gptKey, model: gptModel, fetch: netFetch});
+  const saveSettings = () => writeSettings({gpt: gptRef.current, fair: fairRef.current, tuned: tunedRef.current, bench: benchRef.current ?? undefined, runs: runsRef.current}).catch(() => {});
   useEffect(() => {
+    void readOpenAIKey().then(setGptKey);
     void readSettings().then(saved => {
+      if (saved.gpt) { gptRef.current = {enabled: !!saved.gpt.enabled, model: saved.gpt.model || DEFAULT_OPENAI_MODEL}; setGptState(gptRef.current); }
       if (saved.bench) { benchRef.current = saved.bench; setBench(saved.bench); }
       if (saved.runs) { runsRef.current = saved.runs; setRuns(saved.runs); }
       if (saved.tuned) { tunedRef.current = true; setTunedState(true); }
@@ -94,6 +111,23 @@ export default function App() {
   const estimated = estimateSeconds(runs[runKey(selected.id, variant)], slides);
   const estimate = estimated === null ? null : formatDuration(estimated);
   const modelKey = `${selected.id}|${gpu ? 'gpu' : 'cpu'}|${variant}`;
+  const updateGpt = (next: {enabled: boolean; model: string}) => { gptRef.current = next; setGptState(next); setGptFailed(false); void saveSettings(); };
+  const backToLocal = () => { updateGpt({...gptRef.current, enabled: false}); setMessage(`Modelo local em uso: ${selected.label}.`); };
+  const openai: OpenAIPanel = {enabled: useGpt, model: gpt.model, keyHint: keyHint(gptKey),
+    setEnabled: on => updateGpt({...gptRef.current, enabled: on}), setModel: model => updateGpt({...gptRef.current, model}),
+    saveKey: async key => {
+      if (!plausibleKey(key)) throw Error('Isso não parece uma chave da OpenAI (ela começa com “sk-”). Nada foi salvo.');
+      await saveOpenAIKey(key); setGptKey(cleanKey(key)); setGptFailed(false);
+      return 'Chave salva neste aparelho. Toque em “Testar chave” para conferir.';
+    },
+    removeKey: async () => { await deleteOpenAIKey(); setGptKey(''); updateGpt({...gptRef.current, enabled: false}); return 'Chave apagada deste aparelho.'; },
+    test: () => testOpenAIKey({apiKey: gptKey, model: gptModel, fetch: netFetch})};
+  /** Uma apresentação pode ser editada por um motor diferente do que a gerou: o GPT escreve em JSON (esquema
+   * estrito) e o modelo LoRA só conhece a gramática. O modo original volta depois da edição. */
+  const forEngine = (r: GenerationResult): GenerationResult => useGpt ? {...r, slideMode: 'json', literalDetails: false, fast: false}
+    : selected.grammarOnly && r.slideMode === 'json' ? {...r, slideMode: 'gramatica_limites'} : r;
+  const keepEngine = (original: GenerationResult, edited: GenerationResult): GenerationResult =>
+    ({...edited, slideMode: original.slideMode, literalDetails: original.literalDetails, fast: original.fast});
   async function setFair(on: boolean) {
     if (on) {
       const ready = Object.fromEntries(await Promise.all(FAIR_MODELS.map(async id => [id, await isDownloaded(models.find(m => m.id === id)!)])));
@@ -138,11 +172,11 @@ export default function App() {
     let cancelled = false;
     void (async () => {
       if (keeper.loadedKey && keeper.loadedKey !== modelKey) await keeper.releaseSoon().catch(() => {});
-      if (cancelled || screen !== 'request' || busy || !modelAllowed(selected, Device.totalMemory)) return;
+      if (cancelled || useGpt || screen !== 'request' || busy || !modelAllowed(selected, Device.totalMemory)) return;
       if (await isVerified(selected) && !cancelled) keeper.preload(modelKey);
     })();
     return () => { cancelled = true; };
-  }, [keeper, modelKey, screen, busy, selected]);
+  }, [keeper, modelKey, screen, busy, selected, useGpt]);
   const queuedDocument = useRef<DocumentFile | null>(null);
   const [documentInfo, setDocumentInfo] = useState<DocumentUsage | null>(null);
   // Documento compartilhado por outro app com a tela de resultado aberta: espera o usuário escolher o slide.
@@ -193,8 +227,10 @@ export default function App() {
     try {
       ExpoSpeechRecognitionModule.abort();
       snapshot = await deviceSnapshot();
-      if (!modelAllowed(selected, Device.totalMemory)) throw Error('O modelo 4B exige pelo menos 12 GB de RAM.');
-      if (!await isDownloaded(selected)) throw Error('Baixe o modelo na tela Modelo antes de gerar.');
+      if (!useGpt) {
+        if (!modelAllowed(selected, Device.totalMemory)) throw Error('O modelo 4B exige pelo menos 12 GB de RAM.');
+        if (!await isDownloaded(selected)) throw Error('Baixe o modelo na tela Modelo antes de gerar.');
+      }
       let document: DocumentText | undefined;
       if (source.mode === 'document') {
         setProgress({stage: 'Lendo documento', total: slides});
@@ -202,21 +238,17 @@ export default function App() {
         const info = {...documentMetadata(document), chunks_used: 0, facts_used: 0, passages: [], max_extract_calls: 6, sections: []};
         documentData = info; setDocumentInfo(info);
       }
-      await ensureVerified(selected, () => setProgress({stage: 'Conferindo SHA-256 do modelo (só na primeira vez)', total: slides}));
-      if (abort.signal.aborted) throw Error('Operação cancelada.');
-      setProgress({stage: 'Carregando modelo', total: slides});
-      const grammar = grammarSlides || !!selected.grammarOnly;  // o LoRA só conhece o modo gramática
-      const loadStart = Date.now(), loadsBefore = keeper.loads;
-      const generated = await keeper.use(modelKey, llm => {
-        loadStats.current = {ms: Date.now() - loadStart, reused: keeper.loads === loadsBefore};
-        return generate({request, slides, source, model: llm, signal: abort.signal,
+      // O GPT escreve em JSON com o esquema estrito de cada slide; o modelo local, em SlideDSL Alto sob gramática
+      // (o LoRA só conhece o modo gramática).
+      const grammar = !useGpt && (grammarSlides || !!selected.grammarOnly);
+      const produce = (llm: TextModel) => generate({request, slides, source, model: llm, signal: abort.signal,
         slideMode: grammar ? 'gramatica_limites' : 'json',
         // Bancada de 24/11 (RESULTADOS_T6.md): frases numeradas reduzem a leitura do documento em 56%.
         extractMode: grammar ? 'frases' : 'json',
         // Modelos pequenos (0.6B, 1.7B; arquivo < 2 GB): detalhes = frases dos fatos (bancada de 26/11, docs/CELULAR_DOCUMENTO_26NOV.md).
         literalDetails: grammar && selected.bytes < 2e9,
         // Modo feira: reparo só com erro e notas curtas (medido no PC em 08/12/2026; docs/RESULTADOS_FEIRA.md).
-        fast: fairRef.current,
+        fast: !useGpt && fairRef.current,
         readDocument: async (file, signal) => document ?? readDocument(file, signal),
         onDocument: info => {documentData = info; setDocumentInfo(info);},
         images: photos ? photoSource : undefined,
@@ -226,24 +258,42 @@ export default function App() {
           if (!response.ok) throw Error(`Wikipedia: HTTP ${response.status}.`);
           return response.json();
         }});
-      }, n => setProgress({stage: `Carregando modelo · ${Math.round(n)}%`, total: slides}));
+      let generated: GenerationResult;
+      if (useGpt) {
+        setProgress({stage: `Enviando o pedido ao GPT (${gptModel})`, total: slides});
+        loadStats.current = {ms: 0, reused: false};
+        generated = await produce(remote());
+      } else {
+        await ensureVerified(selected, () => setProgress({stage: 'Conferindo SHA-256 do modelo (só na primeira vez)', total: slides}));
+        if (abort.signal.aborted) throw Error('Operação cancelada.');
+        setProgress({stage: 'Carregando modelo', total: slides});
+        const loadStart = Date.now(), loadsBefore = keeper.loads;
+        generated = await keeper.use(modelKey, llm => {
+          loadStats.current = {ms: Date.now() - loadStart, reused: keeper.loads === loadsBefore};
+          return produce(llm);
+        }, n => setProgress({stage: `Carregando modelo · ${Math.round(n)}%`, total: slides}));
+      }
       if (abort.signal.aborted) throw Error('Operação cancelada.');
       const uri = await storePptx(generated.pptx);
       setResult(generated); setFile(uri); diagnostics = generated.diagnostics; status = 'success'; setScreen('result');
-      const next = {...runsRef.current, [runKey(selected.id, variant)]: {slides: generated.deck.slides.length,
+      // O tempo de uma geração pelo GPT não serve de estimativa para o modelo local.
+      const next = useGpt ? runsRef.current : {...runsRef.current, [runKey(selected.id, variant)]: {slides: generated.deck.slides.length,
         seconds: Math.round((Date.now() - started) / 1000), calls: generated.calls.length, at: new Date().toISOString()}};
       runsRef.current = next; setRuns(next); void saveSettings();
     } catch (e) {
       status = abort.signal.aborted ? 'cancelled' : 'failed';
       error = e instanceof Error ? e.message : String(e);
       if (e instanceof GenerationError) diagnostics = e.diagnostics;
+      if (e instanceof OpenAIError) setGptFailed(true);
       setMessage(error); setScreen('request');
     } finally {
       const end = await deviceSnapshot();
       setData(testData({calls: records, device_start: snapshot, device_end: end,
-        model: {...selected, quantization: 'Q4_K_M', n_ctx: 4096, gpu, load_ms: loadStats.current.ms, already_loaded: loadStats.current.reused}, status,
+        // Com o GPT, só o provedor e o nome do modelo: a chave nunca entra nos dados do teste.
+        model: useGpt ? {id: 'openai', label: `GPT (OpenAI) · ${gptModel}`, provider: 'openai', model: gptModel}
+          : {...selected, quantization: 'Q4_K_M', n_ctx: 4096, gpu, load_ms: loadStats.current.ms, already_loaded: loadStats.current.reused}, status,
         wall_ms: Date.now() - started, slides, diagnostics, error: error || undefined, source_mode: source.mode, document: documentData,
-        slide_mode: grammarSlides || selected.grammarOnly ? 'gramatica_limites' : 'json', extract_mode: grammarSlides || selected.grammarOnly ? 'frases' : 'json'}));
+        slide_mode: !useGpt && (grammarSlides || selected.grammarOnly) ? 'gramatica_limites' : 'json', extract_mode: !useGpt && (grammarSlides || selected.grammarOnly) ? 'frases' : 'json'}));
       active.current = null; setBusy(false);
       if (queuedDocument.current) {const document = queuedDocument.current; queuedDocument.current = null; acceptDocument(document);}
     }
@@ -262,17 +312,23 @@ export default function App() {
       if (added.length) setData(d => d ? {...d, edits: [...(d.edits ?? []), {done, wall_ms: Date.now() - started, calls: added}]} : d);
       const uri = await storePptx(next.pptx);
       setVersions(v => pushVersion(v, lightVersion(result))); setResult(next); setFile(uri); setMessage(done);
-    } catch (e) {setMessage(e instanceof Error ? e.message : String(e));}
+    } catch (e) {
+      if (e instanceof OpenAIError) setGptFailed(true);
+      setMessage(e instanceof Error ? e.message : String(e));
+    }
     finally {setBusy(false);}
   }
   /** Refazer com IA: usa o modelo que ficou carregado da geração (ou o carrega, se já foi liberado).
    * Com `photo` (foto anexada ao pedido), a foto entra no slide refeito. */
   async function redo(index: number, instruction: string, photo?: OwnPhoto) {
     await applyEdit(async current => {
+      const options = {onProgress: (stage: string) => setMessage(stage), photo};
+      // Com o GPT ligado, a edição também vai para a OpenAI (sem carregar o modelo local).
+      if (useGpt) { setMessage(`Enviando o slide ${index + 1} ao GPT`); return keepEngine(current, await redoSlide(forEngine(current), index, instruction, remote(), options)); }
       if (!await isDownloaded(selected)) throw Error('Baixe o modelo na tela Modelo antes de refazer.');
       await ensureVerified(selected, () => setMessage('Conferindo SHA-256 do modelo'));
       if (keeper.loadedKey !== modelKey) setMessage(`Carregando modelo para refazer o slide ${index + 1}`);
-      return keeper.use(modelKey, llm => redoSlide(current, index, instruction, llm, {onProgress: stage => setMessage(stage), photo}));
+      return keepEngine(current, await keeper.use(modelKey, llm => redoSlide(forEngine(current), index, instruction, llm, options)));
     }, photo ? `Slide ${index + 1} refeito, com a foto.` : `Slide ${index + 1} refeito.`);
   }
   /** Documento na edição: gráfico de tabela sai sem IA (e sem carregar o modelo); o resto usa o modelo carregado. */
@@ -286,10 +342,11 @@ export default function App() {
         const options = {insert, kind, onProgress: (stage: string) => setMessage(stage)};
         try { return await editWithDocument(current, index, document, instruction, options); }
         catch (e) { if (!(e instanceof Error) || e.message !== NEEDS_MODEL) throw e; }
+        if (useGpt) return keepEngine(current, await editWithDocument(forEngine(current), index, document, instruction, {...options, model: remote()}));
         if (!await isDownloaded(selected)) throw Error(NEEDS_MODEL);
         await ensureVerified(selected, () => setMessage('Conferindo SHA-256 do modelo'));
         if (keeper.loadedKey !== modelKey) setMessage('Carregando modelo para ler o documento');
-        return await keeper.use(modelKey, llm => editWithDocument(current, index, document, instruction, {...options, model: llm}));
+        return keepEngine(current, await keeper.use(modelKey, llm => editWithDocument(forEngine(current), index, document, instruction, {...options, model: llm})));
       } finally {
         await deleteDocument(file).catch(() => {});
         if (file === sharedDocument) setSharedDocument(null);
@@ -340,8 +397,9 @@ export default function App() {
       {result ? <Button secondary={screen !== 'result'} disabled={busy} onPress={() => setScreen('result')}>Resultado</Button> : null}
     </View>
     {message ? <Text accessibilityLiveRegion="polite" style={styles.error}>{message}</Text> : null}
-    {screen === 'request' ? <><Text style={styles.text}>Selecionado: {selected.label}{fair ? ` · modo feira${estimate ? ` · estimativa para ${slides} slides: ${estimate}` : ''}` : ''}</Text><RequestScreen request={request} setRequest={setRequest} slides={slides} setSlides={setSlides} source={source} setSource={setSource} onGenerate={() => void run()}/></> : null}
-    {screen === 'model' ? <ModelScreen tuned={tuned} setTuned={setTuned} runDefault={runs[runKey(selected.id, 'padrao')]} runTuned={best.id === 'padrao' ? undefined : runs[runKey(selected.id, best.id)]}
+    {gptFailed && useGpt ? <Button secondary disabled={busy} onPress={backToLocal}>Voltar ao modelo local</Button> : null}
+    {screen === 'request' ? <><Text style={styles.text}>Selecionado: {useGpt ? `GPT (OpenAI) · ${gptModel}` : selected.label}{fair && !useGpt ? ` · modo feira${estimate ? ` · estimativa para ${slides} slides: ${estimate}` : ''}` : ''}</Text><RequestScreen request={request} setRequest={setRequest} slides={slides} setSlides={setSlides} source={source} setSource={setSource} onGenerate={() => void run()}/></> : null}
+    {screen === 'model' ? <ModelScreen openai={openai} tuned={tuned} setTuned={setTuned} runDefault={runs[runKey(selected.id, 'padrao')]} runTuned={best.id === 'padrao' ? undefined : runs[runKey(selected.id, best.id)]}
       fair={fair} setFair={on => void setFair(on)} bench={measured} benchAt={bench?.model === selected.id ? bench.at : null}
       best={best} estimate={estimate} slides={slides} locked={busy} onBenchmark={() => void runBenchmark()} selected={selected} onSelect={setSelected} gpu={gpu} setGpu={setGpu} grammarSlides={grammarSlides} setGrammarSlides={setGrammarSlides} photos={photos} setPhotos={setPhotos}/> : null}
     {screen === 'progress' ? <>

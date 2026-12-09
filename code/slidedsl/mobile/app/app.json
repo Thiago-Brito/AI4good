@@ -55,6 +55,13 @@
         }
       ],
       [
+        "expo-secure-store",
+        {
+          "faceIDPermission": false,
+          "configureAndroidBackup": true
+        }
+      ],
+      [
         "expo-build-properties",
         {
           "android": {
