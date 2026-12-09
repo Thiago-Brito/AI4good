@@ -81,6 +81,7 @@ test("refazer um slide envia instrução e permite desfazer com consumo acumulad
     events: [],
     error: null,
     history: [] as string[],
+    future: [] as string[],
     usage,
     result: {
       source,
@@ -100,6 +101,8 @@ test("refazer um slide envia instrução e permite desfazer com consumo acumulad
     payload = route.request().postDataJSON();
     job.history =
       payload.acao === "desfazer" ? [] : ["versoes/fixture/anterior.json"];
+    job.future =
+      payload.acao === "desfazer" ? ["versoes/fixture/desfeita.json"] : [];
     job.usage = { ...usage, calls: 6, cost_usd: 0.012 };
     await route.fulfill({ json: job });
   });
@@ -127,11 +130,21 @@ test("refazer um slide envia instrução e permite desfazer com consumo acumulad
     slide: 3,
     instrucao: "Transforme em comparação",
   });
-  await page.getByRole("button", { name: "Desfazer a última edição" }).click();
+  const undo = page.getByRole("button", { name: "↶ Desfazer", exact: true });
+  const redo = page.getByRole("button", { name: "↷ Refazer", exact: true });
+  const version = page.getByLabel("Versão da apresentação");
+  await expect(version).toHaveText("Versão 2 de 2");
+  await expect(redo).toBeDisabled();
+  await undo.click();
   await expect.poll(() => payload.acao).toBe("desfazer");
-  await expect(
-    page.getByRole("button", { name: "Desfazer a última edição" }),
-  ).toBeDisabled();
+  await expect(undo).toBeDisabled();
+  await expect(version).toHaveText("Versão 1 de 2");
+  // "Refazer" avança para a versão desfeita.
+  await redo.click();
+  await expect.poll(() => payload.acao).toBe("avancar");
+  await expect(redo).toBeDisabled();
+  await expect(undo).toBeEnabled();
+  await expect(version).toHaveText("Versão 2 de 2");
   await expect(page.getByLabel("Consumo da execução")).toContainText(
     "6/12 chamadas",
   );

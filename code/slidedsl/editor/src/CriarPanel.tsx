@@ -59,6 +59,8 @@ type CriarJob = {
   error: string | null;
   usage?: Usage | null;
   history?: string[];
+  /** Versões desfeitas, que o botão "Refazer" recupera. */
+  future?: string[];
 };
 
 function stored(key: string, fallback: string) {
@@ -665,6 +667,8 @@ export function CriarPanel({
           deck={result.ir}
           disabled={disabled || editing}
           canUndo={Boolean(job?.history?.length)}
+          canRedo={Boolean(job?.future?.length)}
+          version={`Versão ${(job?.history?.length ?? 0) + 1} de ${(job?.history?.length ?? 0) + 1 + (job?.future?.length ?? 0)}`}
           edit={edit}
         />
       )}

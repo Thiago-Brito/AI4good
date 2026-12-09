@@ -260,7 +260,9 @@ def creation_progress(id: str):
 
 class AltoEditPayload(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    acao: Literal["refazer", "ajustar", "sem_foto", "excluir", "desfazer", "inserir_foto", "documento"]
+    # "desfazer" volta uma versão e "avancar" refaz a versão desfeita (botões "Desfazer" e "Refazer" do editor);
+    # "refazer" é reescrever um slide com a IA (com `foto_arquivo`, a foto anexada entra no slide refeito).
+    acao: Literal["refazer", "ajustar", "sem_foto", "excluir", "desfazer", "avancar", "inserir_foto", "documento"]
     slide: int = Field(default=1, ge=1)
     instrucao: str | None = Field(default=None, max_length=2000)
     tema: Literal["auto", "claro", "escuro", "editorial", "vibrante", "natural", "noturno"] | None = None

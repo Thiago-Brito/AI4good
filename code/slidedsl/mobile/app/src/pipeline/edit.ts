@@ -34,6 +34,17 @@ export async function rebuild(result: GenerationResult, slides: AltoSlide[], pla
     diagnostics: [...built.diagnostics, ...fallback]};
 }
 
+/** Estado para o histórico de versões (history.ts): o mesmo resultado sem os bytes do .pptx, que é refeito ao
+ * voltar. Com 30 estados e fotos, guardar um .pptx por estado ocuparia memória demais no celular. */
+export function lightVersion(result: GenerationResult): GenerationResult {
+  return {...result, pptx: new ArrayBuffer(0)};
+}
+
+/** Volta a um estado do histórico: o deck já foi validado quando era o atual; só o .pptx é gerado de novo. */
+export async function restoreVersion(state: GenerationResult): Promise<GenerationResult> {
+  return {...state, pptx: await renderPptx(state.ir, {images: state.images.data})};
+}
+
 export const THEMES: NonNullable<AltoDeck['theme']>[] = ['claro', 'escuro', 'editorial', 'vibrante', 'natural', 'noturno'];
 
 /** Estilo da apresentação (como "Trocar estilo" do editor do PC). */

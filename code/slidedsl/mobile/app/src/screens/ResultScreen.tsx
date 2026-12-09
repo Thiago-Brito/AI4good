@@ -6,9 +6,13 @@ import {DOCUMENT_KINDS, editableFields, THEMES, type EditKind, type OwnPhoto} fr
 import {parseEditRequest, planVoiceAction, type VoiceAction} from '../pipeline/voiceCommands';
 import VoiceInput from '../VoiceInput';
 import {Button, styles} from '../ui';
-/** Ações de edição; App aplica, recompila, salva o .pptx e guarda a versão anterior para o desfazer. */
+/** Ações de edição; App aplica, recompila, salva o .pptx e empilha a versão anterior no histórico (até 30 estados). */
 export interface SlideEditor {
   busy: boolean; canUndo: boolean; undo: () => void;
+  /** Avança para a versão desfeita (botão "Refazer"); uma edição nova depois de desfazer descarta esse ramo. */
+  canRedo: boolean; redoVersion: () => void;
+  /** "Versão 3 de 5". */
+  version: string;
   move: (from: number, to: number) => void; remove: (index: number) => void;
   editTexts: (index: number, changes: Record<string, string>) => void;
   /** Refaz o slide com a IA; com `photo`, a foto anexada ao pedido entra no slide refeito. */
@@ -203,7 +207,11 @@ export default function ResultScreen({result, file, onSave, onShare, editor}: {r
     <Text style={styles.label}>Estilo</Text>
     <View style={styles.row}>{THEMES.map(t => <Button key={t} secondary={(result.deck.theme ?? 'claro') !== t} disabled={editor.busy} onPress={() => editor.setTheme(t)}>{t}</Button>)}</View>
     {editor.sharedDocument ? <Text style={styles.warning}>Documento recebido: {editor.sharedDocument}. Usar neste slide? Abra “Usar documento” no slide desejado.</Text> : null}
-    {editor.canUndo ? <Button secondary disabled={editor.busy} onPress={editor.undo}>Desfazer última edição</Button> : null}
+    <View style={[styles.row, {alignItems: 'center'}]}>
+      <Button secondary disabled={editor.busy || !editor.canUndo} onPress={editor.undo}>↶ Desfazer</Button>
+      <Button secondary disabled={editor.busy || !editor.canRedo} onPress={editor.redoVersion}>↷ Refazer</Button>
+      <Text style={styles.text}>{editor.version}</Text>
+    </View>
     {result.ir.slides.map((slide, index) => <SlideCard key={`${slide.number}-${result.deck.slides[index]?.title}`} result={result} slide={slide} index={index} editor={editor}/>)}
     <NewPhotoSlide result={result} editor={editor}/>
     <Button onPress={onSave}>Salvar .pptx em uma pasta</Button>

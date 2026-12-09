@@ -9,6 +9,10 @@ from uuid import uuid4
 
 from .paths import project_root, replace_file
 
+# Histórico de versões de uma apresentação (etapa 6.3 da feira): até 30 estados contando o atual, como no celular
+# (mobile/app/src/pipeline/history.ts). `history` guarda os estados anteriores e `future` os desfeitos.
+HISTORY_LIMIT = 30
+
 executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="slidedsl-alto")
 lock = RLock()
 jobs: dict[str, dict] = {}
@@ -216,13 +220,19 @@ def edit_job(id, payload):
     revision = out / "versoes" / uuid4().hex
     action = payload["acao"]
     try:
-        if action == "desfazer":
-            history = job.get("history", [])
-            if not history:
-                raise ValueError("Não há versão anterior.")
-            previous = json.loads((out / history[-1]).read_text("utf-8"))
-            history.pop()
-            job["result"] = previous
+        if action in {"desfazer", "avancar"}:
+            # Desfazer volta um estado e guarda o atual em `future`; avançar ("Refazer") faz o caminho contrário.
+            source_list, target_list = (("history", "future") if action == "desfazer" else ("future", "history"))
+            stack = job.setdefault(source_list, [])
+            if not stack:
+                raise ValueError("Não há versão anterior." if action == "desfazer" else "Não há versão à frente.")
+            wanted = json.loads((out / stack[-1]).read_text("utf-8"))
+            revision.mkdir(parents=True, exist_ok=True)
+            current_path = revision / ("desfeita.json" if action == "desfazer" else "anterior.json")
+            current_path.write_text(json.dumps(job["result"], ensure_ascii=False), "utf-8")
+            stack.pop()
+            job.setdefault(target_list, []).append(str(current_path.relative_to(out)))
+            job["result"] = wanted
         else:
             facts = Dossier.load(out / "dossie.json").fact_map() if (out / "dossie.json").exists() else {}
             source = job["result"]["alto"]
@@ -278,6 +288,9 @@ def edit_job(id, payload):
             previous_path = revision / "anterior.json"
             previous_path.write_text(json.dumps(job["result"], ensure_ascii=False), "utf-8")
             job.setdefault("history", []).append(str(previous_path.relative_to(out)))
+            # No máximo HISTORY_LIMIT estados, contando o atual; edição nova descarta o ramo desfeito.
+            job["history"] = job["history"][-(HISTORY_LIMIT - 1):]
+            job["future"] = []
             if added:
                 _add_facts(out, added, job["payload"].get("request") or job["payload"].get("pedido") or "")
             if (out / "dossie.json").exists():

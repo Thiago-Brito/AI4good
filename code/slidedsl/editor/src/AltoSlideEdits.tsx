@@ -450,11 +450,17 @@ export function AltoSlideEdits({
   deck,
   disabled,
   canUndo,
+  canRedo,
+  version,
   edit,
 }: {
   deck: Deck;
   disabled: boolean;
   canUndo: boolean;
+  /** Há versão desfeita para avançar (uma edição nova depois de desfazer descarta esse ramo). */
+  canRedo: boolean;
+  /** "Versão 3 de 5": o servidor guarda até 30 estados junto da apresentação. */
+  version: string;
   edit: (payload: Record<string, unknown>) => Promise<void>;
 }) {
   return (
@@ -465,8 +471,15 @@ export function AltoSlideEdits({
         disabled={disabled || !canUndo}
         onClick={() => void edit({ acao: "desfazer" })}
       >
-        Desfazer a última edição
+        ↶ Desfazer
       </button>
+      <button
+        disabled={disabled || !canRedo}
+        onClick={() => void edit({ acao: "avancar" })}
+      >
+        ↷ Refazer
+      </button>
+      <small aria-label="Versão da apresentação">{version}</small>
       <label>
         Trocar estilo
         <select

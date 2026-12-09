@@ -13,7 +13,8 @@ import {ModelKeeper} from './src/pipeline/modelKeeper';
 import {exportTestData, PPTX_MIME, savePptx, shareFile, storePptx} from './src/storage/exports';
 import {benchmark, loadModel, type LocalModel} from './src/llm/llamaRn';
 import {benchmarkCall, generate, GenerationError, type GenerationResult, type Progress} from './src/pipeline/generate';
-import {changePhoto, deleteSlide, editTexts, editWithDocument, insertPhotoSlide, moveSlide, NEEDS_MODEL, redoSlide, removePhoto, setOwnPhoto, setTheme, type EditKind, type OwnPhoto} from './src/pipeline/edit';
+import {changePhoto, deleteSlide, editTexts, editWithDocument, insertPhotoSlide, lightVersion, moveSlide, NEEDS_MODEL, redoSlide, removePhoto, restoreVersion, setOwnPhoto, setTheme, type EditKind, type OwnPhoto} from './src/pipeline/edit';
+import {noVersions, pushVersion, redoVersion, undoVersion, versionLabel, type Versions} from './src/pipeline/history';
 import {pickPhoto, type PhotoOrigin} from './src/storage/photos';
 import type {ImageSource} from './src/pipeline/images';
 
@@ -51,7 +52,8 @@ export default function App() {
   const [busy, setBusy] = useState(false), [message, setMessage] = useState('');
   const [progress, setProgress] = useState<Progress>({stage: '', total: slides});
   const [result, setResult] = useState<GenerationResult | null>(null), [file, setFile] = useState('');
-  const [history, setHistory] = useState<GenerationResult[]>([]);
+  // Histórico de versões da apresentação aberta (etapa 6.3): até 30 estados, sem o .pptx (refeito ao voltar).
+  const [versions, setVersions] = useState<Versions<GenerationResult>>(noVersions());
   const [data, setData] = useState<ReturnType<typeof testData> | null>(null);
   const [calls, setCalls] = useState(0);
   const active = useRef<AbortController | null>(null);
@@ -182,7 +184,7 @@ export default function App() {
   async function run() {
     if (active.current) return;
     const abort = new AbortController(); active.current = abort;
-    setBusy(true); setMessage(''); setResult(null); setHistory([]); setFile(''); setData(null); setCalls(0); setDocumentInfo(null); setScreen('progress');
+    setBusy(true); setMessage(''); setResult(null); setVersions(noVersions()); setFile(''); setData(null); setCalls(0); setDocumentInfo(null); setScreen('progress');
     setProgress({stage: 'Preparando modelo', total: slides});
     const started = Date.now();
     let records: CallRecord[] = [], status = 'failed', diagnostics: unknown = [], error = '';
@@ -246,7 +248,8 @@ export default function App() {
       if (queuedDocument.current) {const document = queuedDocument.current; queuedDocument.current = null; acceptDocument(document);}
     }
   }
-  /** Aplica uma edição: recompila (em edit.ts), grava o novo .pptx e guarda a versão atual para o desfazer.
+  /** Aplica uma edição: recompila (em edit.ts), grava o novo .pptx e empilha a versão atual no histórico (o ramo
+   * desfeito, se houver, é descartado).
    * `change` devolve null quando o usuário desiste (ex.: fecha a galeria sem escolher): nada muda. */
   async function applyEdit(change: (current: GenerationResult) => Promise<GenerationResult | null>, done: string) {
     if (!result || busy) return;
@@ -258,7 +261,7 @@ export default function App() {
       const added = next.calls.slice(result.calls.length);
       if (added.length) setData(d => d ? {...d, edits: [...(d.edits ?? []), {done, wall_ms: Date.now() - started, calls: added}]} : d);
       const uri = await storePptx(next.pptx);
-      setHistory(h => [...h.slice(-9), result]); setResult(next); setFile(uri); setMessage(done);
+      setVersions(v => pushVersion(v, lightVersion(result))); setResult(next); setFile(uri); setMessage(done);
     } catch (e) {setMessage(e instanceof Error ? e.message : String(e));}
     finally {setBusy(false);}
   }
@@ -293,14 +296,22 @@ export default function App() {
       }
     }, insert ? `Slide ${index + 2} criado com o documento.` : `Slide ${index + 1} refeito com o documento.`);
   }
-  const editor = {busy, canUndo: history.length > 0, sharedDocument: sharedDocument?.name ?? null,
+  /** Desfazer (back) ou refazer: troca o estado atual por um do histórico e gera o .pptx dele de novo. */
+  async function stepVersion(back: boolean) {
+    if (!result || busy) return;
+    const moved = back ? undoVersion(versions, lightVersion(result)) : redoVersion(versions, lightVersion(result));
+    if (!moved) return;
+    setBusy(true); setMessage('');
+    try {
+      const restored = await restoreVersion(moved.state), uri = await storePptx(restored.pptx);
+      setVersions(moved.versions); setResult(restored); setFile(uri); setMessage(back ? 'Edição desfeita.' : 'Edição refeita.');
+    } catch (e) {setMessage(e instanceof Error ? e.message : String(e));}
+    finally {setBusy(false);}
+  }
+  const editor = {busy, canUndo: versions.past.length > 0, canRedo: versions.future.length > 0, version: versionLabel(versions),
+    sharedDocument: sharedDocument?.name ?? null,
     useDocument: (index: number, instruction: string, kind: EditKind | undefined, insert: boolean) => void useDocument(index, instruction, kind, insert),
-    undo: () => void act(async () => {
-      const previous = history[history.length - 1];
-      if (!previous) return;
-      const uri = await storePptx(previous.pptx);
-      setHistory(h => h.slice(0, -1)); setResult(previous); setFile(uri); setMessage('Edição desfeita.');
-    }),
+    undo: () => void stepVersion(true), redoVersion: () => void stepVersion(false),
     move: (from: number, to: number) => void applyEdit(r => moveSlide(r, from, to), `Slide ${from + 1} movido para a posição ${to + 1}.`),
     remove: (index: number) => void applyEdit(r => deleteSlide(r, index), `Slide ${index + 1} excluído.`),
     editTexts: (index: number, changes: Record<string, string>) => void applyEdit(r => editTexts(r, index, changes), `Texto do slide ${index + 1} salvo.`),
