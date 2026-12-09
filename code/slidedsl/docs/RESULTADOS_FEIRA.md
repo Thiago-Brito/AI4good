@@ -389,3 +389,119 @@ para esperar ao vivo. O app já aceita 4 (seletor de slides).
 - Geração com documento ou Wikipedia (as instruções de leitura do documento também são guardadas, mas não foi medido).
 - O efeito de cada mudança isolada numa geração inteira: a 0.8.1 foi medida com as três juntas; a separação acima vem
   dos tempos por chamada.
+
+## Etapa 6 — Edição numa caixa só, versões, Minhas apresentações, GPT com chave e Google Slides (APK 0.9.0)
+
+Feito em 08 e 09/12/2026, no celular (app) e no PC (editor e servidor), com os mesmos nomes dos dois lados.
+Os tempos com modelo foram medidos no **PC** (llama-server em CPU com o 0.6B LoRA, e Ollama `qwen3:4b-instruct`) e no
+**emulador**; **nada foi medido em celular físico**. Nenhuma chamada real à OpenAI foi feita (só `fetch` e cliente
+simulados). Dados brutos em `outputs/feira/noite/` e capturas em `outputs/feira/etapa6/`.
+
+### O que entrou
+
+| Item | Celular | PC |
+| --- | --- | --- |
+| 6.1 Caixa única por slide | campo + "🎤 Falar" + Enviar; `voiceCommands.ts` primeiro, IA depois; sempre com Confirmar | o mesmo em `AltoSlideEdits.tsx` (arquivo `voiceCommands.ts` igual byte a byte) |
+| 6.2 Foto no pedido à IA | "📎 Anexar foto" (galeria ou câmera); `redoSlide(..., {photo})` | envio de imagem; `refazer` com `foto_arquivo` |
+| 6.3 Desfazer e Refazer | até 30 estados (`history.ts`), salvos com a apresentação | `history`/`future` no `job.json`, ação `avancar` |
+| 6.3 Carrossel por slide | deslizar ou ‹ ›, "Versão 2 de 3", "Usar esta versão" (`slideVersions.ts`), até 10 | setas, mesma regra em `slide_versions.py`, ação `usar_versao` |
+| 6.3b Minhas apresentações | aba nova; `files/apresentacoes/<id>/` (`library.ts`): abrir, compartilhar, renomear, apagar | painel no editor; `GET /api/criar`, `PATCH`, `DELETE`, `GET /api/criar/<id>/pptx` |
+| 6.4 GPT com a chave | tela Modelo; chave no `expo-secure-store`; `openai.ts` com `json_schema` estrito | "GPT com a sua chave"; chave em `~/.slidedsl/config.json`; `/api/openai/config` e `/api/openai/test` |
+| 6.5 Abrir no Google Slides | folha de compartilhamento do sistema com o .pptx | baixa o .pptx e abre o Google Drive em outra aba |
+
+Como o carrossel e o Desfazer convivem: as versões de cada slide ficam **dentro** do estado da apresentação. Trocar a
+versão de um slide é mais um estado do histórico; desfazer volta a troca e as listas de versões juntas. Estilo, mover,
+inserir e excluir não criam versão de slide, só realinham as listas. No limite de 10, a versão original fica e sai a
+segunda mais antiga.
+
+### Testes de edição (28 casos, 14 por lado, `outputs/feira/noite/edicao/`)
+
+Antes das correções: comandos sem IA, carrossel, desfazer/refazer e reabrir funcionaram nos dois lados, e em toda
+edição aceita só o slide alvo mudou. Os defeitos estavam nos pedidos livres à IA. Depois das correções (commit
+`ad2d756`), com os modelos reais:
+
+| Defeito | Antes | Depois |
+| --- | --- | --- |
+| App, "deixa mais curto" (6 slides) | 2.246 → 2.540 caracteres (ficava mais longo), 43,9 s | 2.246 → 1.418, 33,0 s |
+| PC, "deixa mais curto" (6 slides) | 2.112 → 2.011; 3 de 6 idênticos | 2.112 → 1.570; nenhum idêntico |
+| PC, IA devolve o slide idêntico (12 rodadas de "explique para crianças" e "tom mais formal") | 6 de 12 na 1ª resposta, aceito em silêncio | 2 de 12; se repetir, erro claro e nada entra no histórico |
+| "faça virar um gráfico" sem números | app: erro genérico depois de 2 chamadas; PC: barras inventadas (100, 90, 80) | recusa na hora, sem chamada, nos dois lados |
+| Frases naturais que caíam na IA (de 40) | 18 | 3 (as que pedem mexer em itens ou um título "mais curto") |
+| "no slide 3 sobe" dito na caixa de outro slide | reescrevia o slide da caixa com a IA | "Use a caixa do slide 3." |
+| Estilo que não comporta o texto (app) | "Edição recusada: A010 …" | "O estilo editorial não comporta o texto do slide 5. …" |
+| Foto: detalhe cortado no meio da frase | "…como cozinhar ou organizar" | corta na última oração; sem pausa, fica só o rótulo |
+
+Ainda fraco na edição: "explique para crianças" e "tom mais formal" no 0.6B deixam o slide mais longo e não simplificam;
+"transforme em etapas" troca o tipo, mas os itens não são passos; no PC, quando a reescrita estoura um limite depois do
+reparo, a mensagem do compilador ainda aparece crua (1 em 12); foto na capa: no app a capa vira slide de imagem, no PC
+continua capa.
+
+### Testes de qualidade da geração (11 pedidos × 5 slides, `outputs/feira/noite/qualidade/` e `qualidade_depois/`)
+
+Pedidos de escola, tecnologia, negócios, saúde, dois com documento (`horta.md`, `3-agua.txt`) e um de uma palavra
+("vulcões"). Uma execução por célula; as contagens de leitura (fatos, português, fuga, slides fracos) foram feitas por
+leitores diferentes antes e depois, então valem pela ordem de grandeza. Correções no commit `54f858f`.
+
+| Slides afetados (de 55) | 0.6B feira antes | depois | PC 4B antes | depois |
+| --- | --- | --- | --- | --- |
+| Fatos errados | 34 | 28 | 18 | 15 |
+| Repetição entre slides | 31 | 29 | 14 | 12 |
+| Título cortado | 7 | 3 | 1 | 0 |
+| Português ruim (ocorrências) | 51 | 41 | 10 | 7 |
+| Fuga do pedido | 11 | 4 | 4 | 0 |
+| Notas vazias ou cortadas | 54 | 5 | 3 | 1 |
+| Slides fracos | 28 | 29 | 20 | 13 |
+| Tempo dos 11 decks | 561 s (código antigo, mesma máquina) | 510 s | 740 s | 598 s |
+| Chamadas | 79 | 79 | 186 | 181 |
+
+Contagens por script (mesmo critério antes e depois), 0.6B feira: notas cortadas 54 → 4; "F#" no texto 16 → 0; rótulo
+repetido entre slides 22 → 1; título terminado em palavra solta 5 → 0; slides com exemplo do prompt 5 → 1 (uso
+legítimo); cabeçalho de fonte virando fato 1 → 0.
+
+O que causava e o que mudou: os exemplos do prompt ("microsserviços", "a plataforma cresceu 30%") eram copiados pelo
+0.6B (4 de 5 slides da Independência do Brasil falavam de microsserviços) e saíram; "F#" e restos de citação são
+tirados sempre; no modo feira as notas pedem 1 frase e são cortadas em frase completa; o bloco "Itens já escritos em
+outros slides", que o 0.6B copiava, não vai mais no modo feira; pedido de até 3 palavras ganha uma linha de "tema
+amplo"; no PC o reparo do A012 não apaga mais números em decks sem fatos.
+
+Continua fraco: o **conteúdo do 0.6B sem documento** ainda inventa fatos e erra o português em cerca de metade dos
+slides; o PC 4B também inventa nomes e lugares sem fonte. Para a feira, gerar com documento (ou deixar apresentações
+prontas em Minhas apresentações) continua sendo o caminho seguro.
+
+Atenção: os textos de sistema mudaram, então as instruções guardadas em disco no celular (`files/prefixos/`) são
+relidas na primeira geração depois de instalar a 0.9.0.
+
+### Conferência no emulador (APK 0.9.0 final, AVD `slidedsl35`, sem janela; **não é tempo de celular**)
+
+Capturas em `outputs/feira/etapa6/`; a chave usada na tela é falsa (`…FAKE`) e "Testar chave" não foi tocado.
+
+| Passo | Resultado | Captura |
+| --- | --- | --- |
+| Tela Modelo, "GPT com a sua chave" | chave salva no armazenamento seguro; a tela mostra "••••FAKE" | `02_modelo_gpt_chave_salva.png` |
+| Geração no modo feira (0.6B LoRA, 5 slides) | 248 s (1ª geração depois de instalar: relê as instruções) | `emulador/resumo.json` |
+| "deixe mais curto" no slide 2, pela caixa única, 2 vezes | 34,5 s e 23,0 s | `emulador/resumo.json` |
+| Desfazer e Refazer | botões e "Versão 3 de 3" | `03_resultado_desfazer_refazer.png`, `08_depois_de_desfazer.png` |
+| Carrossel do slide 2 | "Versão 2 de 2 · em uso" → ‹ → "Versão 1 de 2" → Usar esta versão → "Versão 1 de 2 · em uso" | `04_`, `05_`, `06_…png` |
+| Abrir no Google Slides | abre a folha de compartilhamento do sistema | `09_…png`, `10_…png` |
+| Minhas apresentações | apresentação listada com data, "5 slides", modelo e "3 versões" | `11_minhas_apresentacoes.png` |
+| Fechar o app, abrir de novo, renomear e Abrir | volta com "Versão 3 de 3" e Desfazer ligado | `12_…png`, `13_antiga_aberta.png` |
+
+Não conferido no emulador: fala real, câmera e galeria, comando sem IA pela caixa única (o script de captura falhou
+nesse passo), deslizar o carrossel com o dedo (só as setas), compartilhar e apagar na aba Minhas apresentações, e
+qualquer coisa do GPT além de salvar a chave. A chave falsa ficou salva no emulador.
+
+### Testes no fim da Etapa 6
+
+- App (`npm test` em `D:/slidedsl-mobile/app`): 187 de 187, `tsc --noEmit` limpo.
+- Núcleo TypeScript: 44 de 44.
+- Python (`pytest`): 832 passaram e 1 falhou, a mesma de antes (`test_provider_selection_falls_back_and_excludes_unreviewed_nasa`).
+- Playwright do editor: 27 passaram e 5 foram pulados (pedem Ollama ou SLM reais).
+- APK: `D:\slidedsl-mobile\SlideDSL-release-0.9.0.apk` (versionCode 18).
+
+### O que não foi feito ou medido
+
+- Nada em celular físico; nada no iOS (o build só sai com push, que não foi feito; `expo-secure-store` é dependência
+  nativa nova e ainda não compilou no iOS).
+- Nenhuma chamada real à OpenAI: geração, edição, "Testar chave" e as mensagens de erro do GPT só rodaram com `fetch`
+  e cliente simulados. O modelo padrão `gpt-5.4-mini` não foi conferido.
+- Motor "igual ao celular" do PC (`refazer_celular`) nos testes de edição da noite; busca de foto na internet.

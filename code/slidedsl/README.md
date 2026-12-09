@@ -482,10 +482,30 @@ frases: citação literal não comprova toda paráfrase do modelo.
 
 ## Refazer um slide
 
-No resultado do CriarPanel, preencha a instrução junto à miniatura e clique em
-**Refazer este slide**. Trocar/remover foto, trocar estilo, mover e excluir são ajustes
-sem inferência. **Desfazer a última edição** recupera a versão anterior; o consumo de
-todas as tentativas permanece somado. Revisões: `outputs/criar/<id>/versoes/`.
+No resultado do CriarPanel, cada slide tem uma caixa só de edição: escreva (ou use o
+microfone) e clique em **Enviar**. O pedido passa primeiro pelo interpretador sem IA
+(mover, excluir, título, foto); o que ele não reconhece vai para a IA refazer o slide,
+sempre depois de **Confirmar**. **Anexar foto** junta uma imagem ao pedido. Trocar/remover
+foto, trocar estilo, mover e excluir são ajustes sem inferência. **↶ Desfazer** e
+**↷ Refazer** percorrem até 30 versões da apresentação; o consumo de todas as tentativas
+permanece somado. Revisões: `outputs/criar/<id>/versoes/`.
+
+Cada slide editado guarda as versões anteriores (até 10): as setas **‹ ›** mostram a prévia
+de cada uma e **Usar esta versão** a põe em uso sem apagar as outras (ação `usar_versao`;
+a troca também entra no Desfazer). **Minhas apresentações**, no painel de criação, lista o
+que está em `outputs/criar/` (`GET /api/criar`), da mais recente para a mais antiga, com
+título, data, slides, prévia e modelo; dá para abrir e continuar editando, baixar o `.pptx`
+(`GET /api/criar/<id>/pptx`), renomear (`PATCH`) e apagar (`DELETE`, com confirmação).
+
+**GPT com a sua chave (OpenAI)**, no painel de criação: cole a chave, escolha o modelo e
+use **Testar chave**. A chave é gravada em `~/.slidedsl/config.json` (fora do repositório;
+`SLIDEDSL_CONFIG_DIR` muda a pasta), a tela mostra só os 4 últimos caracteres e ela não vai
+para os registros. Com "Usar o GPT" ligado, a criação e as edições com IA usam a OpenAI;
+com erro de chave ou de rede aparece **Voltar ao modelo local**.
+
+**Abrir no Google Slides**, na barra do editor: baixa o `.pptx` e abre o Google Drive em
+outra aba; envie o arquivo e abra com Google Apresentações. Não pede login no SlideDSL
+("Enviar com login Google" é o envio antigo, que exige credenciais OAuth no servidor).
 
 ```powershell
 slidedsl alto-refazer outputs/meu_tcc/apresentacao.slda --slide 3 --instrucao "Transforme em comparação" --provider openai --model gpt-5.4-mini --out outputs/meu_tcc_refeito

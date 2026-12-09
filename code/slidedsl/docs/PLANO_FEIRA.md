@@ -142,6 +142,56 @@ Medir antes de mudar. Referência: `docs/RESULTADOS_T4.md` (velocidades do moto 
 3. Deixar 2 apresentações prontas salvas no aparelho como plano B (se a geração demorar demais ao vivo).
 4. `npm test`, núcleo e paridade PC/celular passando; contratos mobile em sincronia.
 
+## Etapa 6: ajustes de edição, GPT com chave, versões e Google Slides (pedido de 08/12/2026)
+
+Vale para o celular (Android e iOS) e para o editor do PC, com os mesmos nomes e comportamentos. Versão do app 0.9.0.
+
+1. **Uma caixa só de edição por slide.** Hoje há o campo de editar (com ditado) e o botão "Falar uma edição".
+   - Junte os dois: um campo por slide, com o microfone dentro. O usuário escreve ou fala.
+   - Ao enviar, tente primeiro `voiceCommands.ts`, os comandos determinísticos e sem IA.
+   - Se o texto for um comando conhecido, mostre o que foi entendido e peça confirmação, como hoje.
+   - Se não for, mande como pedido para a IA ("Refazer com IA"), com a mesma confirmação.
+   - Remova o botão separado.
+   - Ajuste `voiceCommands` dos dois lados (`mobile/app/src/pipeline/voiceCommands.ts` e `editor/src/voiceCommands.ts`) e o teste de igualdade byte a byte (`tests/test_feira_voz.py`), se precisar.
+2. **Foto no "Refazer com IA".**
+   - No refazer de um slide, permita anexar uma foto: galeria ou câmera no celular, upload no PC.
+   - A IA reescreve o slide a partir do pedido, e a foto entra no slide resultante. Use o mesmo caminho da Etapa 1 (`setOwnPhoto`, `foto_arquivo`).
+   - Sem foto, nada muda.
+3. **Voltar e avançar versões.**
+   - Guarde um histórico de estados da apresentação inteira: cada edição, troca de estilo, foto, documento ou voz empilha um estado.
+   - Botões "Desfazer" e "Refazer", com limite de 30 estados.
+   - Uma edição nova depois de desfazer descarta o ramo à frente.
+   - O histórico vale enquanto a apresentação está aberta. Se for barato, salve junto da apresentação no celular e no PC.
+   - **Carrossel de versões por slide.**
+     - Cada edição de um slide guarda a versão anterior.
+     - A edição do slide mostra um carrossel: deslizar no celular, setas no PC, "versão 2 de 3" e a prévia de cada versão.
+     - Botão "Usar esta versão". Escolher não apaga as outras, e uma edição nova parte da versão escolhida e entra no fim da lista.
+     - Limite de 10 versões por slide.
+     - A troca de versão entra no histórico de Desfazer e Refazer, sem conflito entre os dois. As versões salvam junto com o histórico.
+3b. **Aba "Minhas apresentações".** Hoje o celular só guarda a apresentação atual, e o PC não lista as anteriores.
+   - Celular: nova aba ao lado de Pedido, Modelo e Resultado. Cada apresentação gerada fica salva no aparelho, com o deck, o .pptx, as versões dos slides e o histórico.
+   - PC: o mesmo painel no editor, listando `outputs/criar/<id>/` por uma rota nova `GET /api/criar`, mais recente primeiro.
+   - Cada item mostra título, data, número de slides, prévia do 1º slide e o modelo usado.
+   - Ações de cada item: abrir para continuar editando (volta com o carrossel e o Desfazer), compartilhar ou baixar o .pptx, renomear e apagar (com confirmação).
+   - Serve de plano B na feira: apresentações prontas abrem na hora.
+4. **GPT com a chave do usuário.**
+   - Na tela Modelo do app e nas configurações do editor do PC: campo para colar a chave da OpenAI, campo do modelo (texto livre, com um padrão atual) e um botão "Testar chave".
+   - Quando escolhido, a geração e as edições usam a OpenAI em vez do modelo local. Use saída estruturada (`response_format` com `json_schema` estrito) a partir do mesmo esquema por slide que hoje vira gramática.
+   - No celular, guarde a chave com `expo-secure-store`. É uma dependência nova e precisa funcionar no Android e no iOS.
+   - No PC, o servidor já tem `src/slidedsl/models/openai_model.py`: reaproveite. A chave fica fora do repositório (arquivo de config do usuário ou variável de ambiente, nunca em arquivo versionado), e a interface só mostra os últimos 4 caracteres.
+   - Nunca registre a chave em log, em dados de teste exportados ou em mensagem de erro.
+   - Sem internet ou com chave inválida: mensagem clara e opção de voltar ao modelo local.
+   - Testes com `fetch` simulado. Não há chave real disponível: não faça chamadas reais.
+5. **Abrir no Google Slides.**
+   - Celular: botão que gera o .pptx e abre o compartilhamento do sistema, para o usuário escolher Google Apresentações ou Drive, que convertem.
+   - PC: botão que baixa o .pptx e abre o Google Drive numa aba, com uma instrução curta ("envie o arquivo e abra com Google Apresentações").
+   - Sem login do Google dentro do app.
+6. **Fechar a etapa.**
+   - `npm test` e typecheck do app, núcleo TS, pytest e Playwright do editor.
+   - APK 0.9.0 release.
+   - Atualizar `docs/RESULTADOS_FEIRA.md` e o `ROADMAP.md`.
+   - Use o emulador só para conferir telas, sempre com `-no-window`, e encerre no fim: o PC do usuário fica pesado.
+
 ## O que entregar ao revisor
 
 - Commits por etapa no `feat/feira`, com a lista do que mudou e os números medidos.

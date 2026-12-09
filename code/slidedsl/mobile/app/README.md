@@ -78,7 +78,7 @@ permanece com seu provedor; a cópia privada é apagada ao trocar de documento.
 
 Resultados desta rodada e pendências do aparelho: `docs/APK_DOCUMENTOS_RELATORIO.md`.
 
-## Feira (APK 0.8.1)
+## Feira (APK 0.9.0)
 
 Plano em `docs/PLANO_FEIRA.md`; medições e roteiro em `docs/RESULTADOS_FEIRA.md`. Na tela de resultado, cada slide tem:
 
@@ -86,8 +86,22 @@ Plano em `docs/PLANO_FEIRA.md`; medições e roteiro em `docs/RESULTADOS_FEIRA.m
   imagem. "Novo slide com foto" insere um slide antes da conclusão.
 - **Usar documento**: PDF, DOCX, TXT, MD ou CSV. O tipo do slide sai do pedido ("resuma em tópicos", "compare",
   "faça um gráfico") ou do seletor. Gráfico com tabela no documento é montado sem IA; o resto lê até 2 trechos.
-- **Falar uma edição**: comando de voz só daquele slide ("sobe", "o título é...", "põe uma foto", "deixa mais curto").
-  O app mostra o que entendeu e só aplica depois de **Confirmar**. Há ditado nos campos de texto.
+- **Uma caixa de edição** (0.9.0): escreva ou toque em "🎤 Falar" e depois em **Enviar**. O pedido passa primeiro pelo
+  interpretador sem IA ("sobe", "o título é...", "põe uma foto", "exclui"); o que ele não reconhece vai para a IA
+  refazer o slide. O app mostra o que entendeu e só aplica depois de **Confirmar**; "Pedir à IA" manda o mesmo texto
+  para a IA quando o interpretador entendeu outra coisa.
+- **Anexar foto** ao pedido (0.9.0): galeria ou câmera. A IA reescreve o slide com a instrução e a foto entra no
+  resultado; só a foto, sem texto, é colocada sem IA.
+- **↶ Desfazer / ↷ Refazer** (0.9.0): volta e avança pelas versões da apresentação inteira (até 30). Uma edição
+  nova depois de desfazer descarta as versões à frente. O histórico é salvo junto da apresentação.
+- **Carrossel de versões do slide** (0.9.0): cada edição de um slide guarda a versão anterior (até 10). Deslize a
+  miniatura para os lados (ou use ‹ ›), veja "Versão 2 de 3" e toque em **Usar esta versão**; as outras continuam
+  guardadas e a edição seguinte parte da escolhida. A troca entra no Desfazer da apresentação.
+- **Minhas apresentações** (0.9.0): aba ao lado de Pedido, Modelo e Resultado. Cada apresentação gerada fica salva no
+  aparelho (`files/apresentacoes/<id>/`), com as versões dos slides e o histórico; dá para abrir e continuar editando,
+  compartilhar o .pptx, renomear e apagar (com confirmação). Serve de plano B: gere antes e abra na hora.
+- **Abrir no Google Slides** (0.9.0): abre a lista de aplicativos do aparelho com o .pptx; escolha Google
+  Apresentações (ou o Drive). O app não pede login do Google.
 
 O modelo fica carregado entre a geração e as edições (5 min sem uso, ou 1 min em segundo plano, liberam a memória).
 Na tela **Modelo**:
@@ -99,6 +113,12 @@ Na tela **Modelo**:
   baixou a soma das chamadas da geração de 341 s para 210 s e a edição de um slide de 68 s para 46 s (ver
   `docs/RESULTADOS_FEIRA.md`, Etapa 5). Ligue depois de rodar o teste no aparelho e compare duas gerações; a tela
   mostra o tempo real da última geração com o padrão e com o ajuste.
+- **GPT com a sua chave (0.9.0)**: cole a chave da OpenAI, escolha o modelo (texto livre; padrão `gpt-5.4-mini`),
+  toque em **Testar chave** e ligue "Usar o GPT (OpenAI) em vez do modelo local". A geração e as edições com IA
+  passam a ir para a OpenAI com saída estruturada (`json_schema` estrito, o mesmo esquema por slide do modelo local).
+  A chave fica só no aparelho, no `expo-secure-store` (Keystore no Android, Keychain no iOS); a tela mostra os 4
+  últimos caracteres e a chave não entra nos dados exportados. Sem internet ou com chave recusada, o app avisa e
+  oferece **Voltar ao modelo local**. O uso é cobrado na conta da OpenAI de quem colou a chave.
 - **Modo feira, mais rápido (0.8.1)**: reparo só quando há erro, notas curtas, e as instruções do sistema já lidas
   ficam guardadas em `files/prefixos/` (até 4 arquivos de cerca de 90 a 125 MB com o 0.6B; apagados junto com o
   modelo). A 1ª geração depois de instalar ainda lê tudo; faça uma geração de ensaio antes da demonstração.
