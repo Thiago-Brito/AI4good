@@ -188,3 +188,49 @@ test('"mais curto" quando a IA já devolve os 4 itens mais curtos: a versão da 
   const out = await redoSlide(result, 2, 'deixa mais curto', model);
   assert.deepEqual(out.deck.slides[2].items.map(i => i.detail), STEPS.map((_, k) => `Passo ${k + 1} curto e claro.`));
 });
+
+// ---- 6. Título pela IA ----
+import {wantsTitleChange, SAME_SLIDE, TITLE_EDIT_MAX} from '../outputs/tests/pipeline/edit.js';
+
+test('pedido só de título: os mesmos casos do PC', () => {
+  const cases = fixture('v091_titulo.json');
+  assert.ok(cases.length >= 20);
+  for (const c of cases) assert.equal(wantsTitleChange(c.pedido), c.titulo, c.pedido);
+});
+
+test('"mude o título": fica o título novo da IA e o resto do slide atual; título repetido tenta de novo e depois avisa', async () => {
+  const answer = titulo => ({titulo, itens: ['Teste o app', 'Teste o editor'].map(rotulo => ({rotulo: `${rotulo} novo`, detalhe: `A IA escreveu outra frase sobre ${rotulo.toLowerCase()}.`})), fontes: [], notas: 'Outras notas.'});
+  let answers = [answer('Faça seus slides no celular agora')];
+  const {model, result} = await deckWithSteps(() => answers.length > 1 ? answers.shift() : answers[0]);
+  const before = result.deck.slides[3], calls = () => model.inputs.length;
+  let start = calls();
+  const out = await redoSlide(result, 3, 'título mais chamativo', model);
+  assert.equal(calls() - start, 1);
+  assert.equal(out.deck.slides[3].title, 'Faça seus slides no celular agora');
+  assert.deepEqual(out.deck.slides[3].items, before.items, 'os itens do slide atual ficam');
+  assert.equal(out.deck.slides[3].notes, before.notes);
+  assert.deepEqual(out.deck.slides.filter((_, i) => i !== 3), result.deck.slides.filter((_, i) => i !== 3));
+  const sent = model.inputs.at(-1);
+  assert.equal(sent.schema.properties.titulo.maxLength, TITLE_EDIT_MAX, 'limite de caracteres do campo');
+  assert.match(sent.user, /título NOVO, diferente do atual/);
+  // A IA repete o título na 1ª chamada e muda na 2ª: fica o da 2ª.
+  answers = [answer(before.title), answer('Venha testar o SlideDSL na feira')];
+  start = calls();
+  const second = await redoSlide(result, 3, 'mude o título', model);
+  assert.equal(calls() - start, 2);
+  assert.equal(second.deck.slides[3].title, 'Venha testar o SlideDSL na feira');
+  assert.deepEqual(second.deck.slides[3].items, before.items);
+  assert.doesNotMatch(model.inputs.at(-1).user.split('Títulos já escritos')[0], new RegExp(`Mensagem: .*${result.outline.slides[3].mensagem}`), 'a nova tentativa não traz a mensagem antiga');
+  // A IA repete o título duas vezes: aviso, sem trocar nada.
+  answers = [answer(before.title)];
+  start = calls();
+  await assert.rejects(() => redoSlide(result, 3, 'mude o título', model), e => e.message === SAME_SLIDE);
+  assert.equal(calls() - start, 2);
+  // Pedido sem "título": o slide é refeito inteiro, como antes (o título da IA também entra).
+  answers = [answer('Experimente o SlideDSL hoje')];
+  const whole = await redoSlide(result, 3, 'escreva de outro jeito', model);
+  assert.equal(whole.deck.slides[3].items[0].label, 'Teste o app novo');
+  // "mantenha o título": não é pedido de título novo.
+  const kept = await redoSlide(result, 3, 'escreva de outro jeito mas mantenha o mesmo título', model);
+  assert.equal(kept.deck.slides[3].items[0].label, 'Teste o app novo');
+});

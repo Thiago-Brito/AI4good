@@ -1,0 +1,98 @@
+[
+ {
+  "pedido": "mude o título",
+  "titulo": true
+ },
+ {
+  "pedido": "Mude o título.",
+  "titulo": true
+ },
+ {
+  "pedido": "título mais chamativo",
+  "titulo": true
+ },
+ {
+  "pedido": "deixe o título mais chamativo",
+  "titulo": true
+ },
+ {
+  "pedido": "troque o título para algo sobre testar no celular",
+  "titulo": true
+ },
+ {
+  "pedido": "troque o título para algo sobre apresentações feitas por IA",
+  "titulo": true
+ },
+ {
+  "pedido": "quero outro título",
+  "titulo": true
+ },
+ {
+  "pedido": "melhore o título",
+  "titulo": true
+ },
+ {
+  "pedido": "mude o título para falar das etapas",
+  "titulo": true
+ },
+ {
+  "pedido": "um título em forma de pergunta",
+  "titulo": true
+ },
+ {
+  "pedido": "título mais curto",
+  "titulo": true
+ },
+ {
+  "pedido": "mude o título e encurte os itens",
+  "titulo": false
+ },
+ {
+  "pedido": "deixe o título mais chamativo, e tire um item",
+  "titulo": false
+ },
+ {
+  "pedido": "sem mudar o título, escreva de outro jeito",
+  "titulo": false
+ },
+ {
+  "pedido": "mantenha o título",
+  "titulo": false
+ },
+ {
+  "pedido": "não mude o título",
+  "titulo": false
+ },
+ {
+  "pedido": "escreva de outro jeito mas mantenha o mesmo título",
+  "titulo": false
+ },
+ {
+  "pedido": "nos itens, fale do título do livro",
+  "titulo": false
+ },
+ {
+  "pedido": "troque o subtítulo",
+  "titulo": false
+ },
+ {
+  "pedido": "escreva de outro jeito",
+  "titulo": false
+ },
+ {
+  "pedido": "deixa mais curto",
+  "titulo": false
+ },
+ {
+  "pedido": "convide o visitante a testar estas funções no celular",
+  "titulo": false
+ },
+ {
+  "pedido": "mude o título e também as notas",
+  "titulo": false
+ },
+ {
+  "pedido": "reescreva o texto e o título",
+  "titulo": false
+ }
+]

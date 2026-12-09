@@ -122,6 +122,28 @@ def wants_fewer_items(instrucao: str) -> bool:
     return _fewer_match(instrucao) is not None
 
 
+# Pedido só de título novo ("mude o título", "título mais chamativo", "troque o título para algo sobre X"): a IA escreve
+# outro título (até TITLE_EDIT_MAX caracteres) e o resto do slide fica. Não vale com "sem mudar o título"/"mantenha o
+# título" nem quando o pedido tem outro alvo antes do título ou depois de "e"/vírgula ("mude o título e encurte os
+# itens"): aí o slide é refeito como antes. Mesma expressão em edit.ts; casos em v091_titulo.json.
+_TITLE_OTHER = (rf"\b(?:{_ITEM_WORDS}|detalhes?|textos?|subtitulo|notas?|fotos?|imagem|imagens|rotulos?|legendas?"
+                r"|slide inteiro|resto)\b")
+_TITLE_KEEP = (r"\b(?:sem|nao|nunca|mantenha|mantem|manter|mantendo|mantenho|preserve|preservar|mesmo)\b"
+               r"(?: \w+){0,3}? titulos?\b")
+TITLE_EDIT_MAX = 60
+
+
+def wants_title_change(instrucao: str) -> bool:
+    import re
+
+    text = re.sub(r"\s+", " ", _plain(instrucao))
+    at = re.search(r"\btitulos?\b", text)
+    if at is None or re.search(_TITLE_KEEP, text):
+        return False
+    rest = re.search(r"(?:,| e | tambem | alem )(.*)$", text[at.start():])
+    return not re.search(_TITLE_OTHER, text[:at.start()]) and not re.search(_TITLE_OTHER, rest.group(1) if rest else "")
+
+
 def asked_item_count(instrucao: str) -> int | None:
     """"só 3", "no máximo 3 etapas": quantos itens o pedido quer (None se não diz)."""
     m = _fewer_match(instrucao)
@@ -366,6 +388,9 @@ def refazer_slide(deck_slda, numero, instrucao, fatos, modelo, *, roteiro=None, 
     # Pedido de menos itens ("só 3", "tire um"): só com ele o "mais curto" pode tirar um item (0.9.1).
     count = len(current.items)
     fewer = keeps_kind and wants_fewer_items(instrucao) and count >= (4 if current.cycle else 3)
+    # Pedido só de título novo (0.9.1): a IA escreve o título e o resto do slide fica, como no celular.
+    title_change = keeps_kind and bool(current.title) and not shorter and not fewer and wants_title_change(instrucao)
+    title_max = max(TITLE_EDIT_MAX, len(current.title or ""))
     before = visible_text(current)
     variants = []
     for kind in kinds:
@@ -387,6 +412,8 @@ def refazer_slide(deck_slda, numero, instrucao, fatos, modelo, *, roteiro=None, 
                f"{int(len(before) * .7)}. Mantenha os rótulos e encurte cada detalhe para uma frase curta."
                + ("" if fewer or not count else f" Mantenha os {count} itens.") + "\n"
                if shorter else "")
+            + (f'O pedido é só sobre o título: escreva um título NOVO, diferente de "{current.title}", com até '
+               f"{title_max} caracteres. O resto do slide fica como está.\n" if title_change else "")
             + "Regras por tipo: " + json.dumps(KIND_RULES, ensure_ascii=False)
             + "\nFatos: " + facts_block(list(facts), facts, all_facts=True))
 
@@ -443,7 +470,23 @@ def refazer_slide(deck_slda, numero, instrucao, fatos, modelo, *, roteiro=None, 
         if not shorter:
             raise
         slide = None  # pedido de "mais curto": tenta de novo e, por fim, o compilador encurta o slide atual
-    if slide is not None and same(slide):
+    if title_change:
+        def same_title(candidate):
+            def key(text):
+                return (text or "").strip().lower().rstrip(".!?")
+            return candidate is None or key(candidate.title) == key(current.title)
+
+        if same_title(slide):
+            slide = again(f'Sua resposta anterior repetiu o título "{current.title}". Escreva outro título, com '
+                          "outras palavras.", 52)
+        if same_title(slide):
+            raise ValueError(SAME_SLIDE)
+        slide = current.model_copy(deep=True, update={"title": short_title(slide.title.strip(), title_max)})
+        parsed = parse_alto('deck "edição" {\n' + print_slide(slide) + '\n}')
+        ds = check_slide(parsed.slides[0], facts, deck.theme)
+        if any(d.severity == "ERRO" for d in ds):
+            raise DSLException(ds)
+    elif slide is not None and same(slide):
         # O 4B devolvia o slide idêntico e o editor dizia que refez (teste real de 09/12/2026: 7 de 8 rodadas de
         # "explique para crianças" e "use um tom mais formal"). Uma nova tentativa; se repetir, avisa (edit_job não
         # guarda histórico nem versão quando a edição levanta erro).

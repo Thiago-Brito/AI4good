@@ -144,3 +144,53 @@ def test_refazer_mais_curto_nao_aceita_versao_da_ia_com_item_a_menos():
     fewer = parse_alto(refazer_slide(source, 2, "deixa mais curto, só 3 etapas", {}, model)).slides[1]
     assert len(fewer.items) == 3 and fewer.items[0].detail == "Passo curto."
     assert "Mantenha os 4 itens." not in model.calls[0][0]
+
+
+# ---- 6. Título pela IA ----
+def test_pedido_so_de_titulo_igual_ao_celular():
+    from slidedsl.alto_edit import wants_title_change
+
+    cases = json.loads((FIXTURES / "v091_titulo.json").read_text("utf-8"))
+    assert len(cases) >= 20
+    for case in cases:
+        assert wants_title_change(case["pedido"]) is case["titulo"], case["pedido"]
+
+
+def test_mude_o_titulo_fica_o_titulo_novo_e_o_resto_do_slide_atual():
+    import pytest
+    from slidedsl.alto import AltoDeck, Item, parse_alto, print_alto
+    from slidedsl.alto_edit import SAME_SLIDE, refazer_slide
+    from test_feira_edicao_noite import Model
+
+    steps = [("Escreve o roteiro", "O modelo escreve o roteiro e depois cada slide."),
+             ("Usa gramática limitada", "Uma gramática limita o que o modelo pode escrever."),
+             ("Transforma em .pptx", "O compilador gera o arquivo da apresentação.")]
+    current = AltoSlide(kind="etapas", title="Como funciona, passo a passo", items=[Item(label=a, detail=b) for a, b in steps])
+    source = print_alto(AltoDeck(title="SlideDSL", slides=[
+        AltoSlide(kind="capa", title="SlideDSL"), current,
+        AltoSlide(kind="conclusao", title="Experimente hoje", items=[Item(label="Teste o app"), Item(label="Teste o editor")])]))
+
+    def answer(title):
+        return {"titulo": title, "itens": [{"rotulo": a + " novo", "detalhe": f"A IA escreveu outra frase sobre {a.lower()}."} for a, _ in steps],
+                "fontes": [], "notas": ""}
+
+    model = Model(answer("Do pedido ao arquivo pronto"), kind="etapas")
+    slide = parse_alto(refazer_slide(source, 2, "título mais chamativo", {}, model)).slides[1]
+    assert len(model.calls) == 1 and "título NOVO" in model.calls[0][0]
+    assert slide.title == "Do pedido ao arquivo pronto"
+    assert [(i.label, i.detail) for i in slide.items] == steps, "os itens do slide atual ficam"
+    # A IA repete o título na 1ª chamada e muda na 2ª: fica o da 2ª.
+    model = Model(answer(current.title), answer("O caminho até o arquivo pronto"), kind="etapas")
+    slide = parse_alto(refazer_slide(source, 2, "mude o título", {}, model)).slides[1]
+    assert len(model.calls) == 2 and slide.title == "O caminho até o arquivo pronto"
+    assert [i.label for i in slide.items] == [a for a, _ in steps]
+    # A IA repete o título duas vezes: aviso, sem trocar nada.
+    model = Model(answer(current.title), kind="etapas")
+    with pytest.raises(ValueError) as error:
+        refazer_slide(source, 2, "mude o título", {}, model)
+    assert str(error.value) == SAME_SLIDE and len(model.calls) == 2
+    # Pedido sem "título" (ou com "mantenha o título"): o slide é refeito inteiro, como antes.
+    for request in ("escreva de outro jeito", "escreva de outro jeito mas mantenha o mesmo título"):
+        model = Model(answer("Como funciona, passo a passo"), kind="etapas")
+        slide = parse_alto(refazer_slide(source, 2, request, {}, model)).slides[1]
+        assert slide.items[0].label == "Escreve o roteiro novo"

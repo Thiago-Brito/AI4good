@@ -298,6 +298,20 @@ export const askedItemCount = (instruction: string): number | null => {
 };
 /** "deixe o título curto", "encurte o título": pedido de título mais curto (o resto do slide fica). */
 export const wantsShorterTitle = (instruction: string) => { const text = plainText(instruction); return SHORTER.test(text) && text.includes('titulo'); };
+// Pedido só de título novo ("mude o título", "título mais chamativo", "troque o título para algo sobre X"): a IA escreve
+// outro título (até TITLE_EDIT_MAX caracteres) e o resto do slide fica (0.9.1: antes o 0.6B devolvia o mesmo título e
+// reescrevia os itens). Não vale com "sem mudar o título"/"mantenha o título" nem quando o pedido tem outro alvo antes
+// do título ou depois de "e"/vírgula ("mude o título e encurte os itens"): aí o slide é refeito como antes. Mesma
+// expressão em alto_edit.py; casos em test/fixtures/v091_titulo.json.
+const TITLE_OTHER = String.raw`\b(?:${ITEM_WORDS}|detalhes?|textos?|subtitulo|notas?|fotos?|imagem|imagens|rotulos?|legendas?|slide inteiro|resto)\b`;
+const TITLE_KEEP = /\b(?:sem|nao|nunca|mantenha|mantem|manter|mantendo|mantenho|preserve|preservar|mesmo)\b(?: \w+){0,3}? titulos?\b/;
+export const TITLE_EDIT_MAX = 60;
+export const wantsTitleChange = (instruction: string) => {
+  const text = plainText(instruction).replace(/\s+/g, ' '), at = text.search(/\btitulos?\b/);
+  if (at < 0 || TITLE_KEEP.test(text)) return false;
+  const other = new RegExp(TITLE_OTHER), rest = text.slice(at).match(/(?:,| e | tambem | alem )(.*)$/)?.[1] ?? '';
+  return !other.test(text.slice(0, at)) && !other.test(rest);
+};
 /** Fatos no prompt ao refazer um slide com pedido (a geração usa 3; 4 em etapas). */
 export const EDIT_FACTS = 4;
 const REQUEST_STOP = new Set(['para', 'como', 'mais', 'este', 'esta', 'esse', 'essa', 'slide', 'slides', 'sobre', 'cada', 'escreva', 'escrever', 'faca', 'fazer', 'deixe', 'deixa',
@@ -410,6 +424,8 @@ export async function redoSlide(result: GenerationResult, index: number, instruc
   const fewer = plan2.tipo === currentKind && wantsFewerItems(instruction);
   const titleLength = Array.from(current.title ?? '').length;
   const shorterTitle = plan2.tipo === currentKind && wantsShorterTitle(instruction) && titleLength > 30;
+  // Pedido só de título novo (0.9.1): a IA escreve o título e o resto do slide fica.
+  const titleChange = plan2.tipo === currentKind && titleLength > 0 && !shorter && !fewer && !wantsShorterTitle(instruction) && wantsTitleChange(instruction);
   // Até 2 tentativas de 2 chamadas: a 2ª só se a 1ª devolver o mesmo texto (o 0.6B copiava a versão atual) ou, em
   // pedido de "mais curto", não encurtar.
   const ids = Object.keys(result.facts), recorder = new Recorder(result.fast ? withPrefix(model) : model, 4, options.signal);
@@ -433,19 +449,32 @@ export async function redoSlide(result: GenerationResult, index: number, instruc
   // "Deixe o título curto": o título desta chamada cabe em até 60% do atual (mínimo 24); a gramática impõe o limite.
   // Antes o 0.6B devolvia o mesmo título (teste de 09/12/2026, capa com 62 caracteres).
   if (shorterTitle) ctx.limits = {...ctx.limits, maxTitle: Math.max(24, Math.round(titleLength * 0.6))};
+  if (titleChange) ctx.limits = {...ctx.limits, maxTitle: Math.max(TITLE_EDIT_MAX, titleLength)};
   const ask = instruction.trim()
     ? `Pedido do usuário para este slide: ${instruction.trim()}. Reescreva o slide atendendo ao pedido.${shorterTitle ? ` O título novo tem no máximo ${ctx.limits!.maxTitle} caracteres.` : ''}`
     : 'Reescreva este slide com outra redação, mais clara.';
   // Só o título da versão atual: com o texto inteiro no prompt, o 0.6B e o 1.7B o copiavam e ignoravam o pedido
   // (teste real pela API do PC, 24/11/2026). O slide é escrito de novo a partir do roteiro e do pedido.
   // Em pedido de "mais curto" o texto atual vai inteiro, com o tamanho: os limites acima impedem a cópia.
-  const base = shorter
+  const base = titleChange
+    ? `\nO título atual deste slide é "${current.title}" e não pode ser repetido.\nPedido do usuário: ${instruction.trim()}.\nEscreva o slide com um título NOVO, diferente do atual, que atenda ao pedido (até ${ctx.limits!.maxTitle} caracteres).`
+    : shorter
     ? `\nO slide atual tem ${length} caracteres:\n${text}\n${ask}\nEscreva o mesmo slide com menos texto: mantenha as ideias e use uma frase curta em cada detalhe${ctx.limits?.maxDetail ? ` (até ${ctx.limits.maxDetail} caracteres)` : ''}.`
     : `\nO slide atual tem o título "${current.title ?? ''}". Escreva uma versão NOVA deste slide, com frases diferentes.\n${ask}`;
   const changed = (slide: AltoSlide) => (slide.cycle ? 'ciclo' : slide.kind) !== currentKind;
   let {accepted, diagnostics} = await writeSlide(ctx, plan2, index, base), retried = false;
   if (shorter) tidyDetails(accepted);
-  if (accepted && !changed(accepted) && visibleText(accepted) === text) {
+  const sameTitle = (slide: AltoSlide | null | undefined) => !!slide && (slide.title ?? '').trim().toLowerCase().replace(/[.!?]+$/, '') === (current.title ?? '').trim().toLowerCase().replace(/[.!?]+$/, '');
+  if (titleChange && (!accepted || sameTitle(accepted))) {
+    // O 0.6B repetia o título atual: 1 nova tentativa; se repetir, o aviso de "mesmo slide".
+    retried = true;
+    // Na nova tentativa o roteiro e a mensagem deixam de trazer o título atual (o modelo o copiava de lá).
+    const other = {...ctx, summary: result.outline.slides.map((s, i) => `${i + 1}. ${s.tipo}: ${i === index ? '(título novo)' : s.mensagem}`).join('\n')};
+    const second = await writeSlide(other, {...plan2, mensagem: `Título novo para este slide. ${instruction.trim()}`}, index,
+      `${base}\nSua resposta anterior repetiu o título "${current.title}". Escreva outro título, com outras palavras.`);
+    if (second.accepted) ({accepted, diagnostics} = second);
+    if (accepted && sameTitle(accepted)) throw new EditError(SAME_SLIDE);
+  } else if (accepted && !changed(accepted) && visibleText(accepted) === text) {
     retried = true;
     ({accepted, diagnostics} = await writeSlide(ctx, plan2, index,
       `${base}\nSua resposta anterior repetiu a versão atual sem mudanças. Escreva frases novas.`));
@@ -476,7 +505,7 @@ export async function redoSlide(result: GenerationResult, index: number, instruc
   // Slide de imagem: a foto já baixada continua (a busca nova não é refeita aqui).
   if (current.image_file && accepted.kind === current.kind && (accepted.kind === 'imagem' || accepted.kind === 'capa')) { accepted.image_file = current.image_file; accepted.image_query = current.image_query; }
   // Pedido só de título mais curto: fica o título novo no slide atual (o resto do slide não foi pedido).
-  if (shorterTitle && accepted.title) {
+  if ((shorterTitle || titleChange) && accepted.title) {
     // A gramática fecha o título no limite, às vezes no meio da palavra ("…projeto de TCC que g", 09/12/2026): a
     // última palavra que não existe no título atual, no pedido nem nos fatos sai, e o título termina numa frase completa.
     const max = ctx.limits!.maxTitle!, words = accepted.title.trim().split(/\s+/);
